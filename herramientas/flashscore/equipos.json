@@ -452,13 +452,13 @@
   },
   {
     "fs_id": "djPpJ4we",
-    "fs_slug": "arenas-getxo",
-    "fs_nombre": "Arenas Getxo",
+    "fs_slug": "arenas-club",
+    "fs_nombre": "Arenas Club de Getxo",
     "club": "Arenas Club",
     "slug": "arenas-club",
     "competicion": "primera_federacion",
     "grupo": "Grupo 1",
-    "puntuacion": 0.85,
+    "puntuacion": 1.0,
     "manual": false
   },
   {
