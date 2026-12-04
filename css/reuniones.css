@@ -717,3 +717,13 @@ dialog { position: fixed; inset: 0; margin: auto; height: fit-content; max-heigh
 dialog:not([open]) { display: none; }
 
 :root[data-theme="dark"] input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--bg) inset; }
+
+/* ---------- dentro del marco del panel (Solicitar reunión): sin navegación para salirse ---------- */
+.en-marco .hero-fila,
+.en-marco .pie-pagina,
+.en-marco .saltar,
+.en-marco #lnkLogin,
+.en-marco .acceso-sep,
+.en-marco .acceso-pie,
+.en-marco .acceso-tema,
+.en-marco #btnSalir { display: none !important; }

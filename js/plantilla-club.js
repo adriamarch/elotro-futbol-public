@@ -230,7 +230,7 @@
       <dl class="pc-cifras">${celdas.join("")}</dl>
       <div class="pc-fila">${barra}${tarj}</div>
       ${pie}`;
-    const href = p.red && fichaHref ? fichaHref(p.red) : "";
+    const href = fichaHref ? fichaHref(p) : "";
     const interior = href
       ? `<a class="pc-card-in pc-card-enlace" href="${escapeHtml(href)}" aria-label="Ver la ficha de ${nombre}">${cuerpo}</a>`
       : `<div class="pc-card-in">${cuerpo}</div>`;
@@ -257,12 +257,12 @@
     const c = cifras(p);
     const d = dorsalDe(p);
     const nombre = escapeHtml(nombreJugador(p));
-    const href = p.red && fichaHref ? fichaHref(p.red) : "";
+    const href = fichaHref ? fichaHref(p) : "";
     const pos = p.demarcacion || (POSICIONES[p.posicion] ? p.posicion : "");
     const celda = (v) => `<td${esNum(v) && Number(v) === 0 ? ' class="cero"' : ""}>${num(v)}</td>`;
     return `<tr class="pc-pos-${claseGrupo(p)}">
       <td class="pc-t-num">${d !== null ? escapeHtml(String(d)) : "—"}</td>
-      <td class="pc-t-jug">${href ? `<a href="${escapeHtml(href)}" title="Ver su ficha con las estadísticas de la redacción">${nombre}</a>` : `<span>${nombre}</span>`}${pos ? `<small>${escapeHtml(pos)}</small>` : ""}</td>
+      <td class="pc-t-jug">${href ? `<a href="${escapeHtml(href)}" title="Ver su ficha">${nombre}</a>` : `<span>${nombre}</span>`}${pos ? `<small>${escapeHtml(pos)}</small>` : ""}</td>
       <td>${esNum(p.edad) && Number(p.edad) > 0 ? Number(p.edad) : "—"}</td>
       ${celda(c.pj)}${hayMin ? celda(c.min) : ""}${celda(c.g)}${celda(c.a)}${celda(c.ta)}${celda(c.tr)}
     </tr>`;
@@ -302,7 +302,12 @@
   const ICONO_TABLA = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="16" height="2.6" rx="1" fill="currentColor"/><rect x="2" y="8.7" width="16" height="2.6" rx="1" fill="currentColor"/><rect x="2" y="14.4" width="16" height="2.6" rx="1" fill="currentColor"/></svg>';
 
   function pintar(cont, { club, comp, doc, jugadores }) {
-    const fichaHref = comp ? (r) => `${baseHref()}jugador?c=${encodeURIComponent(comp)}&j=${encodeURIComponent(r.slug)}&t=goleadores` : null;
+    // Las fichas son las de Flashscore. La de la redacción (?j=) solo queda para quien no la tiene allí.
+    const fichaHref = comp ? (p) => {
+      const fs = typeof lpHrefFicha === "function" && p.origen === "ext" ? lpHrefFicha(doc, p) : "";
+      if (fs) return fs;
+      return p.red ? `${baseHref()}jugador?c=${encodeURIComponent(comp)}&j=${encodeURIComponent(p.red.slug)}&t=goleadores` : "";
+    } : null;
     const grupos = new Map();
     jugadores.forEach((p) => {
       const k = claveGrupo(p);

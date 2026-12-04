@@ -1557,6 +1557,40 @@ function iniciarImportacionRapidaUI() {
   actualizarContadorImportRapida();
 }
 
+// ---------- PARTIDOS FUTUROS: NUNCA "FINALIZADO" ----------
+// Un partido cuya fecha/hora (hora de Madrid) aún no ha llegado no puede
+// importarse como finalizado ni con marcador, venga como venga en el texto
+// pegado. Se deja "programado" y sin marcador.
+function ahoraMadridImportRapida() {
+  const p = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date()).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+  return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
+}
+
+function partidoFuturoImportRapida(p) {
+  if (!p || !p.fecha_iso) return false;
+  const ahora = ahoraMadridImportRapida();
+  if (p.fecha_iso > ahora.fecha) return true;
+  return p.fecha_iso === ahora.fecha && !!p.hora && p.hora > ahora.hora;
+}
+
+function bloquearResultadosFuturosImportRapida(partidos, avisos) {
+  let n = 0;
+  for (const p of partidos) {
+    if (!partidoFuturoImportRapida(p)) continue;
+    const conResultado = p.estado === "finalizado" || p.estado === "en_juego"
+      || p.goles_local !== null || p.goles_visitante !== null;
+    if (!conResultado) continue;
+    p.estado = "programado";
+    p.goles_local = null;
+    p.goles_visitante = null;
+    n++;
+  }
+  if (n) avisos.push(`${n} partido(s) traían resultado o estado «finalizado» con una fecha que aún no se ha jugado: se importarán como «Por jugar» y sin marcador.`);
+}
+
 async function analizarImportacionRapida() {
   const texto = document.getElementById("importRapidaTexto").value;
   const anio = parseInt(document.getElementById("importRapidaAnio").value, 10) || new Date().getFullYear();
@@ -1570,6 +1604,7 @@ async function analizarImportacionRapida() {
       EOF.toast("No se ha detectado ningún partido en el texto", "error");
       return;
     }
+    bloquearResultadosFuturosImportRapida(partidos, avisos);
     await cargarCacheJornadasCalendario();
 
     // Para cada partido detectado: busca si ya existe, y deduce la
@@ -1819,6 +1854,11 @@ async function confirmarImportacionRapida() {
     fila.style.animationDelay = `${Math.min(i * 0.04, 0.6)}s`;
     i++;
     try {
+      // Última barrera (la fecha se puede editar en la vista previa): nunca se envía
+      // un partido «finalizado» cuya fecha aún no se ha jugado.
+      if (p.estado === "finalizado" && partidoFuturoImportRapida(p)) {
+        throw new Error("la fecha todavía no se ha jugado; no se puede importar como finalizado");
+      }
       // Si el partido está programado (aún por jugar) y se conoce la
       // hora, se envía junto a la fecha como "YYYY-MM-DDTHH:MM" (mismo
       // formato que usa el formulario normal, ver r_fecha en admin.js).

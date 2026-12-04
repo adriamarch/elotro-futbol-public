@@ -1,0 +1,63 @@
+name: Currículum verificable
+
+# Regenera public/data/curriculum.json desde el historial de Git de los tres
+# repositorios y lo certifica con una attestation de GitHub. Quien descargue el
+# archivo puede comprobar con `gh attestation verify` que lo generó ESTE
+# workflow y que nadie lo editó a mano después.
+#
+# Requisitos:
+#  - Este workflow vive en el repo de la web (elotro-futbol-public).
+#  - Si los repos de las APIs son privados, crea el secreto REPOS_TOKEN
+#    (token de acceso personal con permiso de solo lectura de contenido).
+#  - Las attestations en repos privados requieren GitHub Enterprise; en
+#    repos públicos funcionan sin más.
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # cada lunes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Misma estructura de carpetas que en local: public/ worker/ worker-secondary/
+      - uses: actions/checkout@v4
+        with: { path: public, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with:
+          repository: adriamarch/elotro-futbol-api
+          path: worker
+          fetch-depth: 0
+          token: ${{ secrets.REPOS_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: adriamarch/elotro-futbol-api-2
+          path: worker-secondary
+          fetch-depth: 0
+          token: ${{ secrets.REPOS_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Generar curriculum.json
+        run: node public/herramientas/generar-curriculum.mjs
+
+      - name: Certificar el archivo (attestation de procedencia)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: public/data/curriculum.json
+
+      - name: Guardar si ha cambiado
+        working-directory: public
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/curriculum.json
+          git diff --cached --quiet || git commit -m "Currículum verificable: actualizar datos"
+          git push

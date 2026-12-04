@@ -1,0 +1,25 @@
+/* Páginas públicas incrustadas en el panel (js/marcos-enlaces.js): formulario de acreditaciones y reuniones. */
+.marco-enlace { display: flex; flex-direction: column; gap: 10px; }
+.marco-barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border: 1px solid rgba(128, 128, 128, .28); border-radius: 12px;
+  background: var(--fondo-tarjeta, rgba(128, 128, 128, .08));
+}
+.marco-barra strong { font-size: .95rem; }
+.marco-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.marco-btn {
+  font: inherit; font-size: .82rem; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
+  padding: 6px 12px; border-radius: 9px; color: inherit; background: transparent;
+  border: 1px solid rgba(128, 128, 128, .4);
+}
+.marco-btn:hover { border-color: var(--rojo, #d1132e); color: var(--rojo, #d1132e); }
+.marco-btn:focus-visible { outline: 2px solid var(--rojo, #d1132e); outline-offset: 2px; }
+.marco-frame {
+  display: block; width: 100%; height: calc(100vh - 230px); height: calc(100dvh - 230px); min-height: 560px;
+  border: 1px solid rgba(128, 128, 128, .28); border-radius: 12px; background: #fff;
+}
+.marco-enlace.cargando .marco-frame { opacity: .55; }
+@media (max-width: 700px) {
+  .marco-frame { height: calc(100dvh - 190px); min-height: 480px; }
+}
+@media (prefers-reduced-motion: no-preference) { .marco-frame { transition: opacity .2s ease; } }

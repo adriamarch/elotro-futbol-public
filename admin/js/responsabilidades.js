@@ -85,6 +85,7 @@
     otro: { nombre: "Otro organismo", color: "#64748b" },
   };
   const AREAS_CONTACTO = {
+    acreditaciones: "Acreditaciones de prensa",
     prensa: "Departamento de prensa",
     comunicacion: "Responsable de comunicación",
     general: "Contacto general",
@@ -1221,6 +1222,7 @@
             <label>Correo electrónico<input type="text" name="email" maxlength="120" inputmode="email" autocomplete="off"></label>
             <label>Teléfono<input type="text" name="telefono" maxlength="40" inputmode="tel" autocomplete="off"></label>
             <label class="ancho">Web o redes sociales<input type="text" name="web" maxlength="200" autocomplete="off" placeholder="https://…"></label>
+            <label class="ancho">Formulario de acreditación del club (si lo tiene)<input type="text" name="formulario" maxlength="400" autocomplete="off" placeholder="https://… (el botón Info de Acreditaciones abrirá este formulario)"></label>
             <label class="ancho">Notas<textarea name="notas" maxlength="600" placeholder="Idioma preferido, horarios, con quién se habló, qué se acordó…"></textarea></label>
           </div>
           <datalist id="respDatalistEntidades">${sugerencias}</datalist>
@@ -1242,7 +1244,7 @@
 
   function coincideContacto(c, q) {
     if (!q) return true;
-    return [c.entidad, c.nombre, c.cargo, c.email, c.telefono, c.web, c.notas, AREAS_CONTACTO[c.area], (TIPOS_CONTACTO[c.tipo] || {}).nombre]
+    return [c.entidad, c.nombre, c.cargo, c.email, c.telefono, c.web, c.formulario, c.notas, AREAS_CONTACTO[c.area], (TIPOS_CONTACTO[c.tipo] || {}).nombre]
       .some((t) => sinTildes(t).includes(q));
   }
 
@@ -1303,6 +1305,7 @@
       c.email ? `<div>${ICO.mail}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>` : "",
       tel ? `<div>${ICO.tel}${telLink.length >= 6 ? `<a href="tel:${esc(telLink)}">${esc(tel)}</a>` : `<span>${esc(tel)}</span>`}</div>` : "",
       webHtml(c.web),
+      c.formulario ? `<div>${ICO.web}<a href="${esc(c.formulario)}" target="_blank" rel="noopener noreferrer" title="Formulario de acreditación del club">Formulario de acreditación</a></div>` : "",
     ].join("");
     const escudo = c.tipo === "club" ? escudoHtml(c.entidad) : "";
     return `<article class="resp-persona resp-contacto" data-id="${esc(c.id)}" style="--pc:${tipo.color}">
@@ -1312,7 +1315,7 @@
         <span class="resp-cont-tipo">${esc(tipo.nombre)}</span>
       </div>
       ${lineas ? `<div class="resp-persona-datos">${lineas}</div>` : ""}
-      ${c.email ? "" : '<p class="resp-cont-pendiente" role="status">Pendiente: añadir correo</p>'}
+      ${c.email || c.formulario ? "" : '<p class="resp-cont-pendiente" role="status">Pendiente: añadir correo</p>'}
       ${notasLimpias(c.notas) ? `<p class="resp-persona-notas">${esc(notasLimpias(c.notas))}</p>` : ""}
       <div class="resp-persona-pie">
         ${escudo ? `<span class="resp-cont-escudo">${escudo}</span>` : ""}
@@ -1356,6 +1359,7 @@
     form.elements.email.value = c ? c.email : "";
     form.elements.telefono.value = c ? c.telefono : "";
     form.elements.web.value = c ? c.web : "";
+    form.elements.formulario.value = c ? (c.formulario || "") : "";
     form.elements.notas.value = c ? notasLimpias(c.notas) : "";
     form.querySelector('[data-zona="cont-form-err"]').textContent = "";
   }
@@ -1389,6 +1393,7 @@
       email: email.slice(0, 120),
       telefono: form.elements.telefono.value.trim().slice(0, 40),
       web: normalizarWeb(form.elements.web.value).slice(0, 200),
+      formulario: normalizarWeb(form.elements.formulario.value).slice(0, 400),
       notas: notasLimpias(form.elements.notas.value).slice(0, 600),
     };
     const ed = vista.contactos.editando;
@@ -1524,6 +1529,7 @@
   function areaDeTexto(t) {
     const x = sinTildes(t);
     if (!x) return "";
+    if (x.includes("acredit")) return "acreditaciones";
     if (x.includes("prensa")) return "prensa";
     if (x.includes("comunic")) return "comunicacion";
     if (x.includes("general")) return "general";

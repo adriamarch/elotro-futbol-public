@@ -43,7 +43,6 @@
 .ae-fila:active{transform:translateY(0);}
 .ae-fila:focus-visible{outline:2px solid rgba(var(--tono),.9);outline-offset:2px;}
 .ae-fila[data-id="revision"]{--tono:46,142,208;}
-.ae-fila[data-id="redes"]{--tono:147,51,234;}
 .ae-fila[data-id="ediciones"]{--tono:13,148,136;}
 .ae-fila[data-id="acreditaciones"]{--tono:22,163,74;}
 .ae-fila[data-id="sincubrir"]{--tono:220,38,38;}

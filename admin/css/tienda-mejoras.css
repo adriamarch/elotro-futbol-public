@@ -54,10 +54,8 @@
 #panel-tienda select:focus-visible,
 #panel-tienda a:focus-visible,
 #panel-tienda textarea:focus-visible,
-#modalTiendaCheckout button:focus-visible,
-#modalTiendaCheckout select:focus-visible,
-#modalTiendaCheckout textarea:focus-visible,
-#modalTiendaCheckout input:focus-visible{
+#subpanel-tiendaCheckout button:focus-visible,
+#subpanel-tiendaCheckout select:focus-visible{
   outline:2px solid var(--celeste); outline-offset:2px;
 }
 .tienda-tarjeta-clic:focus-visible{ outline:2px solid var(--celeste); outline-offset:-2px; }
@@ -204,7 +202,7 @@
   .tienda-skeleton{ animation:none; }
 }
 
-/* ---------- Descuento por nivel (redactor N3+ / fotógrafo F2) ---------- */
+/* ---------- Descuento por nivel (redactor y fotógrafo, nivel 2 o superior) ---------- */
 .tienda-descuento-aviso{
   display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 16px; padding:12px 16px;
   border-radius:12px; border:1px solid rgba(22,163,74,.35); background:rgba(22,163,74,.1); color:var(--texto);
@@ -219,3 +217,295 @@
   font-size:.62em; font-weight:800; letter-spacing:.2px; color:#15803d; background:rgba(22,163,74,.14);
 }
 [data-theme="dark"] .tienda-precio-etiqueta{ color:#4ade80; background:rgba(74,222,128,.16); }
+
+
+/* ---------- Checkout: datos de envío por campos + aviso de descuento ---------- */
+.tienda-dir-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; margin:10px 0 4px; }
+.tienda-dir-campo{ min-width:0; }
+.tienda-dir-campo.ancho{ grid-column:1 / -1; }
+.tienda-dir-campo label{ display:block; margin:0 0 4px; font-size:.78rem; font-weight:700; color:var(--texto-suave); }
+.tienda-dir-campo input{ width:100%; margin:0; }
+.tienda-dir-campo input.invalido{ border-color:#dc2626; box-shadow:0 0 0 3px rgba(220,38,38,.15); }
+@media (max-width:420px){ .tienda-dir-grid{ grid-template-columns:1fr; } }
+
+.tienda-checkout-descuento{
+  display:flex; flex-direction:column; gap:2px; margin:0 0 10px; padding:10px 14px; border-radius:12px;
+  border:1px solid rgba(22,163,74,.35); background:rgba(22,163,74,.1); color:var(--texto); font-size:.85rem; line-height:1.35;
+}
+.tienda-checkout-descuento[hidden]{ display:none; }
+.tienda-checkout-descuento strong{ color:#15803d; }
+[data-theme="dark"] .tienda-checkout-descuento{ border-color:rgba(74,222,128,.4); background:rgba(74,222,128,.12); }
+[data-theme="dark"] .tienda-checkout-descuento strong{ color:#4ade80; }
+
+/* =====================================================================
+   CHECKOUT (página completa dentro de la Tienda, estilo e-commerce):
+   progreso por pasos, formulario en tarjetas a la izquierda y resumen fijo
+   a la derecha. Usa los tokens del panel (modo oscuro incluido).
+   ===================================================================== */
+.tcp{ max-width:1180px; margin:0 auto; }
+
+/* Progreso (4 pasos: Envío · Pago · Revisar · Listo) */
+.tcp-pasos{ list-style:none; display:flex; align-items:flex-start; justify-content:center; gap:0; margin:6px auto 34px; padding:0; max-width:720px; }
+.tcp-paso{ position:relative; display:flex; flex:1; flex-direction:column; align-items:center; gap:9px; font-size:.9rem; font-weight:700; color:var(--texto-suave); }
+.tcp-paso + .tcp-paso::before{ content:""; position:absolute; top:21px; right:50%; width:100%; height:3px; border-radius:2px; background:var(--borde); z-index:0; transition:background .3s; }
+.tcp-paso.hecho + .tcp-paso::before, .tcp-paso.actual::before{ background:#16a34a; }
+.tcp-paso.actual:not(.hecho)::before{ background:linear-gradient(90deg,#16a34a,var(--rojo)); }
+.tcp-paso-num{
+  position:relative; z-index:1; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
+  background:var(--tarjeta); border:2px solid var(--borde); font-size:1rem; font-weight:800; transition:all .25s;
+}
+.tcp-paso.actual{ color:var(--texto); }
+.tcp-paso.actual .tcp-paso-num{ background:var(--rojo); border-color:var(--rojo); color:#fff; box-shadow:0 0 0 6px rgba(209,19,46,.16); }
+.tcp-paso.hecho .tcp-paso-num{ background:#16a34a; border-color:#16a34a; color:#fff; font-size:0; box-shadow:none; }
+.tcp-paso.hecho .tcp-paso-num::after{ content:"✓"; font-size:1.2rem; }
+.tcp-paso.hecho{ color:var(--texto); cursor:pointer; }
+
+/* Maquetación a dos columnas */
+.tcp-layout{ display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:32px; align-items:start; }
+.tcp-titulo{ margin:0 0 16px; font-size:1.5rem; line-height:1.15; font-family:var(--font-tit); text-transform:uppercase; letter-spacing:.3px; color:var(--texto); }
+.tcp-principal{ min-width:0; }
+
+/* Tarjetas del formulario */
+.tcp-card{
+  margin:0 0 16px; padding:22px; border-radius:18px; background:var(--tarjeta); border:1px solid var(--borde);
+  box-shadow:0 1px 2px rgba(12,27,46,.04), 0 10px 28px rgba(12,27,46,.06);
+}
+.tcp-card:focus-within{ border-color:rgba(209,19,46,.45); }
+.tcp-card-cab{ display:flex; align-items:center; gap:14px; margin:0 0 18px; padding:0 0 16px; border-bottom:1px solid var(--borde); }
+.tcp-card-icono{
+  flex:0 0 auto; width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
+  background:rgba(209,19,46,.1); color:var(--rojo);
+}
+.tcp-card-icono svg{ width:22px; height:22px; }
+.tcp-card-cab h3{ margin:0; font-size:1.05rem; color:var(--texto); font-family:var(--font-tit); text-transform:uppercase; letter-spacing:.3px; }
+.tcp-card-cab p{ margin:2px 0 0; font-size:.8rem; color:var(--texto-suave); }
+.tcp-card label{ display:block; margin:0 0 5px; font-size:.76rem; font-weight:700; color:var(--texto-suave); }
+.tcp-card .tienda-recordar{ display:inline-flex; margin:10px 0 0; }
+.tcp-card input[type="text"], .tcp-card input[type="tel"], .tcp-resumen select{
+  box-sizing:border-box; width:100%; margin:0; padding:12px 14px; border:1.5px solid var(--borde); border-radius:12px;
+  background:var(--tarjeta); color:var(--texto); font-size:.95rem; transition:border-color .15s, box-shadow .15s;
+}
+.tcp-card input:focus, .tcp-resumen select:focus{ outline:none; border-color:var(--rojo); box-shadow:0 0 0 3px rgba(209,19,46,.14); }
+.tcp-card input::placeholder{ color:var(--texto-suave); opacity:.6; }
+.tcp-card .tienda-dir-grid{ margin:0; }
+.tcp-etiqueta{ margin-top:6px !important; }
+
+/* Método de pago en tarjetas */
+#tcMetodoPago{ gap:12px; margin:0 0 14px; }
+#tcMetodoPago .tienda-metodo-btn{
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px 16px 14px 46px; text-align:left;
+  border:1.5px solid var(--borde); border-radius:14px; background:var(--tarjeta); box-shadow:none; transition:border-color .15s, background .15s, box-shadow .15s;
+}
+#tcMetodoPago .tienda-metodo-btn span{ font-size:1rem; font-weight:800; color:var(--texto); }
+#tcMetodoPago .tienda-metodo-btn small{ font-size:.74rem; font-weight:600; color:var(--texto-suave); }
+#tcMetodoPago .tienda-metodo-btn::before{
+  content:""; position:absolute; left:16px; top:50%; transform:translateY(-50%); width:18px; height:18px; border-radius:50%;
+  border:2px solid var(--borde); background:var(--tarjeta); box-sizing:border-box; transition:border-color .15s, box-shadow .15s, background .15s;
+}
+#tcMetodoPago .tienda-metodo-btn:hover{ border-color:var(--rojo); }
+#tcMetodoPago .tienda-metodo-btn.activo{ border-color:var(--rojo); background:rgba(209,19,46,.06); box-shadow:0 0 0 1px var(--rojo) inset; }
+#tcMetodoPago .tienda-metodo-btn.activo::before{ border-color:var(--rojo); background:var(--rojo); box-shadow:inset 0 0 0 3px var(--tarjeta); }
+[data-theme="dark"] #tcMetodoPago .tienda-metodo-btn.activo{ background:rgba(209,19,46,.16); }
+.tcp-card .tienda-bizum-texto{ margin:0 0 12px; }
+
+/* Resumen fijo */
+.tcp-resumen{
+  position:sticky; top:16px; padding:22px; border-radius:18px; background:var(--tarjeta); border:1px solid var(--borde);
+  box-shadow:0 1px 2px rgba(12,27,46,.04), 0 14px 34px rgba(12,27,46,.09);
+}
+.tcp-resumen-titulo{ margin:0 0 16px; font-size:1rem; font-family:var(--font-tit); text-transform:uppercase; letter-spacing:.4px; color:var(--texto); }
+.tcp-articulo{ display:flex; gap:14px; align-items:center; margin:0 0 14px; padding:0 0 14px; border-bottom:1px solid var(--borde); }
+.tc-miniatura{ flex:0 0 auto; width:84px; height:84px; border-radius:14px; overflow:hidden; background:var(--gris-claro); border:1px solid var(--borde); }
+.tc-miniatura:has(img[hidden]){ display:none; }
+.tc-miniatura .tienda-checkout-imagen{ width:100%; height:100%; border-radius:0; object-fit:cover; display:block; }
+.tcp-articulo-info{ min-width:0; }
+.tcp-articulo-info strong{ display:block; margin:0 0 4px; font-size:.98rem; line-height:1.25; color:var(--texto); overflow-wrap:anywhere; }
+.tcp-articulo-info .tienda-checkout-precio{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; font-size:1.05rem; }
+.tcp-articulo-info .tienda-checkout-precio small{ font-size:.72rem; font-weight:600; color:var(--texto-suave); }
+.tcp-opciones{ display:grid; gap:12px; margin:0 0 14px; }
+.tcp-opciones label{ display:block; margin:0 0 5px; font-size:.76rem; font-weight:700; color:var(--texto-suave); }
+.tcp-opciones .tienda-checkout-cantidad{ margin:0; }
+
+.tienda-checkout-descuento{
+  position:relative; padding:12px 14px 12px 52px; margin:0 0 14px; border-radius:14px;
+  background:linear-gradient(135deg,rgba(22,163,74,.14),rgba(22,163,74,.05)); border:1px solid rgba(22,163,74,.38);
+}
+.tienda-checkout-descuento::before{
+  content:"%"; position:absolute; left:12px; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%;
+  display:grid; place-items:center; background:#16a34a; color:#fff; font-weight:900; font-size:.95rem; box-shadow:0 4px 10px rgba(22,163,74,.35);
+}
+.tienda-checkout-descuento strong{ font-size:.9rem; }
+.tienda-checkout-descuento span{ color:var(--texto-suave); font-size:.78rem; }
+
+.tc-resumen{ margin:0 0 16px; padding:0; }
+.tc-resumen > div{ display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:.88rem; padding:5px 0; }
+.tc-resumen > div[hidden]{ display:none; }
+.tc-resumen dt{ color:var(--texto-suave); font-weight:600; }
+.tc-resumen dd{ margin:0; font-weight:700; color:var(--texto); }
+.tc-resumen-dto dd{ color:#15803d; }
+[data-theme="dark"] .tc-resumen-dto dd{ color:#4ade80; }
+.tc-resumen .tienda-checkout-total{ margin:8px 0 0; padding:14px 0 0; border:0; border-top:1px solid var(--borde); border-radius:0; background:transparent; }
+.tc-resumen .tienda-checkout-total dt{ font-size:1rem; font-weight:800; color:var(--texto); }
+.tc-resumen .tienda-checkout-total strong{ font-size:1.6rem; }
+.tcp-confirmar{ margin:0 !important; width:100%; padding:16px 26px; font-size:1.02rem; border-radius:14px; }
+.tcp-confirmar:disabled{ opacity:.6; cursor:not-allowed; }
+
+.tc-garantias{ list-style:none; display:grid; gap:8px; margin:16px 0 0; padding:0; }
+.tc-garantias li{ display:flex; align-items:center; gap:10px; font-size:.76rem; font-weight:600; line-height:1.3; color:var(--texto-suave); }
+.tc-garantias svg{ flex:0 0 auto; width:18px; height:18px; color:#16a34a; }
+
+/* Pantalla de pedido confirmado (página) */
+.tcp-exito{ max-width:760px; margin:0 auto; padding:26px; border-radius:20px; background:var(--tarjeta); border:1px solid var(--borde); box-shadow:0 14px 34px rgba(12,27,46,.09); text-align:center; }
+.tcp-exito .tienda-exito-icono{ width:68px; height:68px; margin:0 auto 14px; box-shadow:0 0 0 9px rgba(22,163,74,.12); animation:tcPop .5s cubic-bezier(.22,1,.36,1) both; }
+.tcp-exito .tienda-exito-icono svg{ width:34px; height:34px; }
+.tcp-exito .tcp-titulo{ margin-bottom:6px; }
+.tcp-exito .tienda-exito-codigo{
+  display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin:14px auto 20px; padding:14px 20px; max-width:360px;
+  border:2px dashed var(--rojo); border-radius:16px; background:rgba(209,19,46,.05);
+}
+.tc-exito-etiqueta{ flex-basis:100%; font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--texto-suave); }
+.tcp-exito-cols{ display:grid; grid-template-columns:1fr 1fr; gap:18px; text-align:left; align-items:start; }
+.tcp-exito-sub{ margin:0 0 8px; font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--texto-suave); }
+.tcp-exito .tienda-exito-resumen{ margin:0; padding:4px 14px; border:1px solid var(--borde); border-radius:14px; background:var(--tarjeta); }
+.tcp-exito .tienda-exito-resumen li:last-child{ border-bottom:0; }
+.tcp-exito .tienda-exito .tienda-bizum-caja, .tcp-exito .tienda-bizum-caja{ margin:0; border-radius:14px; background:var(--gris-claro); }
+.tc-siguientes{ list-style:none; counter-reset:tcs; margin:22px 0 4px; padding:18px 0 0; border-top:1px solid var(--borde); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; text-align:left; }
+.tc-siguientes li{ counter-increment:tcs; display:grid; grid-template-columns:26px 1fr; column-gap:10px; font-size:.82rem; line-height:1.35; align-content:start; }
+.tc-siguientes li::before{ content:counter(tcs); grid-row:1 / span 2; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--rojo); color:#fff; font-weight:800; font-size:.78rem; }
+.tc-siguientes strong{ color:var(--texto); }
+.tc-siguientes span{ color:var(--texto-suave); }
+.tcp-exito-botones{ display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:20px; }
+.tcp-exito-botones .btn-primari{ margin:0; }
+.tcp-exito-botones .btn-secundari{ margin:0; padding:12px 24px; }
+@keyframes tcPop{ from{ transform:scale(.4); opacity:0; } to{ transform:scale(1); opacity:1; } }
+
+@media (max-width:980px){
+  .tcp-layout{ grid-template-columns:1fr; }
+  .tcp-resumen{ position:static; }
+}
+@media (max-width:640px){
+  .tcp-card, .tcp-resumen, .tcp-exito{ padding:16px; border-radius:16px; }
+  .tcp-titulo{ font-size:1.25rem; }
+  #tcMetodoPago{ flex-direction:column; }
+  .tcp-exito-cols, .tc-siguientes{ grid-template-columns:1fr; }
+  .tcp-paso-txt{ font-size:.7rem; }
+}
+@media (prefers-reduced-motion:reduce){ .tcp-exito .tienda-exito-icono{ animation:none; } }
+
+/* ---------- Banner de descuento del catálogo (más vistoso) ---------- */
+.tienda-descuento-aviso{
+  position:relative; padding:14px 18px 14px 62px; border-radius:16px; gap:2px 12px;
+  background:linear-gradient(135deg,rgba(22,163,74,.16),rgba(22,163,74,.05)); box-shadow:0 6px 18px rgba(22,163,74,.1);
+}
+.tienda-descuento-aviso::before{
+  content:"%"; position:absolute; left:16px; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center; background:#16a34a; color:#fff; font-weight:900; font-size:1.05rem; box-shadow:0 4px 12px rgba(22,163,74,.4);
+}
+.tienda-descuento-aviso strong{ font-size:1rem; }
+
+/* ---------- Dirección en los pedidos: tarjeta limpia ---------- */
+.tienda-orden .tienda-pedido-direccion{
+  margin:8px 0; padding:10px 12px; border-radius:12px; background:var(--gris-claro); border:1px solid var(--borde);
+  font-size:.8rem; line-height:1.5; color:var(--texto);
+}
+.tienda-orden .tienda-pedido-direccion strong{ display:block; margin-bottom:2px; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--texto-suave); }
+
+/* ---------- Datos de pago siempre visibles (PayPal + teléfono) ---------- */
+.tcp-datos-pago{ margin:14px 0 12px; padding:14px 16px; border-radius:14px; border:1.5px dashed var(--rojo); background:rgba(209,19,46,.05); }
+[data-theme="dark"] .tcp-datos-pago{ background:rgba(209,19,46,.12); }
+.tcp-dp-titulo{ margin:0 0 8px; font-size:.74rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--rojo); }
+.tcp-dp-lista{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.tcp-dp-fila{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:9px 12px; border-radius:10px; border:1px solid var(--borde); background:var(--tarjeta); }
+.tcp-dp-fila.elegido{ border-color:var(--rojo); box-shadow:0 0 0 1px var(--rojo) inset; }
+.tcp-dp-etq{ flex:0 0 100%; font-size:.7rem; font-weight:700; color:var(--texto-suave); }
+.tcp-dp-valor{ flex:1 1 auto; min-width:0; font-size:1rem; color:var(--texto); overflow-wrap:anywhere; user-select:all; }
+.tcp-dp-fila .tienda-copiar-mini{ margin:0; flex:0 0 auto; padding:6px 10px; }
+.tcp-dp-nota{ margin:10px 0 0; font-size:.78rem; line-height:1.4; color:var(--texto-suave); }
+.tcp-datos-pago.compacto{ margin:0 0 14px; padding:10px 12px; border-width:1px; }
+.tcp-datos-pago.compacto .tcp-dp-valor{ font-size:.9rem; }
+.tcp-datos-pago.compacto .tcp-dp-fila{ padding:7px 10px; }
+.tcp-exito .tcp-dp-lista{ text-align:left; }
+.tienda-pedido-aviso + .tcp-datos-pago{ flex:0 0 100%; }
+
+/* ---------- Fases del checkout: una cosa por pantalla, grande y limpia ---------- */
+.tcp-fase{ animation:tcFase .35s cubic-bezier(.22,1,.36,1) both; }
+.tcp-fase[hidden]{ display:none; }
+@keyframes tcFase{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+.tcp-fase-cab{ display:flex; align-items:center; gap:20px; margin:0 0 24px; }
+.tcp-fase-icono{ flex:0 0 auto; width:68px; height:68px; border-radius:20px; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,var(--rojo),#9d0e22); box-shadow:0 10px 24px rgba(209,19,46,.28); }
+.tcp-fase-icono svg{ width:32px; height:32px; }
+.tcp-fase-kicker{ margin:0 0 4px; font-size:.78rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--rojo); }
+.tcp-fase-titulo{ margin:0; font-size:2rem; line-height:1.1; font-family:var(--font-tit); text-transform:uppercase; letter-spacing:.3px; color:var(--texto); outline:none; }
+.tcp-fase-sub{ margin:6px 0 0; font-size:1rem; line-height:1.45; color:var(--texto-suave); }
+.tcp-fase .tcp-card{ padding:30px; border-radius:22px; box-shadow:0 14px 34px rgba(12,27,46,.08); }
+.tcp-fase .tcp-card label{ font-size:.86rem; margin:0 0 7px; }
+.tcp-fase .tcp-card input[type="text"], .tcp-fase .tcp-card input[type="tel"]{ padding:16px 18px; font-size:1.05rem; border-radius:14px; min-height:54px; }
+.tcp-fase .tienda-dir-grid{ gap:20px 18px; }
+.tcp-fase .tienda-recordar{ margin-top:18px !important; font-size:.95rem; }
+.tcp-fase #tcMetodoPago .tienda-metodo-btn{ padding:22px 22px 22px 56px; border-radius:18px; }
+.tcp-fase #tcMetodoPago .tienda-metodo-btn span{ font-size:1.3rem; }
+.tcp-fase #tcMetodoPago .tienda-metodo-btn small{ font-size:.88rem; }
+.tcp-fase #tcMetodoPago .tienda-metodo-btn::before{ left:20px; width:22px; height:22px; }
+.tcp-fase .tienda-bizum-texto{ font-size:1rem; line-height:1.5; }
+.tcp-fase .tcp-datos-pago{ margin:22px 0 0; padding:20px 22px; border-radius:18px; }
+.tcp-fase .tcp-dp-titulo{ font-size:.82rem; margin-bottom:12px; }
+.tcp-fase .tcp-dp-fila{ padding:14px 16px; border-radius:14px; gap:6px 14px; }
+.tcp-fase .tcp-dp-etq{ font-size:.78rem; }
+.tcp-fase .tcp-dp-valor{ font-size:1.25rem; }
+.tcp-fase .tcp-dp-fila .tienda-copiar-mini{ padding:9px 14px; font-size:.82rem; border-radius:10px; }
+.tcp-fase .tcp-dp-nota{ font-size:.92rem; }
+.tcp-fase #tcReferencia{ margin-top:2px; }
+.tcp-error{ margin:16px 0 0 !important; padding:14px 16px; border-radius:14px; font-size:.95rem; }
+
+/* Revisión */
+.tcp-revision{ display:grid; gap:0; border:1px solid var(--borde); border-radius:18px; overflow:hidden; background:var(--tarjeta); }
+.tcp-rev-fila{ display:grid; grid-template-columns:130px 1fr auto; align-items:start; gap:6px 16px; padding:16px 20px; border-bottom:1px solid var(--borde); }
+.tcp-rev-fila:last-child{ border-bottom:0; }
+.tcp-rev-fila span{ font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--texto-suave); padding-top:2px; }
+.tcp-rev-fila strong{ font-size:1rem; line-height:1.45; color:var(--texto); overflow-wrap:anywhere; grid-column:2; }
+.tcp-rev-editar{ grid-column:3; grid-row:1; border:0; background:none; color:var(--rojo); font-weight:700; font-size:.88rem; cursor:pointer; padding:2px 0; text-decoration:underline; }
+.tcp-rev-total{ background:var(--gris-claro); }
+.tcp-rev-total strong{ font-size:1.6rem; color:var(--rojo); }
+
+/* Botones de navegación */
+.tcp-nav{ display:flex; justify-content:space-between; align-items:center; gap:14px; margin:24px 0 0; }
+.tcp-nav .btn-primari, .tcp-nav .btn-secundari{ margin:0 !important; width:auto; min-width:220px; padding:18px 30px; font-size:1.08rem; font-weight:800; border-radius:16px; }
+.tcp-nav .tcp-nav-sig{ margin-left:auto !important; box-shadow:0 10px 22px rgba(209,19,46,.28); }
+.tcp-nav .tcp-confirmar{ min-width:260px; }
+
+/* Resumen lateral más grande */
+.tcp-resumen{ padding:26px; border-radius:22px; }
+.tcp-resumen-titulo{ font-size:1.2rem; }
+.tcp-articulo-info strong{ font-size:1.1rem; }
+.tcp-resumen .tienda-checkout-total dd strong{ font-size:1.7rem; }
+
+/* Confirmación más grande */
+.tcp-exito{ max-width:860px; padding:40px 34px; border-radius:26px; }
+.tcp-exito .tcp-titulo{ font-size:2.1rem; }
+.tcp-exito .tienda-exito-icono{ width:88px; height:88px; }
+.tcp-exito .tienda-exito-icono svg{ width:44px; height:44px; }
+.tcp-exito .tcp-dp-valor{ font-size:1.15rem; }
+.tcp-exito-botones .btn-primari, .tcp-exito-botones .btn-secundari{ padding:16px 30px; font-size:1.05rem; border-radius:16px; }
+
+@media (max-width:980px){
+  .tcp-fase-titulo{ font-size:1.7rem; }
+}
+@media (max-width:640px){
+  .tcp-pasos{ margin-bottom:24px; }
+  .tcp-paso{ font-size:.74rem; }
+  .tcp-paso-num{ width:36px; height:36px; font-size:.9rem; }
+  .tcp-paso + .tcp-paso::before{ top:17px; }
+  .tcp-fase-cab{ gap:14px; }
+  .tcp-fase-icono{ width:54px; height:54px; border-radius:16px; }
+  .tcp-fase-icono svg{ width:26px; height:26px; }
+  .tcp-fase-titulo{ font-size:1.4rem; }
+  .tcp-fase-sub{ font-size:.9rem; }
+  .tcp-fase .tcp-card{ padding:20px 16px; border-radius:18px; }
+  .tcp-rev-fila{ grid-template-columns:1fr auto; padding:14px 16px; }
+  .tcp-rev-fila strong{ grid-column:1 / -1; }
+  .tcp-nav{ flex-direction:column-reverse; align-items:stretch; }
+  .tcp-nav .btn-primari, .tcp-nav .btn-secundari, .tcp-nav .tcp-confirmar{ width:100%; min-width:0; }
+  .tcp-nav .tcp-nav-sig{ margin-left:0 !important; }
+  .tcp-exito{ padding:26px 16px; }
+}
+@media (prefers-reduced-motion:reduce){ .tcp-fase{ animation:none; } }

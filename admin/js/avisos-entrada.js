@@ -1,30 +1,28 @@
 // ---------- Avisos al entrar al panel ----------
-// Al abrir el panel se resume lo que está pendiente según el rol, en una tarjeta y con un contador en la
-// cabecera que permite volver a abrirla:
+// Calcula lo que está pendiente según el rol. YA NO se abre ninguna tarjeta al entrar: los pendientes se ven
+// en el Resumen (página «Inicio», inicio-resumen.js), que lee estos cálculos (window.EOFAvisosEntrada).
+// Qué se calcula:
 //   · Nivel 4 / admin: noticias EN REVISIÓN (con las URGENTES destacadas: preferencia de fechas caducada
-//     o a menos de 10 h), noticias publicadas sin revisión por subir a redes, acreditaciones pendientes.
+//     o a menos de 10 h), acreditaciones pendientes.
 //   · Cualquier redactor (no fotógrafo): solicitudes de edición pendientes de su respuesta, partidos
 //     SIN CUBRIR (en juego sin nadie detrás o cerrados por el sistema sin confirmar; los primeros cuentan
 //     como urgentes) y partidos anulados por reprogramar. Además, al entrar en la pestaña Resultados sale
 //     un aviso breve (toast) con esos dos pendientes, una vez por sesión y mientras no cambien.
 // Solo frontend: reutiliza los criterios y endpoints que ya usa el panel (no hay endpoint nuevo).
 // Depende de globales de admin.js: USER, apiFetch, eofIrASeccion, nivelUsuarioConectado, articuloEnRevision,
-// articuloPorSubirARedes, faseDePreferenciaFechas, msRestantesPreferenciaFechas, instanteDePreferencia.
+// faseDePreferenciaFechas, msRestantesPreferenciaFechas, instanteDePreferencia.
 (function () {
   "use strict";
   if (typeof USER === "undefined" || !USER || USER.rol === "fotografo") return;
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  const CLAVE_VISTO = "eof_avisos_entrada_visto";   // sessionStorage: firma de lo ya mostrado en esta sesión
-  const CLAVE_APAGADO = "eof_avisos_entrada_off";   // localStorage: no abrir la tarjeta sola al entrar
   const RECHEQUEO_MS = 15 * 60 * 1000;
 
   const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
     lista: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>'),
     revision: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/>'),
-    redes: svg('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>'),
     ediciones: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     acreditacion: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 17c.6-1.7 2-2.5 3.5-2.5s2.9.8 3.5 2.5M15 9h3M15 13h3"/>'),
     feedback: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/>'),
@@ -56,20 +54,24 @@
     const rest = msRestantesPreferenciaFechas(a, fase);
     return rest != null ? { ms: rest, caducada: false } : null;
   }
-  async function listaArticulos() {
+  async function listaArticulos(fresco) {
     // Si la pestaña Noticias ya cargó la lista completa se reutiliza; si no, una petición acotada.
-    if (typeof ARTICULOS_LISTA_COMPLETA !== "undefined" && Array.isArray(ARTICULOS_LISTA_COMPLETA) && ARTICULOS_LISTA_COMPLETA.length) return ARTICULOS_LISTA_COMPLETA;
-    const { articles = [] } = await apiFetch("/api/articles?admin=1&limit=300");
+    // En un refresco «en vivo» (fresco) NO se reutiliza: esa lista solo se renueva mientras la pestaña
+    // Noticias está abierta y puede llevar horas sin actualizarse. Se pide igual de ancha que la del panel
+    // para que los contadores no cambien según de dónde salgan los datos.
+    const hayLista = typeof ARTICULOS_LISTA_COMPLETA !== "undefined" && Array.isArray(ARTICULOS_LISTA_COMPLETA) && ARTICULOS_LISTA_COMPLETA.length;
+    if (hayLista && !fresco) return ARTICULOS_LISTA_COMPLETA;
+    const { articles = [] } = await apiFetch(`/api/articles?admin=1&limit=${hayLista ? 2000 : 300}`);
     return articles;
   }
-  async function calcular() {
+  async function calcular(fresco) {
     const filas = [];
     const nivel4 = typeof nivelUsuarioConectado === "function" ? nivelUsuarioConectado() >= 4 : USER.rol === "admin";
     const tareas = [];
 
     if (nivel4) {
       tareas.push((async () => {
-        const arts = await listaArticulos();
+        const arts = await listaArticulos(fresco);
         const rev = arts.filter(articuloEnRevision);
         if (rev.length) {
           const urg = rev.map((a) => ({ a, u: urgenciaArticulo(a) })).filter((x) => x.u)
@@ -84,8 +86,6 @@
           }
           filas.push({ id: "revision", n: rev.length, urgente: urg.length, ico: ICO.revision, titulo: `${plural(rev.length, "noticia", "noticias")} en revisión`, sub, detalle });
         }
-        const redes = arts.filter(articuloPorSubirARedes);
-        if (redes.length) filas.push({ id: "redes", n: redes.length, urgente: 0, ico: ICO.redes, titulo: `${plural(redes.length, "noticia", "noticias")} por subir a redes`, sub: "Publicadas sin revisión de Nivel 4 en las últimas 48 h." });
       })());
       tareas.push((async () => {
         const { acreditaciones = [] } = await apiFetch("/api/acreditaciones");
@@ -116,7 +116,7 @@
     }
 
     // Partidos sin cubrir y anulados: se recalculan también por separado y a menudo (ver refrescarResultados).
-    tareas.push(filasResultados(false).then((fs) => { fs.forEach((f) => filas.push(f)); }));
+    tareas.push(filasResultados(!!fresco).then((fs) => { fs.forEach((f) => filas.push(f)); }));
 
     tareas.push((async () => {
       const { solicitudes = [] } = await apiFetch("/api/edit-requests?estado=pendiente");
@@ -136,7 +136,7 @@
     return ordenar(filas);
   }
 
-  const ORDEN = { revision: 0, redes: 1, sincubrir: 1.5, ediciones: 2, feedback: 2.5, acreditaciones: 3, jornadas: 3.5, anulados: 4 };
+  const ORDEN = { revision: 0, sincubrir: 1.5, ediciones: 2, feedback: 2.5, acreditaciones: 3, jornadas: 3.5, anulados: 4 };
   const ordenar = (filas) => filas.sort((a, b) => (b.urgente > 0) - (a.urgente > 0) || ORDEN[a.id] - ORDEN[b.id]);
 
   // Filas de Resultados: «sin cubrir» (los mismos criterios que el filtro «Solo sin cubrir»: avisoPartidoDesatendido
@@ -144,7 +144,7 @@
   // Si la lista de Resultados del panel ya está cargada se usa (sin red); si no, 3 consultas acotadas.
   async function filasResultados(forzar) {
     const nom = (r) => `${r.equipo_local} - ${r.equipo_visitante}`;
-    let lista = (typeof RESULTADOS_LISTA_COMPLETA !== "undefined" && Array.isArray(RESULTADOS_LISTA_COMPLETA)) ? RESULTADOS_LISTA_COMPLETA : [];
+    let lista = (!forzar && typeof RESULTADOS_LISTA_COMPLETA !== "undefined" && Array.isArray(RESULTADOS_LISTA_COMPLETA)) ? RESULTADOS_LISTA_COMPLETA : [];
     let anuladosLista = null;
     if (lista.length) anuladosLista = lista.filter((r) => r.estado === "anulado");
     else {
@@ -186,70 +186,6 @@
     if (viejo) viejo.remove();
   }
 
-  // ---------- Tarjeta ----------
-  function cerrarTarjeta() {
-    const t = $("aeCard");
-    if (!t) return;
-    t.id = "aeCardSaliendo";
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { t.remove(); return; }
-    t.classList.add("ae-sale");
-    t.addEventListener("animationend", () => t.remove(), { once: true });
-    setTimeout(() => t.remove(), 400);
-  }
-  const apagado = () => { try { return localStorage.getItem(CLAVE_APAGADO) === "1"; } catch { return false; } };
-  const marcarVisto = () => { try { sessionStorage.setItem(CLAVE_VISTO, ultimaFirma); } catch { /* nada */ } };
-
-  function abrirTarjeta() {
-    if ($("aeCard") || !items.length) return;
-    const urg = items.reduce((s, f) => s + f.urgente, 0);
-    const el = document.createElement("section");
-    el.id = "aeCard";
-    el.className = "ae-card" + (urg ? " ae-card-urgente" : "");
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-label", "Pendiente en el panel");
-    el.innerHTML = `
-      <div class="ae-cab">
-        <span class="ae-cab-ico">${ICO.lista}</span>
-        <div class="ae-cab-txt">
-          <strong>Pendiente en el panel</strong>
-          <span>${urg ? "Hay cosas que no pueden esperar." : "Un repaso rápido de lo que necesita tu atención."}</span>
-        </div>
-        <button type="button" class="ae-cerrar" data-ae="cerrar" aria-label="Cerrar">${ICO.cerrar}</button>
-        <div class="ae-stats">
-          ${urg ? `<span class="ae-stat ae-stat-urg"><i></i>${plural(urg, "urgente", "urgentes")}</span>` : ""}
-          <span class="ae-stat"><i></i>${plural(items.length, "tipo de aviso", "tipos de aviso")}</span>
-        </div>
-      </div>
-      <ul class="ae-lista">${items.map((f) => `
-        <li><button type="button" class="ae-fila${f.urgente ? " ae-fila-urgente" : ""}" data-ae="ir" data-id="${esc(f.id)}">
-          <span class="ae-ico">${f.ico}</span>
-          <span class="ae-txt"><span class="ae-tit"><b>${esc(f.titulo)}</b>${f.urgente ? '<span class="ae-tag">Urgente</span>' : ""}</span><small>${esc(f.sub)}</small>${f.detalle ? `<small class="ae-det">${esc(f.detalle)}</small>` : ""}</span>
-          <span class="ae-n">${f.n}</span>
-          <span class="ae-flecha">${ICO.flecha}</span>
-        </button></li>`).join("")}
-      </ul>
-      <div class="ae-pie">
-        <button type="button" class="ae-link" data-ae="apagar">${apagado() ? "Volver a mostrar al entrar" : "No abrir al entrar"}</button>
-        <button type="button" class="ae-ok" data-ae="cerrar">Entendido</button>
-      </div>`;
-    el.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrarTarjeta(); marcarVisto(); } });
-    el.addEventListener("click", (ev) => {
-      const b = ev.target.closest("[data-ae]");
-      if (!b) return;
-      const acc = b.dataset.ae;
-      if (acc === "cerrar") { marcarVisto(); cerrarTarjeta(); return; }
-      if (acc === "apagar") {
-        const nuevo = !apagado();
-        try { nuevo ? localStorage.setItem(CLAVE_APAGADO, "1") : localStorage.removeItem(CLAVE_APAGADO); } catch { /* nada */ }
-        b.textContent = nuevo ? "Volver a mostrar al entrar" : "No abrir al entrar";
-        if (window.EOF && window.EOF.toast) window.EOF.toast(nuevo ? "No se abrirá sola al entrar. Sigues viéndolo todo en Inicio." : "Se abrirá al entrar cuando haya algo pendiente.", "info");
-        return;
-      }
-      if (acc === "ir") { marcarVisto(); cerrarTarjeta(); irA(b.dataset.id); }
-    });
-    document.body.appendChild(el);
-  }
-
   // ---------- Navegación ----------
   // Tras cambiar de pestaña, el filtro (chip) puede tardar en existir: se reintenta unos instantes.
   function pulsarCuando(selector, intentos) {
@@ -259,7 +195,7 @@
   }
   function irA(id) {
     const vacio = new URLSearchParams();
-    if (id === "revision" || id === "redes") { eofIrASeccion("noticias.lista", vacio); pulsarCuando(`#filtrosNoticias [data-filtro-noticias="${id}"]`, 24); }
+    if (id === "revision") { eofIrASeccion("noticias.lista", vacio); pulsarCuando(`#filtrosNoticias [data-filtro-noticias="${id}"]`, 24); }
     else if (id === "ediciones") eofIrASeccion("ediciones", vacio);
     else if (id === "feedback") eofIrASeccion("feedback", vacio);
     else if (id === "acreditaciones") eofIrASeccion("acreditaciones", vacio);
@@ -279,19 +215,7 @@
       pintarChip();
       const urg = items.reduce((s, f) => s + f.urgente, 0);
       ultimaFirma = items.map((f) => `${f.id}:${f.n}:${f.urgente}`).join("|");
-      let visto = "";
-      try { visto = sessionStorage.getItem(CLAVE_VISTO) || ""; } catch { /* nada */ }
-      // Al entrar: se abre si hay algo nuevo respecto a lo ya visto en esta sesión. En rechequeos
-      // posteriores solo vuelve a abrirse si han aparecido urgencias nuevas.
-      // Si se está viendo «Inicio» (ya lista los pendientes), no se abre la tarjeta flotante al entrar.
-      const inicioVisible = !!($("panel-inicio") && $("panel-inicio").classList.contains("activo"));
-      const abrir = items.length && !apagado() && ultimaFirma !== visto && ((inicial && !inicioVisible) || urg > ultimaUrgentes);
       ultimaUrgentes = urg;
-      if (abrir) {
-        // Si la celebración de racha está en pantalla (o a punto de salir), la tarjeta espera a que se cierre.
-        if (window.EOF && EOF.esperarRacha) EOF.esperarRacha().then(abrirTarjeta); else abrirTarjeta();
-      }
-      else if (!items.length) cerrarTarjeta();
     } catch { /* los avisos son un extra: si falla, el panel sigue igual */ }
     calculando = false;
   }
@@ -319,47 +243,42 @@
       const firmaNueva = items.map((f) => `${f.id}:${f.n}:${f.urgente}`).join("|");
       const cambio = firmaNueva !== ultimaFirma;
       ultimaFirma = firmaNueva;
-      const urgNueva = urg > ultimaUrgentes;
       ultimaUrgentes = urg;
       if (!cambio) return;
       const nuevosAnulados = (an1 ? an1.n : 0) - (an0 ? an0.n : 0);
       const nuevosSin = (sc1 ? sc1.n : 0) - (sc0 ? sc0.n : 0);
-      const abierta = !!$("aeCard");
-      if (abierta) { const t = $("aeCard"); t.remove(); abrirTarjeta(); }
-      else if (urgNueva && !apagado()) abrirTarjeta();
-      else if (nuevosAnulados > 0 || nuevosSin > 0) {
+      if (nuevosAnulados > 0 || nuevosSin > 0) {
         const partes = [];
         if (nuevosSin > 0) partes.push(plural(nuevosSin, "partido sin cubrir", "partidos sin cubrir"));
         if (nuevosAnulados > 0) partes.push(plural(nuevosAnulados, "partido anulado por reprogramar", "partidos anulados por reprogramar"));
         try { if (window.EOF && EOF.toast) EOF.toast(`Nuevo pendiente: ${partes.join(" · ")}.`, "info", 6000); } catch { /* sin toast */ }
       }
-      if (!items.length) cerrarTarjeta();
     } catch { /* un fallo de red no molesta: se reintenta en el siguiente ciclo */ }
-    refrescando = false;
+    finally { refrescando = false; }   // antes quedaba DESPUÉS de los «return» y el refresco se bloqueaba para siempre
   }
 
   // ---------- Refresco en vivo de TODOS los pendientes ----------
-  // Además de lo de Resultados, se recalculan revisión, redes, acreditaciones, ediciones y comentarios:
+  // Además de lo de Resultados, se recalculan revisión, acreditaciones, ediciones y comentarios:
   //   · cada 2 min con la pestaña visible,
   //   · al volver a la pestaña (si han pasado más de 30 s),
   //   · y 1,5 s después de cualquier cambio hecho desde el panel (publicar, revisar, aceptar una
   //     acreditación, responder una solicitud…), para que el contador baje o suba al momento.
-  // Qué avisa: una urgencia nueva abre la tarjeta; un pendiente nuevo de cualquier tipo, un toast.
+  // Qué avisa: un pendiente nuevo de cualquier tipo, con un toast.
   const REFRESCO_TODO_MS = 2 * 60 * 1000;
   const NOMBRES_AVISO = {
-    revision: ["noticia en revisión", "noticias en revisión"], redes: ["noticia por subir a redes", "noticias por subir a redes"],
+    revision: ["noticia en revisión", "noticias en revisión"],
     acreditaciones: ["acreditación pendiente", "acreditaciones pendientes"], ediciones: ["solicitud de edición", "solicitudes de edición"],
     feedback: ["comentario nuevo de revisión", "comentarios nuevos de revisión"], sincubrir: ["partido sin cubrir", "partidos sin cubrir"],
     anulados: ["partido anulado por reprogramar", "partidos anulados por reprogramar"],
     jornadas: ["jornada con partidos que faltan", "jornadas con partidos que faltan"],
   };
   let refrescandoTodo = false;
-  async function refrescarTodo() {
-    if (refrescandoTodo || refrescando || calculando || !ultimaComprobacion) return;
+  async function refrescarTodo(fresco) {
+    if (refrescandoTodo || refrescando || calculando || !ultimaComprobacion) return false;
     refrescandoTodo = true;
     try {
       const previos = new Map(items.map((f) => [f.id, f.n]));
-      const nuevos = await calcular();
+      const nuevos = await calcular(!!fresco);
       ultimaComprobacion = Date.now();
       ultimoRefresco = Date.now();
       items = nuevos;
@@ -368,19 +287,17 @@
       const firmaNueva = items.map((f) => `${f.id}:${f.n}:${f.urgente}`).join("|");
       const cambio = firmaNueva !== ultimaFirma;
       ultimaFirma = firmaNueva;
-      const urgNueva = urg > ultimaUrgentes;
       ultimaUrgentes = urg;
       if (!cambio) return;
-      if (!items.length) { cerrarTarjeta(); return; }
-      if ($("aeCard")) { $("aeCard").remove(); abrirTarjeta(); return; }
-      if (urgNueva && !apagado()) { abrirTarjeta(); return; }
+      if (!items.length) return;
       const partes = items.filter((f) => f.n > (previos.get(f.id) || 0)).map((f) => {
         const nom = NOMBRES_AVISO[f.id] || ["aviso", "avisos"];
         return plural(f.n - (previos.get(f.id) || 0), nom[0], nom[1]);
       });
       if (partes.length) { try { if (window.EOF && EOF.toast) EOF.toast(`Nuevo pendiente: ${partes.join(" · ")}.`, "info", 6000); } catch { /* sin toast */ } }
     } catch { /* un fallo de red no molesta: se reintenta en el siguiente ciclo */ }
-    refrescandoTodo = false;
+    finally { refrescandoTodo = false; }
+    return true;
   }
   // Tras un cambio hecho desde el panel (cualquier petición que no sea de lectura) se recalcula en breve.
   function vigilarCambiosDelPanel() {
@@ -392,7 +309,7 @@
       try {
         const metodo = String((options && options.method) || "GET").toUpperCase();
         if (metodo !== "GET" && /^\/api\/(articles|acreditaciones|edit-requests|feedback|results)/.test(String(path))) {
-          Promise.resolve(r).then(() => { clearTimeout(t); t = setTimeout(refrescarTodo, 1500); }, () => {});
+          Promise.resolve(r).then(() => { clearTimeout(t); t = setTimeout(() => refrescarTodo(true), 1500); }, () => {});
         }
       } catch { /* nada */ }
       return r;
@@ -401,10 +318,49 @@
     window.apiFetch = envuelta;
   }
 
+  // ---------- En vivo mientras se ve el Resumen ----------
+  // Con «Inicio» a la vista y la pestaña visible, cada 10 s se piden las huellas ligeras de noticias, resultados y
+  // acreditaciones (el mismo sistema que las listas en vivo del panel) y los dos avisos pequeños (solicitudes de
+  // edición y comentarios). Solo si algo ha cambiado se recalcula «Requiere tu atención», con datos frescos.
+  // Los cambios que hacen OTRAS personas se ven en ~10 s; los propios, 1,5 s después (ver vigilarCambiosDelPanel).
+  const VIVO_MS = 10000;
+  const VIVO_INACTIVIDAD_MS = 10 * 60 * 1000;
+  let vivoFirma = null;
+  let vivoOcupado = false;
+  let vivoPendiente = false;
+  const inicioALaVista = () => {
+    const p = $("panel-inicio");
+    return !!(p && p.classList.contains("activo")) && document.visibilityState === "visible";
+  };
+  async function vivoFirmaActual() {
+    const nivel4 = typeof nivelUsuarioConectado === "function" ? nivelUsuarioConectado() >= 4 : USER.rol === "admin";
+    // Un endpoint que falle (p. ej. 403 en acreditaciones para quien no las gestiona) cuenta como «x»: no cambia la firma.
+    const pedir = (url) => Promise.resolve().then(() => apiFetch(url)).then((r) => JSON.stringify(r), () => "x");
+    const partes = await Promise.all([
+      nivel4 ? pedir("/api/articles/huella") : "",
+      nivel4 ? pedir("/api/acreditaciones/huella") : "",
+      pedir("/api/results/huella"),
+      pedir("/api/edit-requests?estado=pendiente"),
+      pedir("/api/feedback/resumen"),
+    ]);
+    return partes.join("§");
+  }
+  async function vivoTick(forzar) {
+    if (vivoOcupado || !ultimaComprobacion || !inicioALaVista()) return;
+    if (typeof enVivoUltimaActividad === "number" && Date.now() - enVivoUltimaActividad > VIVO_INACTIVIDAD_MS) return;
+    vivoOcupado = true;
+    try {
+      const f = await vivoFirmaActual();
+      const cambio = vivoFirma !== null && f !== vivoFirma;
+      vivoFirma = f;
+      if (cambio || forzar || vivoPendiente) vivoPendiente = !(await refrescarTodo(true));   // si estaba ocupado, se reintenta en el siguiente ciclo
+    } catch { /* se reintenta en el siguiente ciclo */ }
+    finally { vivoOcupado = false; }
+  }
+
   // ---------- Aviso breve al entrar en la pestaña Resultados ----------
   const CLAVE_TOAST = "eof_avisos_resultados_toast";
   function avisarAlEntrarEnResultados() {
-    if ($("aeCard")) return;   // la tarjeta ya lo está contando
     const sc = items.find((f) => f.id === "sincubrir");
     const an = items.find((f) => f.id === "anulados");
     if (!sc && !an) return;
@@ -451,10 +407,14 @@
     }
     vigilarCambiosDelPanel();
     setInterval(() => { if (document.visibilityState === "visible" && ultimaComprobacion > 0 && Date.now() - ultimaComprobacion > REFRESCO_TODO_MS - 5000) refrescarTodo(); }, 30000);
+    setInterval(() => vivoTick(false), VIVO_MS);
+    document.addEventListener("eof:inicio-visible", () => vivoTick(false));
+    window.addEventListener("online", () => vivoTick(true));
     // Un poco después de arrancar, para no competir con la carga del panel (el aviso del resumen mensual va a los 3,5 s).
     setTimeout(() => { if (!ultimaComprobacion && !calculando) comprobar(true); }, 5000);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && Date.now() - ultimaComprobacion > 30000) refrescarTodo();
+      if (document.visibilityState === "visible" && Date.now() - ultimaComprobacion > 30000) refrescarTodo(true);
+      if (document.visibilityState === "visible") vivoTick(false);
     });
     // Si hay un solo documento abierto mucho rato, también se refresca el contador.
     setInterval(() => { if (document.visibilityState === "visible" && Date.now() - ultimaComprobacion > RECHEQUEO_MS) comprobar(false); }, RECHEQUEO_MS);

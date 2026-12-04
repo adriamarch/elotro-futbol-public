@@ -265,7 +265,7 @@ a.cmo-btn{text-decoration:none;display:inline-flex;align-items:center;justify-co
 .cmo-prev{display:flex;flex-direction:column;gap:8px;min-width:0}
 @media (min-width:1180px){
   .cmo-editor{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:24px;align-items:start}
-  .cmo-prev{position:sticky;top:14px;margin-top:18px;max-height:calc(100vh - 28px);overflow:auto;scrollbar-width:thin}
+  .cmo-prev{position:sticky;top:14px;margin-top:18px;max-height:calc(100vh - 46px);max-height:calc(100dvh - 46px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 }
 .cmo-herr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px}
 .cmo-herr-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:9px;border:1px solid var(--cm-borde);background:var(--cm-fondo);color:var(--texto,inherit);font:700 .74rem inherit;font-family:inherit;cursor:pointer;transition:border-color .16s,color .16s}
@@ -315,3 +315,144 @@ a.cmo-btn{text-decoration:none;display:inline-flex;align-items:center;justify-co
 .cmo-vacio-tipo{display:inline-flex;align-items:center;gap:6px;padding:6px 13px 6px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--cm-tipo) 40%,transparent);background:color-mix(in srgb,var(--cm-tipo) 10%,var(--cm-card));color:var(--cm-ink);font:700 .76rem inherit;font-family:inherit}
 .cmo-vacio-tipo svg{width:14px;height:14px}
 @media (prefers-reduced-motion:reduce){.cmo-vacio-ico-pulso{animation:none}}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Responsive y pulido v2 (panel de comunicados)
+   - Corrige `font:700 .82rem inherit`, que es CSS inválido y dejaba botones y chips con la tipografía por defecto.
+   - Filas y acciones que se reorganizan solas (el menú lateral resta ancho aunque la ventana sea grande).
+   - Rejillas fluidas, filtros con scroll horizontal, objetivos táctiles de 44px y hover solo con ratón.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cmo-btn,.cmo-filtro,.cmo-tipochip,.cmo-herr-btn,.cmo-vacio-tipo{font-family:inherit;font-weight:700;line-height:1.2}
+.cmo-btn{font-size:.82rem}
+.cmo-filtro{font-size:.8rem}
+.cmo-tipochip,.cmo-herr-btn,.cmo-vacio-tipo{font-size:.76rem}
+.cmo-switch{position:relative} /* el input oculto es absolute: sin esto saltaba el scroll al enfocarlo */
+.cmo-info strong,.cmo-extracto,.cmo-meta{overflow-wrap:anywhere}
+
+/* Cabecera */
+#panel-comunicados .cmo-cab h2{font-size:clamp(1.1rem,2.4vw,1.3rem);line-height:1.2}
+@media (max-width:760px){
+  #panel-comunicados .cmo-cab{gap:12px}
+  .cmo-cab-ico{width:42px;height:42px;border-radius:13px}
+  .cmo-cab-ico svg{width:22px;height:22px}
+  #panel-comunicados .cmo-cab p{font-size:.8rem}
+}
+@media (max-width:420px){#panel-comunicados .cmo-cab p{display:none}}
+
+/* Estadísticas: tantas columnas como quepan */
+.cmo-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+@media (max-width:760px){.cmo-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}}
+.cmo-stat{min-width:0}
+.cmo-stat b{font-size:clamp(1.25rem,3vw,1.5rem)}
+.cmo-stat span{overflow-wrap:anywhere}
+
+/* Filtros y búsqueda */
+.cmo-barra{align-items:stretch}
+@media (max-width:760px){
+  .cmo-filtros,.cmo-tipos{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+  .cmo-filtros::-webkit-scrollbar,.cmo-tipos::-webkit-scrollbar{display:none}
+  .cmo-filtro,.cmo-tipochip{flex:none;scroll-snap-align:start}
+  .cmo-barra{flex-direction:column-reverse;gap:8px}
+  .cmo-buscar{flex:none;width:100%;min-width:0}
+}
+
+/* Filas: se reorganizan por ancho disponible, no por ancho de ventana */
+.cmo-fila{flex-wrap:wrap;row-gap:12px}
+.cmo-info{flex:1 1 280px}
+.cmo-acc{flex:0 1 auto;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:760px){
+  .cmo-fila{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:14px 14px 14px 18px}
+  .cmo-info{flex:none}
+  .cmo-acc{margin-left:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:8px;justify-content:stretch}
+  .cmo-acc .cmo-btn{width:100%;min-height:42px}
+}
+
+/* Hover solo con ratón; en táctil, respuesta al toque */
+@media (hover:none){
+  .cmo-fila:hover,.cmo-btn:hover,.cmo-filtro:hover{transform:none}
+  .cmo-fila:hover{border-color:var(--cm-borde);box-shadow:var(--cm-sombra)}
+  .cmo-btn:hover{box-shadow:none;border-color:var(--cm-borde);color:var(--texto,inherit)}
+  .cmo-primario:hover{color:#fff;border-color:transparent;box-shadow:0 8px 18px -8px rgba(209,19,46,.8)}
+  .cmo-btn:active{transform:scale(.97);border-color:var(--celeste,#2f9fd8)}
+  .cmo-fila:active{background:var(--cm-fondo)}
+}
+@media (pointer:coarse){
+  .cmo-btn,.cmo-btn-ico,.cmo-herr-btn,.cmo-cerrar{min-height:44px}
+  .cmo-cerrar{min-width:44px}
+  .cmo-filtro,.cmo-tipochip{min-height:40px}
+  .cmo-campo input,.cmo-campo select,.cmo-campo textarea,.cmo-buscar input{font-size:16px;min-height:44px} /* 16px: evita el zoom de iOS al enfocar */
+  .cmo-switch{padding:14px}
+}
+
+/* Formulario: columnas fluidas */
+.cmo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.cmo-checks{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.cmo-ancho{grid-column:1/-1}
+@media (max-width:760px){
+  #cmoForm{padding:16px 14px;border-radius:18px}
+  .cmo-form-cab{align-items:flex-start}
+  .cmo-form-ico{width:38px;height:38px}
+  .cmo-botones{flex-direction:column-reverse}
+  .cmo-botones .cmo-btn{flex:none;width:100%;min-height:46px}
+  .cmo-herr{gap:8px}
+}
+
+/* Vista previa: más espacio útil en pantallas medianas */
+@media (min-width:1180px) and (max-width:1359px){
+  .cmo-editor{grid-template-columns:minmax(0,1fr)}
+  .cmo-prev{position:static;max-height:none;margin-top:0}
+}
+@media (min-width:1360px){.cmo-editor{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}}
+@media (max-width:560px){
+  .cmo-prev-cab{padding:18px 16px 16px}
+  .cmo-prev-txt{padding:16px 16px 18px}
+  .cmo-prev-art h4{font-size:1.2rem}
+}
+
+/* Modal de compartir */
+#cmoModalCompartir .modal-caja-compartir{width:min(720px,calc(100vw - 24px));max-width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:560px){
+  #cmoModalCompartir .titulo-subseccion{font-size:19px}
+  #cmoModalCompartir textarea{min-height:130px;font-size:16px}
+}
+
+/* Avisos de envío masivo */
+@media (max-width:560px){#cmoAvisos{padding:12px}}
+
+/* Estado vacío */
+.cmo-vacio-grande{padding:clamp(28px,6vw,48px) clamp(16px,4vw,24px)}
+@media (max-width:420px){.cmo-vacio-tipos{gap:6px}}
+
+/* Modo oscuro: bordes de enfoque y chips visibles */
+[data-theme="dark"] .cmo-filtro,[data-theme="dark"] .cmo-tipochip{background:#1a2130}
+[data-theme="dark"] .cmo-tipochip.activo{background:var(--cm-tipo,#2f9fd8)}
+[data-theme="dark"] .cmo-buscar input{background:#1a2130}
+
+/* Contraste forzado */
+@media (forced-colors:active){
+  .cmo-fila,.cmo-stat,.cmo-btn,.cmo-filtro,.cmo-tipochip{border:1px solid CanvasText}
+  .cmo-filtro.activo,.cmo-tipochip.activo{background:Highlight;color:HighlightText}
+  .cmo-pista{border:1px solid CanvasText}
+}
+
+/* Vista previa: negrita y cursiva */
+.cmo-prev strong{font-weight:800}
+.cmo-prev em{font-style:italic}
+
+/* Vista previa con texto largo: dentro de un contenedor flex con max-height, los hijos se encogían (flex-shrink) en vez de
+   desbordar, y .cmo-prev-art (overflow:hidden) recortaba el texto sin dejar scroll. Sin encoger, el contenedor desborda y baja. */
+.cmo-prev>*{flex-shrink:0}
+
+/* Firma de la vista previa en móvil: el bloque no desborda y la firma larga se parte en líneas */
+.cmo-prev-art footer>span:last-child{min-width:0;flex:1 1 auto}
+.cmo-prev-art footer small{line-height:1.3}
+.cmo-prev-art footer b{display:block;margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
+@media (max-width:560px){
+  .cmo-prev-art footer{gap:10px;padding:10px 12px;margin-top:14px}
+  .cmo-prev-sello{width:32px;height:32px}
+  .cmo-prev-sello svg{width:16px;height:16px}
+  .cmo-prev-art footer small{font-size:.58rem;letter-spacing:.6px}
+  .cmo-prev-art footer b{font-size:.82rem}
+}

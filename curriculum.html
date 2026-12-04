@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Currículum verificable · Adrià March · El Otro Fútbol</title>
+<meta name="description" content="Currículum de Adrià March, creador y desarrollador único de El Otro Fútbol. Cada cifra se calcula desde el historial de Git y se puede comprobar.">
+<link rel="canonical" href="https://elotrofutbol.eu/curriculum">
+<link rel="me" href="https://github.com/adriamarch">
+<link rel="author" href="https://elotrofutbol.eu/.well-known/autor.json">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ProfilePage","url":"https://elotrofutbol.eu/curriculum",
+ "mainEntity":{"@type":"Person","name":"Adrià March","url":"https://elotrofutbol.eu/curriculum",
+  "sameAs":["https://github.com/adriamarch"],
+  "jobTitle":"Desarrollador y editor único de El Otro Fútbol",
+  "worksFor":{"@type":"Organization","name":"El Otro Fútbol","url":"https://elotrofutbol.eu"},
+  "knowsAbout":["JavaScript","Cloudflare Workers","SQL","Python","GitHub Actions","PWA"]}}
+</script>
+<style>
+:root{--papel:#f5f8f6;--tinta:#13201a;--suave:#51625a;--cesped:#1d6b49;--tiza:#d3ddd7;--ok:#1d6b49;--mal:#a63a1e;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--papel:#0f1713;--tinta:#e8f0eb;--suave:#9bafa4;--cesped:#52c08b;--tiza:#27382f;--ok:#52c08b;--mal:#ff8a65;--card:#16211b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 20px 64px}
+h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem)}
+h2{font-size:1.5rem;margin:48px 0 12px}
+p{max-width:70ch}
+a{color:var(--cesped)}
+.rol{color:var(--suave);margin:6px 0 0}
+.sello{margin:28px 0 0;padding:18px 20px;border:2px solid var(--tiza);border-left:8px solid var(--suave);border-radius:4px;background:var(--card)}
+.sello[data-estado=ok]{border-left-color:var(--ok)}
+.sello[data-estado=mal]{border-left-color:var(--mal)}
+.sello strong{display:block;font-size:1.15rem}
+.sello span{color:var(--suave);font-size:.92rem}
+/* Lo memorable: el tiempo en marcha, en grande */
+.tiempo{margin:36px 0 0}
+.tiempo b{display:block;font:700 clamp(2.2rem,7vw,3.6rem)/1.05 Georgia,serif;color:var(--cesped)}
+.tiempo span{color:var(--suave)}
+.cifras{display:flex;flex-wrap:wrap;gap:14px 34px;margin:24px 0 0;padding:0;list-style:none}
+.cifras b{display:block;font:700 1.7rem/1.1 Georgia,serif}
+.cifras li{color:var(--suave);font-size:.9rem}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:.93rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--tiza);text-align:left;vertical-align:top}
+.tabla{overflow-x:auto}
+code,.hash{font:.82rem ui-monospace,Menlo,Consolas,monospace;overflow-wrap:break-word}
+.hash{word-break:break-all}
+pre{background:var(--card);border:1px solid var(--tiza);padding:12px 14px;overflow-x:auto;border-radius:4px;margin:8px 0 16px}
+.barras{display:flex;align-items:flex-end;gap:8px;height:120px;margin:12px 0 4px}
+.barras div{flex:1;background:var(--cesped);min-height:2px;position:relative;border-radius:2px 2px 0 0}
+.barras div i{position:absolute;top:-1.3em;left:0;right:0;text-align:center;font-size:.78rem;font-style:normal;color:var(--suave)}
+.meses{display:flex;gap:8px;font-size:.78rem;color:var(--suave)}.meses span{flex:1;text-align:center}
+.lang{display:flex;height:22px;border-radius:3px;overflow:hidden;border:1px solid var(--tiza);margin:12px 0 8px}
+.lang div{min-width:2px}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.88rem;color:var(--suave);padding:0;list-style:none;margin:0}
+.leyenda i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+ol li,ul.cv li{margin:6px 0;max-width:70ch}
+.pie{margin-top:48px;color:var(--suave);font-size:.88rem}
+:focus-visible{outline:3px solid var(--cesped);outline-offset:2px}
+@media print{.pasos,.pasos-t{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<main>
+<h1>Adrià March</h1>
+<p class="rol">Creador y desarrollador único de El Otro Fútbol · <a href="https://github.com/adriamarch" rel="me">github.com/adriamarch</a></p>
+
+<div class="sello" id="sello" data-estado="carga" role="status">
+  <strong id="sello-titulo">Comprobando datos…</strong>
+  <span id="sello-detalle">Se recalcula la huella SHA-256 de los datos en tu navegador.</span>
+</div>
+
+<div class="tiempo">
+  <b id="tiempo">…</b>
+  <span id="tiempo-det"></span>
+</div>
+<ul class="cifras" id="cifras"></ul>
+
+<h2>Lo que he construido</h2>
+<p>El Otro Fútbol es un medio digital de fútbol base y regional que diseño, programo y mantengo yo solo: web instalable (PWA), API en Cloudflare Workers con base de datos D1, una segunda API de respaldo, panel de administración, scrapers en Python y automatizaciones en GitHub Actions.</p>
+<ul class="cv">
+  <li>Alta disponibilidad: API secundaria de failover y comprobación automática de paridad entre ambas APIs.</li>
+  <li>Copias de seguridad programadas de la base de datos, modo mantenimiento y monitor de estado con histórico de incidencias.</li>
+  <li><span data-d="tests"></span> archivos de tests y <span data-d="workflows"></span> workflows de GitHub Actions versionados en los repositorios.</li>
+  <li><span data-d="paginasHtml"></span> páginas HTML en la web pública y <span data-d="archivosSql"></span> archivos SQL de esquema, migraciones y reparaciones.</li>
+</ul>
+
+<h2>Código propio</h2>
+<p>Líneas por lenguaje, contadas solo sobre archivos versionados en Git y sin librerías de terceros, minificados ni <code>node_modules</code>. Total: <span data-d="lineasTotales"></span> líneas.</p>
+<div class="lang" id="lang" role="img" aria-label="Reparto de líneas por lenguaje"></div>
+<ul class="leyenda" id="leyenda"></ul>
+
+<h2>Repositorios</h2>
+<p>Cada fila enlaza al commit exacto. Ese hash identifica todo el historial anterior: si alguien cambiara un solo commit antiguo, el hash sería otro.</p>
+<div class="tabla"><table>
+  <thead><tr><th>Repositorio</th><th>Commits propios</th><th>Primer commit</th><th>Último commit (HEAD)</th></tr></thead>
+  <tbody id="repos"></tbody>
+</table></div>
+
+<h2>Actividad por mes</h2>
+<div class="barras" id="barras" aria-label="Commits por mes"></div>
+<div class="meses" id="meses"></div>
+
+<h2>Vínculos entre esta cuenta, el medio y el código</h2>
+<p>La identidad se comprueba en las dos direcciones: el perfil de GitHub apunta a este dominio y este dominio apunta de vuelta al perfil.</p>
+<div class="tabla"><table>
+  <thead><tr><th>Vínculo</th><th>Qué demuestra</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/adriamarch" rel="me">Perfil de GitHub</a></td><td>La cuenta que firma todos los commits. Su campo «Website» debe apuntar a esta página.</td></tr>
+    <tr><td><a href="/.well-known/autor.json">/.well-known/autor.json</a></td><td>Declaración de identidad legible por máquinas: autor, cuenta y repositorios, servida desde el dominio del medio.</td></tr>
+    <tr><td><a href="/data/curriculum.json">/data/curriculum.json</a></td><td>Los datos de esta página, con su huella SHA-256 y certificación de GitHub.</td></tr>
+    <tr><td><a href="/humans.txt">/humans.txt</a></td><td>Créditos del sitio; nombra al autor con el mismo enlace de GitHub.</td></tr>
+    <tr><td id="vinc-repos">Repositorios</td><td>El historial completo; los hashes de la tabla se pueden contrastar con <code>git ls-remote</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 class="pasos-t">Cómo comprobarlo tú mismo</h2>
+<ol class="pasos">
+  <li>Comprueba que esta página está en el dominio del medio y que el perfil de GitHub de <code>adriamarch</code> enlaza de vuelta a ella.</li>
+  <li>Abre los enlaces de la tabla de repositorios: GitHub muestra cada commit con su fecha y su autor. Si el repositorio ha avanzado desde que se generaron los datos, el HEAD actual será posterior al de la tabla:
+<pre id="cmd-head"></pre></li>
+  <li>Cuenta los commits y revisa las fechas desde un clon cualquiera:
+<pre>git shortlog -sn --all
+git log --reverse --format='%h %ad %an %s' --date=short</pre></li>
+  <li>Verifica que el archivo de datos lo generó el workflow del repositorio y no se editó a mano:
+<pre>curl -O https://elotrofutbol.eu/data/curriculum.json
+gh attestation verify curriculum.json --repo adriamarch/elotro-futbol-public</pre></li>
+  <li>Ante cualquier duda, pídeme que te explique un módulo del código en directo.</li>
+</ol>
+
+<p class="pie" id="pie"></p>
+</main>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, txt, attrs = {}) => Object.assign(document.createElement(tag), { textContent: txt, ...attrs });
+  const fecha = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const num = (n) => Number(n).toLocaleString('es-ES');
+  const sello = (estado, titulo, detalle) => {
+    $('sello').dataset.estado = estado;
+    $('sello-titulo').textContent = titulo;
+    $('sello-detalle').textContent = detalle;
+  };
+  try {
+    const r = await fetch('/data/curriculum.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('No se pudo cargar curriculum.json');
+    const { datos, sha256 } = await r.json();
+
+    // Misma operación que el script: SHA-256 del texto JSON de `datos`.
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(datos)));
+    const calculado = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (calculado === sha256) {
+      sello('ok', 'Datos íntegros', `Huella SHA-256 ${sha256.slice(0, 16)}… calculada ahora en tu navegador. Generado el ${fecha(datos.generado)} desde el historial de Git.`);
+    } else {
+      sello('mal', 'Los datos no coinciden con su huella', 'El archivo se ha modificado después de generarse. No te fíes de las cifras de esta página.');
+    }
+
+    const t = datos.totales;
+
+    // Tiempo en marcha: se calcula en vivo desde el primer commit hasta hoy.
+    const ini = new Date(t.primerCommit), hoy = new Date();
+    let meses = (hoy.getFullYear() - ini.getFullYear()) * 12 + hoy.getMonth() - ini.getMonth();
+    let ref = new Date(ini); ref.setMonth(ref.getMonth() + meses);
+    if (ref > hoy) { meses--; ref = new Date(ini); ref.setMonth(ref.getMonth() + meses); }
+    const dias = Math.floor((hoy - ref) / 86400000);
+    const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+    $('tiempo').textContent = `${plural(meses, 'mes', 'meses')} y ${plural(dias, 'día', 'días')} en marcha`;
+    $('tiempo-det').textContent = `Desde el primer commit, el ${fecha(t.primerCommit)}. ${t.diasActivos} días con actividad repartidos en ${t.semanasActivas} semanas; racha más larga: ${t.rachaMaximaDias} días seguidos.`;
+
+    [[t.commitsHumanos, 'commits propios'], [datos.repos.length, 'repositorios'], [t.diasActivos, 'días con actividad'],
+     [t.semanasActivas, 'semanas con actividad'], [fecha(t.ultimoCommit), 'último commit'], [num(t.archivosVersionados), 'archivos propios versionados']].forEach(([n, l]) => {
+      const li = el('li', ' ' + l); li.prepend(el('b', String(n))); $('cifras').append(li);
+    });
+
+    document.querySelectorAll('[data-d]').forEach((s) => { s.textContent = num(t[s.dataset.d]); });
+
+    // Lenguajes
+    const colores = { JavaScript: '#e0b43a', Python: '#3d78b8', SQL: '#8a5aa8', HTML: '#d1603d', CSS: '#2aa198' };
+    Object.entries(t.lineas).sort((a, b) => b[1] - a[1]).forEach(([l, n]) => {
+      const d = el('div', ''); d.style.cssText = `width:${(n / t.lineasTotales) * 100}%;background:${colores[l] || '#888'}`; d.title = `${l}: ${num(n)} líneas`;
+      $('lang').append(d);
+      const li = el('li', `${l} ${num(n)}`); const i = el('i', ''); i.style.background = colores[l] || '#888'; li.prepend(i); $('leyenda').append(li);
+    });
+
+    datos.repos.forEach((x) => {
+      const tr = el('tr', '');
+      const c1 = el('td', ''); c1.append(el('a', x.slug, { href: x.url, rel: 'noopener' }), el('br', ''), el('small', x.rol));
+      const c2 = el('td', `${x.commitsHumanos}` + (x.commitsBot ? ` (+${x.commitsBot} de bot)` : ''));
+      const c3 = el('td', ''); c3.append(el('a', fecha(x.primerCommit.fecha), { href: `${x.url}/commit/${x.primerCommit.hash}`, rel: 'noopener' }), el('br', ''), el('span', x.primerCommit.hash.slice(0, 10), { className: 'hash' }));
+      const c4 = el('td', ''); c4.append(el('a', fecha(x.ultimoCommit.fecha), { href: `${x.url}/commit/${x.head}`, rel: 'noopener' }), el('br', ''), el('span', x.head.slice(0, 10), { className: 'hash' }));
+      tr.append(c1, c2, c3, c4); $('repos').append(tr);
+    });
+    $('vinc-repos').textContent = '';
+    datos.repos.forEach((x, i) => { if (i) $('vinc-repos').append(', '); $('vinc-repos').append(el('a', x.slug.split('/')[1], { href: x.url, rel: 'noopener' })); });
+
+    const porMes = {};
+    datos.repos.forEach((x) => Object.entries(x.commitsPorMes).forEach(([m, n]) => { porMes[m] = (porMes[m] || 0) + n; }));
+    const lista = Object.entries(porMes).sort(); const max = Math.max(...lista.map(([, n]) => n));
+    lista.forEach(([m, n]) => {
+      const b = el('div', ''); b.style.height = Math.max(2, (n / max) * 100) + '%'; b.append(el('i', String(n)));
+      $('barras').append(b);
+      $('meses').append(el('span', new Date(m + '-15').toLocaleDateString('es-ES', { month: 'short' })));
+    });
+
+    $('cmd-head').textContent = datos.repos.map((x) => `git ls-remote ${x.url}.git HEAD   # en la tabla: ${x.head.slice(0, 10)}…`).join('\n');
+    $('pie').textContent = `Datos generados el ${fecha(datos.generado)}. Se regeneran automáticamente cada semana desde el historial de Git.`;
+  } catch (e) {
+    sello('mal', 'No se pudieron cargar los datos', 'Recarga la página o revisa curriculum.json. Sin datos no hay nada que verificar.');
+  }
+})();
+</script>
+</body>
+</html>

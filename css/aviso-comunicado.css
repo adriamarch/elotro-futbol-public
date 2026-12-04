@@ -20,3 +20,17 @@
 @keyframes acEntra{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media (max-width:560px){.aviso-com-leer span{display:none}.aviso-com-leer{padding:8px 10px}.aviso-com-icono{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){.aviso-com{animation:none}.aviso-com-leer{transition:none}}
+
+/* ── Responsive v2 ── */
+.aviso-com{max-width:100%}
+.aviso-com-enlace{min-height:56px}
+.aviso-com-tit{overflow-wrap:anywhere}
+.aviso-com-cerrar{min-width:44px}
+@media (hover:none){.aviso-com-enlace:hover .aviso-com-leer{background:rgba(255,255,255,.14);color:inherit;transform:none}.aviso-com-enlace:active .aviso-com-leer{background:var(--ac);color:#0c1b2e}}
+@media (max-width:560px){
+  .aviso-com{margin:10px 0 14px;border-radius:14px}
+  .aviso-com-enlace{gap:11px;padding:12px 8px 12px 12px}
+  .aviso-com-cerrar{width:44px}
+}
+@media (max-width:380px){.aviso-com-icono{display:none}.aviso-com-tipo{font-size:10px}}
+@media (forced-colors:active){.aviso-com{border:1px solid CanvasText}.aviso-com:before{background:Highlight}}

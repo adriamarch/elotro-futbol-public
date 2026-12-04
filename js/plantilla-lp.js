@@ -118,9 +118,10 @@ function lpFila(p, red, fichaHref, modo, hrefFs) {
   const nombre = escapeHtml(p.alias || p.nombre || "—");
   const detalle = [p.nombre && p.alias && p.nombre !== p.alias ? p.nombre : "", p.demarcacion]
     .filter(Boolean).map(escapeHtml).join(" · ");
-  const celdaNombre = red
-    ? `<a class="stats-jugador-nombre" href="${fichaHref(red)}" title="Ver su ficha con estadísticas de la redacción">${nombre}</a>`
-    : hrefFs ? `<a class="stats-jugador-nombre" href="${hrefFs}">${nombre}</a>`
+  // Ficha de Flashscore primero; la de la redacción solo si ese club no tiene ficha de Flashscore.
+  const celdaNombre = hrefFs
+    ? `<a class="stats-jugador-nombre" href="${hrefFs}" title="Ver su ficha">${nombre}</a>`
+    : red ? `<a class="stats-jugador-nombre" href="${fichaHref(red)}" title="Ver su ficha">${nombre}</a>`
     : `<span class="lp-nombre">${nombre}</span>`;
   const portero = p.posicion === "Portero" && modo.conEnc;
   const goles = portero

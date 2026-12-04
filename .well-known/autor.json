@@ -1,0 +1,32 @@
+{
+  "nombre": "Adrià March",
+  "rol": "Creador y desarrollador único de El Otro Fútbol",
+  "medio": {
+    "nombre": "El Otro Fútbol",
+    "url": "https://elotrofutbol.eu"
+  },
+  "github": "https://github.com/adriamarch",
+  "curriculum": "https://elotrofutbol.eu/curriculum",
+  "datosVerificables": "https://elotrofutbol.eu/data/curriculum.json",
+  "repositorios": [
+    {
+      "nombre": "elotro-futbol-public",
+      "url": "https://github.com/adriamarch/elotro-futbol-public",
+      "primerCommit": "456e320114a1df862f3c34638bbf70fba6dde41e",
+      "fechaPrimerCommit": "2026-09-16T20:51:02+02:00"
+    },
+    {
+      "nombre": "elotro-futbol-api",
+      "url": "https://github.com/adriamarch/elotro-futbol-api",
+      "primerCommit": "dd38b90e74212b1fe9a6a4362723911ff7c845e7",
+      "fechaPrimerCommit": "2026-09-16T20:45:50+02:00"
+    },
+    {
+      "nombre": "elotro-futbol-api-2",
+      "url": "https://github.com/adriamarch/elotro-futbol-api-2",
+      "primerCommit": "9755f9eb7d2a039e4b0472f4c119dabc34b7dd65",
+      "fechaPrimerCommit": "2026-08-17T02:19:36+02:00"
+    }
+  ],
+  "nota": "Los hashes de primer commit no cambian nunca: anclan el origen de cada repositorio. Contrástalos con el historial en GitHub."
+}

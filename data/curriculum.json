@@ -1,0 +1,155 @@
+{
+  "datos": {
+    "generado": "2026-11-26",
+    "autor": {
+      "nombre": "Adrià March",
+      "github": "adriamarch"
+    },
+    "dominio": "https://elotrofutbol.eu",
+    "vinculos": {
+      "github": "https://github.com/adriamarch",
+      "curriculum": "https://elotrofutbol.eu/curriculum",
+      "identidad": "https://elotrofutbol.eu/.well-known/autor.json",
+      "datos": "https://elotrofutbol.eu/data/curriculum.json"
+    },
+    "repos": [
+      {
+        "id": "web",
+        "slug": "adriamarch/elotro-futbol-public",
+        "url": "https://github.com/adriamarch/elotro-futbol-public",
+        "rol": "Web pública, panel de administración y automatizaciones",
+        "commitsTotales": 27,
+        "commitsHumanos": 23,
+        "commitsBot": 4,
+        "primerCommit": {
+          "hash": "456e320114a1df862f3c34638bbf70fba6dde41e",
+          "fecha": "2026-09-16T20:51:02+02:00"
+        },
+        "ultimoCommit": {
+          "hash": "0b46ad762b8b23ede735f84aefb8dbc6b51080fb",
+          "fecha": "2026-11-23T13:02:13+01:00"
+        },
+        "head": "0b46ad762b8b23ede735f84aefb8dbc6b51080fb",
+        "diasActivos": 10,
+        "archivos": 700,
+        "contenido": {
+          "workflows": 2,
+          "tests": 3,
+          "paginasHtml": 52,
+          "archivosSql": 0
+        },
+        "lineas": {
+          "JavaScript": 80993,
+          "Python": 1786,
+          "SQL": 0,
+          "HTML": 26056,
+          "CSS": 36905
+        },
+        "commitsPorMes": {
+          "2026-09": 7,
+          "2026-10": 5,
+          "2026-11": 11
+        }
+      },
+      {
+        "id": "api",
+        "slug": "adriamarch/elotro-futbol-api",
+        "url": "https://github.com/adriamarch/elotro-futbol-api",
+        "rol": "API principal (Cloudflare Worker + D1)",
+        "commitsTotales": 21,
+        "commitsHumanos": 21,
+        "commitsBot": 0,
+        "primerCommit": {
+          "hash": "dd38b90e74212b1fe9a6a4362723911ff7c845e7",
+          "fecha": "2026-09-16T20:45:50+02:00"
+        },
+        "ultimoCommit": {
+          "hash": "efbec93787ff3f2dd47f687c8b86fc4d942bcd02",
+          "fecha": "2026-11-23T13:01:56+01:00"
+        },
+        "head": "efbec93787ff3f2dd47f687c8b86fc4d942bcd02",
+        "diasActivos": 9,
+        "archivos": 294,
+        "contenido": {
+          "workflows": 3,
+          "tests": 90,
+          "paginasHtml": 0,
+          "archivosSql": 184
+        },
+        "lineas": {
+          "JavaScript": 53882,
+          "Python": 0,
+          "SQL": 7941,
+          "HTML": 0,
+          "CSS": 0
+        },
+        "commitsPorMes": {
+          "2026-09": 5,
+          "2026-10": 11,
+          "2026-11": 5
+        }
+      },
+      {
+        "id": "api2",
+        "slug": "adriamarch/elotro-futbol-api-2",
+        "url": "https://github.com/adriamarch/elotro-futbol-api-2",
+        "rol": "API secundaria de respaldo (failover)",
+        "commitsTotales": 208,
+        "commitsHumanos": 208,
+        "commitsBot": 0,
+        "primerCommit": {
+          "hash": "9755f9eb7d2a039e4b0472f4c119dabc34b7dd65",
+          "fecha": "2026-08-17T02:19:36+02:00"
+        },
+        "ultimoCommit": {
+          "hash": "a705ea7299cacfe6a0d8996e31a0ff879d45b706",
+          "fecha": "2026-10-21T00:36:15+02:00"
+        },
+        "head": "a705ea7299cacfe6a0d8996e31a0ff879d45b706",
+        "diasActivos": 34,
+        "archivos": 201,
+        "contenido": {
+          "workflows": 3,
+          "tests": 15,
+          "paginasHtml": 0,
+          "archivosSql": 135
+        },
+        "lineas": {
+          "JavaScript": 44975,
+          "Python": 86,
+          "SQL": 5009,
+          "HTML": 0,
+          "CSS": 0
+        },
+        "commitsPorMes": {
+          "2026-08": 33,
+          "2026-09": 75,
+          "2026-10": 100
+        }
+      }
+    ],
+    "totales": {
+      "commitsHumanos": 252,
+      "primerCommit": "2026-08-17T02:19:36+02:00",
+      "ultimoCommit": "2026-11-23T13:02:13+01:00",
+      "diasDesdePrimerCommit": 101,
+      "diasActivos": 40,
+      "semanasActivas": 13,
+      "rachaMaximaDias": 11,
+      "workflows": 8,
+      "tests": 108,
+      "paginasHtml": 52,
+      "archivosSql": 319,
+      "archivosVersionados": 1195,
+      "lineas": {
+        "JavaScript": 179850,
+        "Python": 1872,
+        "SQL": 12950,
+        "HTML": 26056,
+        "CSS": 36905
+      },
+      "lineasTotales": 257633
+    }
+  },
+  "sha256": "acbf24878b2f630cc07ab6d05bb46453258c8c4044afa10bf8845ae76b219395"
+}

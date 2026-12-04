@@ -39,7 +39,7 @@ window.addEventListener("appinstalled",function(){if(btn)btn.hidden=true;if(ya)y
 
 var cp=document.getElementById("insCopiar");
 if(cp)cp.addEventListener("click",function(){
-  var url="https://elotrofutbol.media/instalar",txt=cp.textContent;
+  var url="https://elotrofutbol.eu/instalar",txt=cp.textContent;
   function ok(){cp.textContent="Enlace copiado";setTimeout(function(){cp.textContent=txt;},1800);}
   try{navigator.clipboard.writeText(url).then(ok,ok);}catch(e){ok();}
 });

@@ -1,6 +1,6 @@
 name: Actualizar jugadores (Flashscore)
 
-# Lunes y jueves (y a mano) hace TODO el proceso solo.
+# Cada día (y a mano) hace TODO el proceso solo.
 # ESTE FICHERO VIVE EN elotro-futbol-public: la raíz del repo ES la carpeta public/ de la web
 # (data/, js/, wrangler.jsonc…) y las herramientas están en herramientas/.
 # Los secrets de Cloudflare hay que crearlos en ESTE repo (Settings > Secrets and variables > Actions).
@@ -26,8 +26,7 @@ name: Actualizar jugadores (Flashscore)
 # con errores de descarga: en ese caso ejecútalo en local (ver README).
 on:
   schedule:
-    - cron: "17 5 * * 1"   # lunes 05:17 UTC, después del fin de semana de jornada
-    - cron: "17 5 * * 4"   # jueves 05:17 UTC, tras los partidos entre semana
+    - cron: "17 5 * * *"   # TODOS LOS DÍAS a las 05:17 UTC (≈ 06:17-07:17 en España), tras los partidos de la noche
   workflow_dispatch:
     inputs:
       temporada:
@@ -127,7 +126,7 @@ jobs:
           ARGS="--temporada $TEMPORADA --max-problemas 10"
           if [ -n "$SOLO" ]; then ARGS="$ARGS --solo $SOLO"; fi
           # Los clubes marcados "sin_plantilla" (Segunda Federación: Flashscore no publica sus
-          # jugadores) no se descargan cada semana. Se revisan el primer lunes de cada mes, o a
+          # jugadores) no se descargan a diario. Se revisan el primer lunes de cada mes, o a
           # petición, por si Flashscore empieza a publicarlos.
           if [ "$REVISAR_SIN" = "true" ] || { [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
             ARGS="$ARGS --revisar-sin-plantilla"

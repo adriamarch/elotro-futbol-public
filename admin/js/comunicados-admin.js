@@ -35,6 +35,8 @@
     rectificacion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3M13 20h7"/></svg>',
     novedad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>',
     lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    negrita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/></svg>',
+    cursiva: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4h-9M14 20H5M15 4 9 20"/></svg>',
     lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>',
     reloj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 2.5 21.5 9.5l-2.2.7-3.6 3.6.4 4-1.6 1.6-4.2-4.2-5.3 5.3-1.1-1.1 5.3-5.3L5.0 10l1.6-1.6 4 .4 3.6-3.6z"/></svg>',
@@ -75,11 +77,27 @@
     }
     return out + esc(raw.slice(ult));
   }
+  // Formato en línea (***negrita y cursiva***, **negrita**, *cursiva*) para la vista previa
+  const RE_FORMATO = /\*\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*\*|\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*|\*([^\s*](?:[^*]*?[^\s*])?)\*/g;
+  function conFormato(raw) {
+    const re = new RegExp(RE_FORMATO.source, "g");
+    raw = String(raw || "");
+    let out = "", ult = 0, m;
+    while ((m = re.exec(raw))) {
+      out += conEnlaces(raw.slice(ult, m.index));
+      if (m[1]) out += "<strong><em>" + conEnlaces(m[1]) + "</em></strong>";
+      else if (m[2]) out += "<strong>" + conEnlaces(m[2]) + "</strong>";
+      else out += "<em>" + conEnlaces(m[3]) + "</em>";
+      ult = m.index + m[0].length;
+    }
+    return out + conEnlaces(raw.slice(ult));
+  }
+  const sinFormato = (t) => String(t || "").replace(new RegExp(RE_FORMATO.source, "g"), (_, x, y, z) => x || y || z);
   function parrafos(texto) {
     return String(texto || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => {
       const lin = p.split("\n");
-      if (lin.every((l) => /^\s*[-•*]\s+\S/.test(l))) return '<ul class="cmo-prev-lista">' + lin.map((l) => "<li>" + conEnlaces(l.replace(/^\s*[-•*]\s+/, "")) + "</li>").join("") + "</ul>";
-      return "<p>" + lin.map(conEnlaces).join("<br>") + "</p>";
+      if (lin.every((l) => /^\s*[-•*]\s+\S/.test(l))) return '<ul class="cmo-prev-lista">' + lin.map((l) => "<li>" + conFormato(l.replace(/^\s*[-•*]\s+/, "")) + "</li>").join("") + "</ul>";
+      return "<p>" + lin.map(conFormato).join("<br>") + "</p>";
     }).join("");
   }
 
@@ -150,7 +168,7 @@
     const lista = visibles();
     if (!lista.length) { cont.innerHTML = '<div class="cmo-vacio cmo-vacio-grande"><span class="cmo-vacio-ico cmo-vacio-ico-suave">' + ICO.lupa + '</span><strong>Nada con ese filtro</strong><p>Prueba con otro tipo, otro estado u otra búsqueda.</p></div>'; return; }
     cont.innerHTML = lista.map((it) => {
-      const extracto = it.resumen || String(it.contenido || "").replace(/\s+/g, " ").slice(0, 200);
+      const extracto = sinFormato(it.resumen || String(it.contenido || "").replace(/\s+/g, " ").slice(0, 200));
       const pubFijado = it.fijado && it.publicado;
       return '<article class="cmo-fila cmo-tipo-' + esc(it.tipo) + (it.publicado ? "" : " cmo-borrador") + (pubFijado ? " cmo-fijada" : "") + '" data-id="' + esc(it.id) + '">' +
         baldosa(it.fecha) +
@@ -223,7 +241,7 @@
       '<label class="cmo-campo"><span>Fecha</span><input id="cmoFecha" type="date" value="' + esc(it.fecha || hoy()) + '"></label>' +
       '<label class="cmo-campo cmo-ancho"><span>Título * <i class="cmo-n" id="cmoTituloN"></i></span><input id="cmoTitulo" value="' + esc(it.titulo || "") + '" maxlength="' + MAX.titulo + '" autocomplete="off"></label>' +
       '<label class="cmo-campo cmo-ancho"><span>Resumen (opcional) <i class="cmo-n" id="cmoResumenN"></i></span><textarea id="cmoResumen" rows="2" maxlength="' + MAX.resumen + '" placeholder="Una o dos frases que resuman el comunicado">' + esc(it.resumen || "") + "</textarea></label>" +
-      '<label class="cmo-campo cmo-ancho"><span>Texto * <i class="cmo-n" id="cmoContenidoN"></i></span><textarea id="cmoContenido" rows="12" maxlength="' + (MAX.contenido + 500) + '" placeholder="Escribe el comunicado. Deja una línea en blanco entre párrafos.">' + esc(it.contenido || "") + "</textarea><div class=\"cmo-herr\"><button type=\"button\" class=\"cmo-herr-btn\" data-act=\"lista\" title=\"Convertir las líneas seleccionadas en una lista\">" + ICO.lista + "Lista</button><small class=\"cmo-ayuda\">Texto plano. Una línea en blanco separa párrafos; las líneas que empiezan por <b>-</b> forman una lista y las direcciones web (https://…) se convierten en enlaces.</small></div></label>" +
+      '<label class="cmo-campo cmo-ancho"><span>Texto * <i class="cmo-n" id="cmoContenidoN"></i></span><textarea id="cmoContenido" rows="12" maxlength="' + (MAX.contenido + 500) + '" placeholder="Escribe el comunicado. Deja una línea en blanco entre párrafos.">' + esc(it.contenido || "") + "</textarea><div class=\"cmo-herr\"><button type=\"button\" class=\"cmo-herr-btn\" data-act=\"negrita\" title=\"Negrita (Ctrl+B)\" aria-label=\"Negrita\">" + ICO.negrita + "Negrita</button><button type=\"button\" class=\"cmo-herr-btn\" data-act=\"cursiva\" title=\"Cursiva (Ctrl+I)\" aria-label=\"Cursiva\">" + ICO.cursiva + "Cursiva</button><button type=\"button\" class=\"cmo-herr-btn\" data-act=\"lista\" title=\"Convertir las líneas seleccionadas en una lista\">" + ICO.lista + "Lista</button><small class=\"cmo-ayuda\">Una línea en blanco separa párrafos. <b>**negrita**</b> y <b>*cursiva*</b> (o los botones / Ctrl+B, Ctrl+I); las líneas que empiezan por <b>-</b> forman una lista y las direcciones web (https://…) se convierten en enlaces.</small></div></label>" +
       '<label class="cmo-campo cmo-ancho"><span>Firma (opcional)</span><input id="cmoFirma" value="' + esc(it.firma || "") + '" maxlength="' + MAX.firma + '" placeholder="' + (nuevo ? "Vacío = tu cargo (p. ej. Responsable del Sitio Web)" : "Vacío = se mantiene la firma actual") + '" autocomplete="off"></label>' +
       "</div></div>" +
       '<aside class="cmo-prev" id="cmoPrev" aria-label="Vista previa"></aside></div>' +
@@ -241,6 +259,13 @@
     });
     ["cmoTipo", "cmoFecha", "cmoFirma"].forEach((id) => {
       const el = $(id); if (el) { el.addEventListener("input", pintarPrevia); el.addEventListener("change", pintarPrevia); }
+    });
+    const taTexto = $("cmoContenido");
+    if (taTexto) taTexto.addEventListener("keydown", (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey) return;
+      const k = String(ev.key).toLowerCase();
+      if (k === "b") { ev.preventDefault(); formatear("**"); }
+      else if (k === "i") { ev.preventDefault(); formatear("*"); }
     });
     const yaPublicado = !!it.publicado;
     const actualizarAvisos = () => {
@@ -350,6 +375,28 @@
   }
 
   // Botón "Lista" del editor: pone "- " delante de cada línea seleccionada (o la actual); si ya la tienen, se lo quita.
+  // Envuelve la selección con ** (negrita) o * (cursiva); si ya está envuelta, quita las marcas. Sin selección, deja el cursor en medio.
+  function formatear(marca) {
+    const ta = $("cmoContenido");
+    if (!ta) return;
+    const v = ta.value, ini = ta.selectionStart, fin = ta.selectionEnd, n = marca.length;
+    const sel = v.slice(ini, fin);
+    let nuevo, a1, a2;
+    if (sel && sel.length > 2 * n && sel.startsWith(marca) && sel.endsWith(marca)) {
+      nuevo = v.slice(0, ini) + sel.slice(n, -n) + v.slice(fin); a1 = ini; a2 = fin - 2 * n;
+    } else if (v.slice(ini - n, ini) === marca && v.slice(fin, fin + n) === marca && fin > ini) {
+      nuevo = v.slice(0, ini - n) + sel + v.slice(fin + n); a1 = ini - n; a2 = fin - n;
+    } else {
+      // Los espacios de los extremos quedan fuera de las marcas (un asterisco pegado a un espacio no abre formato)
+      const ini2 = ini + (sel.length - sel.trimStart().length), fin2 = fin - (sel.length - sel.trimEnd().length);
+      const medio = v.slice(ini2, Math.max(ini2, fin2));
+      nuevo = v.slice(0, ini2) + marca + medio + marca + v.slice(Math.max(ini2, fin2)); a1 = ini2 + n; a2 = a1 + medio.length;
+    }
+    ta.value = nuevo;
+    ta.focus();
+    ta.setSelectionRange(a1, a2);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   function convertirEnLista() {
     const ta = $("cmoContenido");
     if (!ta) return;
@@ -371,7 +418,7 @@
   // enlace y hashtags. Reutiliza las clases del modal de compartir del panel (admin.css).
   const CABECERA_RED = { comunicado: "📣 COMUNICADO OFICIAL", aviso: "⚠️ AVISO", rectificacion: "✏️ RECTIFICACIÓN", novedad: "🆕 NOVEDAD" };
   const HASHTAG_TIPO = { comunicado: "#Comunicado", aviso: "#Aviso", rectificacion: "#Rectificacion", novedad: "#Novedad" };
-  const SITIO = (typeof SITIO_PUBLICO_URL === "string" && SITIO_PUBLICO_URL) || "https://elotrofutbol.media";
+  const SITIO = (typeof SITIO_PUBLICO_URL === "string" && SITIO_PUBLICO_URL) || "https://elotrofutbol.eu";
   const ICO_COPIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 
   function textosRedes(it) {
@@ -473,6 +520,8 @@
       else if (act === "borrar" && fila) borrar(fila.dataset.id);
       else if (act === "compartir" && fila) compartir(fila.dataset.id);
       else if (act === "fijar" && fila) fijar(fila.dataset.id);
+      else if (act === "negrita") formatear("**");
+      else if (act === "cursiva") formatear("*");
       else if (act === "lista") convertirEnLista();
       else if (act === "guardar") guardar();
       else if (act === "cancelar") { editando = null; pintarFormulario(); }

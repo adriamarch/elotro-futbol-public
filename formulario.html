@@ -11,6 +11,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 </script>
 <script src="/js/cargando.js?v=4a5cb1bc"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<style id="sin-zoom-doble-toque">html,body{touch-action:manipulation}</style>
 <meta name="robots" content="noindex, nofollow">
 <title>Formulario | ElOtroFútbol</title>
 <meta name="description" content="Formulario de ElOtroFútbol.">
@@ -312,7 +313,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
 <link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
-<script src="js/app-movil.js?v=e72805f0" defer></script>
+<script src="js/app-movil.js?v=894e6296" defer></script>
 </head>
 <body>
 <div id="vistaPin" class="pin-escena" role="dialog" aria-modal="true" aria-labelledby="pinTitulo" style="display:none;">
@@ -432,7 +433,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 
 </main>
 
-<script src="js/config.js?v=bf7464cc"></script>
+<script src="js/config.js?v=666289c2"></script>
 <script src="js/turnstile.js?v=c9b660c4"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -494,6 +495,12 @@ function crearCampo(c) {
     case "casillas": {
       const lista = el("div", { class: "opciones", id });
       c.opciones.forEach((o) => lista.appendChild(el("label", { class: "opcion" }, el("input", { type: "checkbox", name: id, value: o }), el("span", { text: o }))));
+      if (c.permitir_otro) {
+        const otro = el("input", { type: "text", id: id + "_otro", maxlength: "150", placeholder: "Otras…" });
+        const marca = el("input", { type: "checkbox", name: id, value: "__otro__" });
+        otro.addEventListener("focus", () => { marca.checked = true; });
+        lista.appendChild(el("label", { class: "opcion opcion-otro" }, marca, otro));
+      }
       anadir(caja, etiqueta(), ayuda, lista, error); break;
     }
     case "enlaces": {
@@ -531,7 +538,10 @@ function valorCampo(c) {
       if (r.value === "__otro__") { const t = $(id + "_otro").value.trim(); return t ? "Otro: " + t : ""; }
       return r.value;
     }
-    case "casillas": return [...document.querySelectorAll(`input[name="${id}"]:checked`)].map((i) => i.value);
+    case "casillas": return [...document.querySelectorAll(`input[name="${id}"]:checked`)].map((i) => {
+      if (i.value !== "__otro__") return i.value;
+      const t = $(id + "_otro").value.trim(); return t ? "Otro: " + t : "";
+    }).filter(Boolean);
     case "confirmacion": return $(id).checked;
     default: return $(id).value.trim();
   }

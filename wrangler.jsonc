@@ -18,7 +18,21 @@
     // coincida con un asset existente.
     "not_found_handling": "404-page"
   },
+  // DOMINIO PRINCIPAL: elotrofutbol.eu (desde dic-2026). www.elotrofutbol.eu y el dominio antiguo
+  // elotrofutbol.media siguen apuntando a ESTE Worker solo para redirigir (301) al principal: ver
+  // HOSTS_A_REDIRIGIR_AL_PRINCIPAL en src-worker.js. Si algún día se deja caducar el .media, se
+  // puede quitar su entrada (y el Worker de la API pasaría a necesitar api.elotrofutbol.eu).
   "routes": [
+    {
+      "pattern": "elotrofutbol.eu",
+      "zone_name": "elotrofutbol.eu",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.elotrofutbol.eu",
+      "zone_name": "elotrofutbol.eu",
+      "custom_domain": true
+    },
     {
       "pattern": "elotrofutbol.media",
       "zone_name": "elotrofutbol.media",

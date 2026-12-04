@@ -64,3 +64,17 @@
   .relleno-auto .fal-liga{padding:10px 11px;}
   .relleno-auto .fal-j{min-width:24px;height:22px;}
 }
+
+
+/* Auditoría de la base de datos de partidos */
+.aud-resumen { margin: 8px 0; padding: 8px 10px; border-radius: 6px; background: rgba(127,127,127,.12); }
+.aud-resumen.aud-ok { background: rgba(46,160,67,.15); }
+.aud-resumen.aud-aviso { background: rgba(210,153,34,.18); }
+.aud-resumen.aud-mal { background: rgba(218,54,51,.15); }
+.aud-grupo { margin: 6px 0; border: 1px solid rgba(127,127,127,.3); border-radius: 6px; padding: 4px 10px; }
+.aud-grupo summary { cursor: pointer; font-weight: 600; }
+.aud-grupo ul { margin: 6px 0 4px; padding-left: 18px; font-size: .92em; }
+.aud-grupo li { margin: 5px 0; }
+.aud-n { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 10px; background: rgba(127,127,127,.25); font-size: .85em; }
+.aud-meta { opacity: .7; }
+.aud-fix { color: #2ea043; }

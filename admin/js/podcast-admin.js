@@ -33,6 +33,27 @@
     return esc(d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, ""));
   };
 
+  // Portada automática de la marca (la «buena»). Se usa cuando no hay portada propia y también cuando la que hay
+  // no carga o es el hueco gris que YouTube devuelve para vídeos sin miniatura (120×90).
+  const portadaAuto = (datos) => (window.EOFPortadaPodcast ? window.EOFPortadaPodcast.html(datos) : '<span class="pca-sin">' + ICO.mic + "</span>");
+  let datosPrevia = null;   // datos con los que se dibuja la vista previa del formulario
+  function aAutomatica(img) {
+    const thumb = img.closest(".pca-thumb");
+    if (!thumb || thumb.classList.contains("pca-auto")) return;
+    const fila = thumb.closest(".pca-fila");
+    const datos = fila ? items.find((x) => String(x.id) === fila.dataset.id) : datosPrevia;
+    if (!datos) return;
+    img.remove();
+    thumb.classList.add("pca-auto");
+    thumb.insertAdjacentHTML("afterbegin", portadaAuto(datos));
+  }
+  // Los eventos error/load de <img> no burbujean: se escuchan en captura.
+  document.addEventListener("error", (e) => { if (e.target && e.target.tagName === "IMG" && e.target.closest(".pca-thumb")) aAutomatica(e.target); }, true);
+  document.addEventListener("load", (e) => {
+    const im = e.target;
+    if (im && im.tagName === "IMG" && im.closest(".pca-thumb") && im.naturalWidth > 0 && im.naturalWidth <= 120 && /ytimg\.com/.test(im.src)) aAutomatica(im);
+  }, true);
+
   function enlaceDe(it) {
     const e = it.embed;
     if (!e) return "";
@@ -97,7 +118,7 @@
       return;
     }
     cont.innerHTML = lista.map((it) => {
-      const img = it.portada ? '<img src="' + esc(it.portada) + '" alt="" loading="lazy">' : (window.EOFPortadaPodcast ? window.EOFPortadaPodcast.html(it) : '<span class="pca-sin">' + ICO.mic + "</span>");
+      const img = it.portada ? '<img src="' + esc(it.portada) + '" alt="" loading="lazy">' : portadaAuto(it);
       const plat = it.embed ? PLAT[it.embed.plataforma] || "" : "";
       const meta = [
         '<span class="pca-meta">' + ICO.cal + fechaCorta(it.fecha) + "</span>",
@@ -107,7 +128,7 @@
         (it.temporada || it.numero) ? '<span class="pca-meta pca-meta-num">' + (it.temporada ? "T" + esc(it.temporada) : "") + (it.temporada && it.numero ? " · " : "") + (it.numero ? "Ep. " + esc(it.numero) : "") + "</span>" : "",
       ].join("");
       return '<article class="pca-fila' + (it.publicado ? "" : " pca-borrador") + (it.destacado ? " pca-destacada" : "") + '" data-id="' + esc(it.id) + '">' +
-        '<div class="pca-thumb">' + img + (it.embed ? '<span class="pca-play">' + ICO.play + "</span>" : "") + '<em class="pca-tipo pca-tipo-' + esc(it.tipo) + '">' + esc(TIPOS[it.tipo] || it.tipo) + "</em></div>" +
+        '<div class="pca-thumb' + (it.portada ? "" : " pca-auto") + '">' + img + (it.embed ? '<span class="pca-play">' + ICO.play + "</span>" : "") + '<em class="pca-tipo pca-tipo-' + esc(it.tipo) + '">' + esc(TIPOS[it.tipo] || it.tipo) + "</em></div>" +
         '<div class="pca-info"><div class="pca-titulo-fila"><strong title="' + esc(it.titulo) + '">' + esc(it.titulo) + "</strong>" +
         '<span class="pca-chips">' +
         (it.destacado ? '<em class="pca-chip dest">' + ICO.estrella + "Destacado</em>" : "") +
@@ -132,9 +153,9 @@
     const ytOriginal = base.embed && base.embed.plataforma === "youtube" && enlace && enlace === enlaceDe(base) ? (base.portada || "") : "";
     const propia = /^https:\/\//i.test(url) ? url : ytOriginal;
     const datos = { id: base.id || "nuevo", tipo: val("pcTipo") || base.tipo, titulo: val("pcTitulo"), temporada: val("pcTemp"), numero: val("pcNum"), invitado: val("pcInv") };
-    cont.innerHTML = propia
-      ? '<img src="' + esc(propia) + '" alt="">'
-      : (window.EOFPortadaPodcast ? window.EOFPortadaPodcast.html(datos) : '<span class="pca-sin">' + ICO.mic + "</span>");
+    datosPrevia = datos;
+    cont.classList.toggle("pca-auto", !propia);
+    cont.innerHTML = propia ? '<img src="' + esc(propia) + '" alt="">' : portadaAuto(datos);
     const nota = $("pcPrevNota");
     if (nota) nota.textContent = propia ? "Portada propia (la URL que has puesto)." : "Portada automática de ELOTROFÚTBOLTV: se genera con el tipo, el número y el título. Pon una URL arriba para usar otra.";
   }

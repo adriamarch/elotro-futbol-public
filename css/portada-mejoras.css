@@ -644,25 +644,69 @@ body[data-page=inicio] #site-footer{contain-intrinsic-size:auto 420px}
   body[data-page=inicio] .bloque-comp-solo .card>img{height:auto;min-height:0;aspect-ratio:16/10}
   body[data-page=inicio] .bloque-comp-solo .card .cbody{padding:18px}
 
-  /* galerías: carrusel horizontal con imán */
-  body[data-page=inicio] .grid-noticias.gp-grid{
-    display:flex;gap:14px;margin:0 -2px;padding:2px 2px 12px;
-    overflow-x:auto;overflow-y:hidden;
-    scroll-snap-type:x mandatory;scroll-padding:0 2px;
+  /* galerías: carrusel horizontal con imán, a sangre hasta el borde de la pantalla.
+     OJO: app-movil.css convierte todo «.grid-noticias .card» en fila con miniatura (con !important), de ahí los
+     selectores largos y los !important de abajo: sin ellos las tarjetas 2, 3… salían como una lista rota. */
+  body[data-page=inicio] .gp-chips{
+    margin:0 -16px 14px;padding:2px 16px 8px;scroll-padding-inline:16px;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 28px),transparent);
+            mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 28px),transparent);
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid{
+    display:flex;gap:12px;margin:0 -16px;padding:2px 16px 16px;
+    overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+    scroll-snap-type:x mandatory;scroll-padding-inline:16px;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;
   }
-  body[data-page=inicio] .grid-noticias.gp-grid::-webkit-scrollbar{display:none}
-  body[data-page=inicio] .gp-grid .card.card-galeria{
-    flex:0 0 min(82%,320px);height:auto;scroll-snap-align:start;
+  html body[data-page=inicio] .grid-noticias.gp-grid::-webkit-scrollbar{display:none}
+
+  /* tarjeta tipo póster: foto a sangre con el texto encima */
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria{
+    position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:0;
+    flex:0 0 min(78%,300px);height:auto;aspect-ratio:4/5;min-height:0;margin:0;padding:0;
+    scroll-snap-align:start;scroll-snap-stop:always;
+    border:0;border-radius:18px;overflow:hidden;color:#fff;background:#0d1f34;
+    box-shadow:0 8px 22px rgba(12,27,46,.22);
+    -webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s;
   }
-  body[data-page=inicio] .gp-grid .card.card-galeria .cat{padding:0;background:none}
-  body[data-page=inicio] .gp-grid .card.card-galeria h3{font-size:1.02rem;-webkit-line-clamp:2}
-  body[data-page=inicio] .gp-grid[data-n="1"] .card.card-galeria{flex-basis:100%}
-  body[data-page=inicio] .gp-grid .gp-vacio{flex:1 1 100%}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria:active{transform:scale(.985);background:#0d1f34}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-foto{position:absolute;inset:0;width:100%;height:100%;order:0}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-foto img{
+    position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;
+    border-radius:0!important;order:0;object-fit:cover;transform:none!important;
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-foto:after{height:78%;background:linear-gradient(to top,rgba(6,16,28,.95) 6%,rgba(6,16,28,.55) 50%,transparent)}
+  /* el número de fotos ya sale en la línea de fecha: fuera la insignia repetida */
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-fotos{display:none}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cbody{
+    position:relative;z-index:2;flex:0 0 auto;gap:8px;padding:16px!important;background:transparent;
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cat{
+    padding:4px 10px!important;border-radius:999px;background:var(--rojo)!important;color:#fff;
+    font-size:.66rem;letter-spacing:.7px;line-height:1.2;
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria h3,
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria:hover h3{
+    min-height:0;margin:0;color:#fff;font-size:1.2rem;line-height:1.18;-webkit-line-clamp:2;text-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-marcador{
+    align-self:flex-start;grid-template-columns:auto auto auto;gap:12px;padding:7px 14px;border-radius:999px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-marcador b{color:#fff;font-size:1.25rem}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria img.cg-escudo{
+    position:static;width:30px!important;height:30px!important;aspect-ratio:auto!important;order:0;
+    object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));
+  }
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .meta{margin:0;padding:0;border:0;font-size:.78rem;color:rgba(255,255,255,.86)}
+  html body[data-page=inicio] .grid-noticias.gp-grid[data-n="1"] .card.card-galeria{flex-basis:100%;aspect-ratio:4/3}
+  html body[data-page=inicio] .grid-noticias.gp-grid[data-n="1"] .card.card-galeria h3{font-size:1.4rem}
+  html body[data-page=inicio] .grid-noticias.gp-grid .gp-vacio{flex:1 1 100%}
 }
 @media(min-width:601px) and (max-width:900px){
-  body[data-page=inicio] .gp-grid .card.card-galeria{flex-basis:min(46%,340px)}
-  body[data-page=inicio] .gp-grid[data-n="1"] .card.card-galeria{flex-basis:100%}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria{flex-basis:min(44%,320px)}
+  html body[data-page=inicio] .grid-noticias.gp-grid[data-n="1"] .card.card-galeria{flex-basis:100%;aspect-ratio:16/9}
 }
 @media(max-width:600px){
   body[data-page=inicio]{--pt-gap:18px}
@@ -712,8 +756,8 @@ body[data-page=inicio] #site-footer{contain-intrinsic-size:auto 420px}
   body[data-page=inicio] .galerias-portada .gp-titulo{font-size:1rem;letter-spacing:.2px}
 }
 @media(max-width:360px){
-  body[data-page=inicio] .gp-grid .card.card-galeria{flex-basis:88%}
-  body[data-page=inicio] .cg-marcador b{font-size:1rem}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria{flex-basis:84%}
+  html body[data-page=inicio] .grid-noticias.gp-grid .card.card-galeria .cg-marcador b{font-size:1.1rem}
   body[data-page=inicio] .galerias-portada .gp-titulo{font-size:.9rem;letter-spacing:0}
 }
 
@@ -760,3 +804,32 @@ body[data-page=inicio] .gp-chip[data-comp=copa_federacion] img{
 }
 body[data-page=inicio] img.ctx-logo[src*=copa-federacion]{display:none!important}
 body[data-page=inicio] .ctx-noticia .ctx-cat.ctx-cat-con-logo:has(img.ctx-logo[src*=copa-federacion]){padding-left:0}
+
+
+/* ---------- Logos de competición en los partidos de la portada ----------
+   LaLiga Hypermotion, Copa del Rey y Copa Federación llevan su logo delante del nombre de la competición
+   en «Partidos en vivo», «Próximos partidos» y «Últimos resultados» (partidos.js, solo en la portada). */
+body[data-page=inicio] .partido .estado-badge .partido-comp-logo{
+  display:inline-block;width:16px;height:16px;margin:0 5px 0 0;object-fit:contain;vertical-align:-3px;
+}
+[data-theme=dark] body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=copa-del-rey],
+[data-theme=dark] body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=hypermotion]{filter:invert(1) hue-rotate(180deg)}
+body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=copa-federacion]{
+  width:auto;height:18px;padding:1px 4px;border-radius:5px;background:#fff;vertical-align:-4px;filter:none;
+}
+
+/* ---------- Escudos de LaLiga Hypermotion, Copa del Rey y Copa Federación en el título de cada bloque ----------
+   Antes se veían diminutos (46px con relleno) y en oscuro se deformaban los colores con el filtro de inversión.
+   Ahora van en un chip blanco algo más grande, con sus colores reales en claro y en oscuro. */
+body[data-page=inicio] .bloque-comp-logo-caja:has(.bloque-comp-logo:is([src*=hypermotion],[src*=copa-del-rey],[src*=copa-federacion])){
+  width:60px;height:60px;padding:5px;background:#fff;border-color:rgba(12,27,46,.16);
+}
+body[data-page=inicio] .bloque-comp-logo-caja:has(.bloque-comp-logo[src*=copa-federacion]){width:50px;padding:4px 5px}
+body[data-page=inicio] .bloque-comp-logo:is([src*=hypermotion],[src*=copa-del-rey],[src*=copa-federacion]),
+[data-theme=dark] body[data-page=inicio] .bloque-comp-logo:is([src*=hypermotion],[src*=copa-del-rey],[src*=copa-federacion]){
+  filter:none!important;
+}
+@media(max-width:640px){
+  body[data-page=inicio] .bloque-comp-logo-caja:has(.bloque-comp-logo:is([src*=hypermotion],[src*=copa-del-rey],[src*=copa-federacion])){width:52px;height:52px;padding:4px}
+  body[data-page=inicio] .bloque-comp-logo-caja:has(.bloque-comp-logo[src*=copa-federacion]){width:44px}
+}

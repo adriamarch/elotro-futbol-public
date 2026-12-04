@@ -740,6 +740,8 @@ body{background:var(--fondo-alt);color:var(--texto);overflow-x:hidden;color-sche
     display:flex;align-items:center;justify-content:center;color:var(--texto-suave);font-size:.95rem;font-weight:700;
   }
   .team-picker-opcion.otro-equipo{color:var(--gris-texto);border-top:1px solid var(--borde);margin-top:4px;padding-top:10px;}
+  .team-picker-opcion.nuevo-equipo{color:var(--texto,inherit);font-weight:600;}
+  .team-picker-opcion.nuevo-equipo:first-child{border-top:0;margin-top:0;padding-top:8px;}
   .team-picker-vacio{padding:16px 10px;text-align:center;color:var(--gris-texto);font-size:.82rem;}
   .equipo-otro-wrap{
     margin-top:10px;padding:12px;border:1.5px dashed var(--borde);border-radius:12px;
@@ -6878,7 +6880,6 @@ tr.fila-partidazo:hover{
   font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);
   transition:transform .15s,box-shadow .15s,border-color .15s,background .15s,color .15s;}
 .chip-noticia-proceso{--c:#2563eb;--c2:#60a5fa;--c-bg:rgba(37,99,235,.12);}
-.chip-noticia-redes{--c:#7c3aed;--c2:#a78bfa;--c-bg:rgba(124,58,237,.12);}
 .chip-noticia:hover{border-color:var(--c);transform:translateY(-2px);box-shadow:0 6px 16px var(--c-bg);}
 .chip-noticia:focus-visible{outline:3px solid var(--c-bg);outline-offset:2px;border-color:var(--c);}
 .chip-noticia-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;background:var(--c-bg);flex:none;transition:background .15s;}
@@ -8624,7 +8625,6 @@ mark.acred-mark{background:rgba(250,204,21,.45);color:inherit;border-radius:4px;
 .badge-redes{--c:#d97706;display:inline-flex;align-items:center;padding:1px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);background:transparent;font-size:.68rem;font-weight:700;white-space:nowrap;}
 .badge-redes-carousel_2{--c:#7c3aed;}
 .badge-redes-individual{--c:#0f766e;}
-.badge-por-subir-redes{--c:#7c3aed;display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:6px;border:1px dashed var(--c);color:var(--c);background:transparent;font-size:.68rem;font-weight:700;white-space:nowrap;}
 
 /* Casillas personalizadas */
 table.lista .col-sel{width:46px;padding-right:0;text-align:center;}
@@ -8658,7 +8658,6 @@ table.lista.sin-seleccion-redes .col-sel{display:none;}
 [data-theme="dark"] .badge-redes{--c:#f59e0b;}
 [data-theme="dark"] .badge-redes-carousel_2{--c:#a78bfa;}
 [data-theme="dark"] .badge-redes-individual{--c:#2dd4bf;}
-[data-theme="dark"] .badge-por-subir-redes{--c:#a78bfa;}
 [data-theme="dark"] table.lista input.chk-redes,[data-theme="dark"] #chkTodasRedes{background:var(--fondo-alt);border-color:#4a5a73;}
 [data-theme="dark"] table.lista tbody tr.fila-sel-redes td{background:rgba(91,184,232,.1);}
 
@@ -9622,12 +9621,11 @@ textarea.acred-autoaltura{resize:vertical;min-height:64px;max-height:60vh;overfl
    borra este bloque entero y ejecuta: node herramientas/versionar-assets.mjs
    Oculta: panel "Organización para redes", barra de selección (Carrusel 1/2, Individual,
    Compartir), casillas de selección de la tabla de noticias, etiquetas de carrusel/redes en
-   cada fila, y el modal "Compartir carrusel". (El chip "Por subir a redes" SÍ se muestra.) */
+   cada fila, y el modal "Compartir carrusel". */
 #redesOrg,
 #redesOrgBarra,
 #modalCompartirCarrusel,
 .badge-redes,
-.badge-por-subir-redes,
 table.lista th.col-sel:has(#chkTodasRedes),
 #tablaArticulos td.col-sel{display:none !important;}
 
@@ -9698,6 +9696,19 @@ table.lista th.col-sel:has(#chkTodasRedes),
 .acred-info-asunto{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;background:var(--ac-fondo);border:1px solid var(--ac-borde);font-weight:700;font-size:.93rem;line-height:1.45;}
 .acred-info-asunto svg{flex:none;width:18px;height:18px;margin-top:2px;color:#1d6fd6;}
 [data-theme="dark"] .acred-info-asunto svg{color:#8cc4ff;}
+
+/* Formulario propio del club: datos listos para copiar campo a campo */
+a.acred-info-copiar,a.acred-btn{text-decoration:none;}
+.acred-info-nota{margin:0 0 10px;font-size:.85rem;line-height:1.45;color:var(--ac-suave);}
+.acred-info-persona{border:1px solid var(--ac-borde);border-radius:14px;background:var(--ac-fondo);padding:4px 12px;}
+.acred-info-persona+.acred-info-persona{margin-top:10px;}
+.acred-info-persona-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ac-borde);}
+.acred-info-persona-cab b{font-size:.92rem;min-width:0;overflow-wrap:anywhere;}
+.acred-info-campo{display:flex;align-items:center;gap:10px;padding:8px 0;}
+.acred-info-campo+.acred-info-campo{border-top:1px dashed var(--ac-borde);}
+.acred-info-campo .k{flex:none;width:34%;max-width:190px;font-size:.76rem;font-weight:700;letter-spacing:.02em;color:var(--ac-suave);}
+.acred-info-campo .v{flex:1;min-width:0;font-size:.92rem;font-weight:600;overflow-wrap:anywhere;user-select:all;color:var(--texto);}
+@media(max-width:640px){.acred-info-campo{flex-wrap:wrap;}.acred-info-campo .k{width:100%;max-width:none;}}
 
 /* Mensaje: hoja de papel */
 .acred-info-papel{position:relative;border-radius:14px;border:1px solid var(--ac-borde);background:#fffdf8;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 2px 10px rgba(12,27,46,.06);overflow:hidden;}
@@ -9798,3 +9809,82 @@ table.lista th.col-sel:has(#chkTodasRedes),
     white-space:normal;max-width:100%;
   }
 }
+
+/* ---------- Noticias: «Ya subida a redes» (mismo aviso que el modal Compartir, ya en el listado) ---------- */
+.badge-subida-redes{--c:#15803d;display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:6px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);font-size:.68rem;font-weight:700;white-space:nowrap;}
+.badge-subida-redes.otra{--c:#b45309;}
+[data-theme="dark"] .badge-subida-redes{--c:#4ade80;}
+[data-theme="dark"] .badge-subida-redes.otra{--c:#fbbf24;}
+
+/* Competición en la cabecera de «Info» */
+.acred-info-comp{display:inline-flex;align-items:center;gap:10px;margin:0 auto 16px;padding:5px 16px 5px 6px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(4px);color:#fff;text-align:left;}
+.acred-info-comp-logo{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;flex:none;overflow:hidden;}
+.acred-info-comp-logo img{width:100%;height:100%;object-fit:contain;padding:4px;}
+.acred-info-comp b{display:block;font-size:.8rem;font-weight:800;letter-spacing:.02em;line-height:1.15;}
+.acred-info-comp em{display:block;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.74);line-height:1.2;}
+.acred-info-chip.aprox{background:rgba(251,146,60,.24);border-color:rgba(251,146,60,.55);color:#ffd2a8;}
+
+/* Aviso de coincidencia aproximada del club local (Info de acreditaciones) */
+.acred-aprox{--tono:#d97706;--tono-fondo:#fff7e6;--tono-borde:#f3c37a;--tono-texto:#5b3a0a;
+  flex:none;margin:0;padding:16px 16px 14px;border-radius:18px;background:linear-gradient(180deg,var(--tono-fondo),#fff);border:1px solid var(--tono-borde);color:var(--tono-texto);
+  box-shadow:0 6px 20px -10px rgba(217,119,6,.45);position:relative;overflow:hidden;}
+.acred-aprox::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tono);}
+.acred-aprox-alto{--tono:#16a34a;--tono-fondo:#effaf2;--tono-borde:#a7dcb7;--tono-texto:#14532d;box-shadow:0 6px 20px -10px rgba(22,163,74,.4);}
+.acred-aprox-medio{--tono:#d97706;}
+.acred-aprox-bajo{--tono:#ea580c;--tono-fondo:#fff1e8;--tono-borde:#f5b48a;--tono-texto:#6b2a08;box-shadow:0 6px 20px -10px rgba(234,88,12,.5);}
+.acred-aprox svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.acred-aprox-cab{display:flex;align-items:center;gap:12px;}
+.acred-aprox-ico{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--tono);color:#fff;font-size:22px;}
+.acred-aprox-tit{flex:1;min-width:0;}
+.acred-aprox-tit b{display:block;font-size:1rem;line-height:1.25;color:var(--tono-texto);}
+.acred-aprox-tit small{display:block;margin-top:2px;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tono);}
+.acred-aprox-pct{flex:none;text-align:center;line-height:1;}
+.acred-aprox-pct strong{font-size:1.9rem;font-weight:900;color:var(--tono);letter-spacing:-.02em;}
+.acred-aprox-pct strong i{font-style:normal;font-size:1rem;margin-left:1px;}
+.acred-aprox-pct small{display:block;margin-top:3px;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.7;}
+.acred-aprox-barra{height:7px;margin:12px 0 14px;border-radius:999px;background:rgba(0,0,0,.08);overflow:hidden;}
+.acred-aprox-barra i{display:block;height:100%;border-radius:inherit;background:var(--tono);}
+.acred-aprox-cmp{display:flex;align-items:stretch;gap:10px;}
+.acred-aprox-lado{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.75);border:1px dashed var(--tono-borde);}
+.acred-aprox-lado small{font-size:.64rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.7;}
+.acred-aprox-texto{font-size:.84rem;line-height:1.35;word-break:break-word;font-style:italic;}
+.acred-aprox-lado.detectado{flex-direction:row;align-items:center;gap:10px;background:#fff;border-style:solid;border-color:var(--tono);}
+.acred-aprox-lado.detectado>div{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.acred-aprox-lado.detectado b{font-size:.95rem;line-height:1.2;color:var(--tono-texto);}
+.acred-aprox-lado.detectado em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--tono);}
+.acred-aprox .acred-info-escudo{width:46px;height:46px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.1);}
+.acred-aprox .acred-info-escudo b{font-size:.9rem;}
+.acred-aprox .acred-info-escudo img{padding:6px;}
+.acred-aprox-flecha{display:grid;place-items:center;flex:none;font-size:20px;color:var(--tono);}
+.acred-aprox-usa{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.acred-aprox-usa li{display:flex;align-items:flex-start;gap:9px;font-size:.84rem;line-height:1.45;}
+.acred-aprox-usa li svg{flex:none;margin-top:2px;font-size:16px;color:var(--tono);}
+.acred-aprox-consejo{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.05);font-size:.84rem;line-height:1.5;}
+.acred-aprox-consejo b{color:var(--tono-texto);}
+@media (max-width:560px){
+  .acred-aprox-cmp{flex-direction:column;}
+  .acred-aprox-flecha{transform:rotate(90deg);height:18px;}
+  .acred-aprox-pct strong{font-size:1.6rem;}
+}
+[data-theme="dark"] .acred-aprox{--tono-fondo:#2a2112;--tono-borde:#6b4e17;--tono-texto:#fde8c0;background:linear-gradient(180deg,#2a2112,#1d1810);}
+[data-theme="dark"] .acred-aprox-alto{--tono-fondo:#102418;--tono-borde:#1f6a3a;--tono-texto:#d3f5df;background:linear-gradient(180deg,#102418,#0f1b14);}
+[data-theme="dark"] .acred-aprox-bajo{--tono-fondo:#2b160b;--tono-borde:#7a3a14;--tono-texto:#ffddc4;background:linear-gradient(180deg,#2b160b,#1e1109);}
+[data-theme="dark"] .acred-aprox-lado,[data-theme="dark"] .acred-aprox-lado.detectado{background:rgba(255,255,255,.06);}
+[data-theme="dark"] .acred-aprox-barra{background:rgba(255,255,255,.12);}
+[data-theme="dark"] .acred-aprox-consejo{background:rgba(255,255,255,.07);}
+
+/* Sin correo registrado (Info de acreditaciones) */
+.acred-vacio{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:14px;background:linear-gradient(135deg,#f3f7fc,#fff);border:1.5px dashed #b7c7dc;color:#1f3550;}
+.acred-vacio-ico{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:#e3ecf8;color:#2b6cb8;font-size:24px;}
+.acred-vacio-ico svg,.acred-vacio li svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.acred-vacio-txt{min-width:0;flex:1;}
+.acred-vacio-txt>b{display:block;font-size:1rem;color:#14304f;}
+.acred-vacio-txt p{margin:4px 0 10px;font-size:.86rem;line-height:1.5;}
+.acred-vacio ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.acred-vacio li{display:flex;align-items:flex-start;gap:9px;font-size:.84rem;line-height:1.45;}
+.acred-vacio li svg{flex:none;margin-top:2px;font-size:16px;color:#2b6cb8;}
+@media (max-width:480px){.acred-vacio{flex-direction:column;}}
+[data-theme="dark"] .acred-vacio{background:linear-gradient(135deg,#142132,#0f1824);border-color:#35506f;color:#d6e4f5;}
+[data-theme="dark"] .acred-vacio-ico{background:#1d3250;color:#7fb4f0;}
+[data-theme="dark"] .acred-vacio-txt>b{color:#fff;}
+[data-theme="dark"] .acred-vacio li svg{color:#7fb4f0;}

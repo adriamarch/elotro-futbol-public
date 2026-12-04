@@ -515,3 +515,41 @@ body:has(.mam-modal-overlay.mam-abierto){
 [data-theme="dark"] .mam-modal-caja textarea{
   background:var(--panel-fondo-suave,#1a2130);
 }
+
+/* ---------- Compartir en redes: aviso "YA SUBIDA A REDES" ----------
+   Antes el aviso estaba dentro de .compartir-cuerpo (la zona con scroll) y quedaba
+   fuera de la vista en cuanto se bajaba a los textos. Ahora es una franja fija bajo
+   el título, grande y de color, que se ve siempre. Verde = esta misma pieza;
+   ámbar = otra del mismo partido (ver .aviso-ya-subida-otra). */
+.aviso-ya-subida{
+  flex:0 0 auto;display:flex;gap:14px;align-items:center;
+  margin:2px 0 12px;padding:14px 16px;border-radius:14px;
+  background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;
+  box-shadow:0 6px 18px rgba(21,128,61,.35),0 0 0 3px rgba(34,197,94,.25);
+}
+.aviso-ya-subida-icono{
+  flex:0 0 auto;width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;color:#15803d;font-size:1.6rem;font-weight:900;line-height:1;
+}
+.aviso-ya-subida-cuerpo{min-width:0;}
+.aviso-ya-subida-etiqueta{
+  display:inline-block;margin-bottom:4px;padding:2px 9px;border-radius:999px;
+  background:rgba(255,255,255,.22);font-size:.68rem;font-weight:800;letter-spacing:.09em;
+}
+.aviso-ya-subida-titulo{margin:0 0 2px;font-size:1.02rem;font-weight:800;line-height:1.25;color:#fff;}
+.aviso-ya-subida-texto{margin:0;font-size:.84rem;line-height:1.4;color:rgba(255,255,255,.95);overflow-wrap:anywhere;}
+.aviso-ya-subida.aviso-ya-subida-otra{
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  box-shadow:0 6px 18px rgba(217,119,6,.38),0 0 0 3px rgba(251,191,36,.3);
+}
+.aviso-ya-subida.aviso-ya-subida-otra .aviso-ya-subida-icono{color:#b45309;}
+.aviso-ya-subida-entra{animation:avisoYaSubidaEntra .45s cubic-bezier(.2,.9,.3,1.2) both,avisoYaSubidaLatido 2.4s ease-in-out .6s 2;}
+@keyframes avisoYaSubidaEntra{from{opacity:0;transform:translateY(-10px) scale(.96);}to{opacity:1;transform:none;}}
+@keyframes avisoYaSubidaLatido{0%,100%{filter:none;}50%{filter:brightness(1.12) saturate(1.1);}}
+@media (max-width:520px){
+  .aviso-ya-subida{gap:11px;padding:12px 13px;}
+  .aviso-ya-subida-icono{width:38px;height:38px;font-size:1.35rem;}
+  .aviso-ya-subida-titulo{font-size:.95rem;}
+}
+@media (prefers-reduced-motion: reduce){ .aviso-ya-subida-entra{animation:none;} }

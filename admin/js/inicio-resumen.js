@@ -170,7 +170,7 @@
         <div class="ini-grid">
           <div class="ini-col">
             ${FOTO ? "" : `<section class="ini-card" id="iniPendCard" aria-labelledby="iniPendTit">
-              <div class="ini-card-cab"><h3 class="ini-card-tit" id="iniPendTit">Requiere tu atención</h3><span class="ini-card-sub" id="iniPendSub"></span></div>
+              <div class="ini-card-cab"><h3 class="ini-card-tit" id="iniPendTit">Requiere tu atención</h3><span class="ini-card-der"><span class="ini-vivo" title="Este apartado se actualiza solo"><i aria-hidden="true"></i>En vivo</span><span class="ini-card-sub" id="iniPendSub"></span></span></div>
               <div id="iniPend">${sk(2)}</div>
             </section>`}
             <div id="iniRevision">${hostSk(REVISA_LOCAL, 3)}</div>
@@ -378,7 +378,7 @@
     const api = window.EOFAvisosEntrada;
     const sub = document.getElementById("iniPendSub");
     if (!api) { el.innerHTML = `<div class="ini-todo-ok">${ICO.ok}<div><b>Todo en orden</b><span>No hay nada pendiente por aquí.</span></div></div>`; return; }
-    if (!api.listo()) { el.innerHTML = sk(2); api.pedir(); return; }
+    if (!api.listo()) { delete el.dataset.firma; el.innerHTML = sk(2); api.pedir(); return; }
     const items = itemsAvisos();
     const urg = items.reduce((s, f) => s + f.urgente, 0);
     const tarjetaPend = document.getElementById("iniPendCard");
@@ -387,9 +387,15 @@
       sub.className = "ini-card-sub" + (items.length ? (urg ? " ini-pill ini-pill-urg" : " ini-pill") : "");
       sub.textContent = items.length ? (urg ? `${urg} ${urg === 1 ? "urgente" : "urgentes"}` : `${items.length} ${items.length === 1 ? "tipo de aviso" : "tipos de aviso"}`) : "";
     }
+    // En vivo: si nada ha cambiado no se repinta (así no parpadea ni se pierde el foco); si cambia una fila, se resalta un momento.
+    const firma = items.map((f) => `${f.id}:${f.n}:${f.urgente}:${f.titulo}:${f.detalle || ""}:${f.sub || ""}`).join("|") + `#${hayCola() ? 1 : 0}`;
+    if (el.dataset.firma === firma) return;
+    const previos = el.dataset.firma !== undefined && el.dataset.previos ? new Map(JSON.parse(el.dataset.previos)) : null;
+    el.dataset.firma = firma;
+    el.dataset.previos = JSON.stringify(items.map((f) => [f.id, f.n]));
     if (!items.length) { el.innerHTML = `<div class="ini-todo-ok">${ICO.ok}<div><b>Todo al día</b><span>${hayCola() ? "Salvo la cola de revisión, no hay nada más pendiente." : "No hay avisos pendientes."}</span></div></div>`; return; }
     el.innerHTML = `<ul class="ini-pend">${items.map((f) => `
-      <li><button type="button" class="${f.urgente ? "urg" : ""}" data-aviso="${esc(f.id)}">
+      <li${previos && previos.get(f.id) !== f.n ? ' class="nuevo"' : ""}><button type="button" class="${f.urgente ? "urg" : ""}" data-aviso="${esc(f.id)}">
         <span class="ini-pend-ico">${f.ico}</span>
         <span class="ini-pend-txt"><b>${esc(f.titulo)}</b><small>${esc(f.detalle || f.sub || "")}</small></span>
         <span class="ini-pend-n">${f.n}</span>

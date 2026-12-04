@@ -190,6 +190,37 @@
   let focoPrevio = null;
   let pestana = "cargos";
   let eq = null; // estado de la pestaña «Equipo y nivel» (pickers, nivel inicial…)
+  let repintarPendiente = false; // un repintado se aplazó porque la persona estaba usando un desplegable o un campo
+  let forzarPintado = false;     // true = sustituir el HTML aunque no haya cambiado (tras una acción propia)
+
+  // Asigna innerHTML solo si el contenido cambia. Antes cada carga asíncrona (grupos, áreas, usuarios, actividad)
+  // reescribía los <select> y el desplegable aunque no hubiera cambios: en móvil, si llegaba justo al pulsar, el
+  // selector nativo o la lista se destruían y parecía que «no se abría».
+  function ponerHtml(el, html) {
+    if (!el) return;
+    if (!forzarPintado && el._gcHtml === html && el.isConnected) return;
+    el.innerHTML = html;
+    el._gcHtml = html;
+  }
+  // ¿Está la persona usando ahora un desplegable, un selector o escribiendo en un campo del modal?
+  function usandoControl() {
+    if (!modal) return false;
+    if (modal.querySelector(".gc-dd-lista:not([hidden])")) return true;
+    const a = document.activeElement;
+    if (!a || !modal.contains(a)) return false;
+    if (a.tagName === "SELECT") return true;
+    if (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(a.type))) {
+      return !!a.closest("#gcPan-cargos,#gcPan-actividad,#gcPan-cuenta");
+    }
+    return false;
+  }
+  function repintarSiPendiente() {
+    if (!repintarPendiente || !modal || personaId == null || !modal.classList.contains("abierto")) return;
+    if (usandoControl()) return;
+    repintarPendiente = false;
+    pintarDinamicos();
+    pintarActividad();
+  }
 
   function datosPersona(id) {
     const u = listaUsuarios().find((x) => Number(x.id) === Number(id));
@@ -222,6 +253,9 @@
     const d = datosPersona(userId);
     if (!d || !usuarioDe(userId)) { toast("No se ha encontrado a esa persona", "error"); return; }
     personaId = Number(userId);
+    repintarPendiente = false;
+    act = { id: null, cargando: false, error: "", datos: null }; // excepcionalidades y estadísticas siempre frescas al abrir
+    est = { id: null, cargando: false, error: "", datos: null };
     focoPrevio = document.activeElement;
     pestana = ["cargos", "equipo", "actividad", "estadisticas", "cuenta"].includes(tab) && !bloqueada(tab, d) ? tab : (d.rol === "fotografo" ? "equipo" : "cargos");
     if (!modal) {
@@ -232,22 +266,26 @@
       modal.addEventListener("change", alCambioModal);
       modal.addEventListener("submit", alEnviarModal);
       modal.addEventListener("keydown", alTeclaModal);
+      modal.addEventListener("keyup", alSoltarTecla);
+      modal.addEventListener("focusout", () => { setTimeout(repintarSiPendiente, 160); });
       document.body.appendChild(modal);
     }
     pintarShell();
     modal.classList.add("abierto", "ce-anima");
     setTimeout(() => { if (modal) modal.classList.remove("ce-anima"); }, 320);
     const t = modal.querySelector(".gc-tab[aria-selected='true']") || modal.querySelector("[data-ce='cerrar']");
-    if (t) t.focus();
+    if (t) { try { t.focus({ preventScroll: true }); } catch { t.focus(); } }
     cargarNivel(personaId);
     // Asegura datos frescos de grupos y áreas por si otro Responsable los cambió.
     Promise.all([GT() && GT().cargar(true), AS() && AS().cargar()]).then(() => { if (modal && modal.classList.contains("abierto")) pintarDinamicos(); });
   }
   function cerrar() {
     if (!modal) return;
+    cerrarDesplegables();
     modal.classList.remove("abierto");
     personaId = null;
     eq = null;
+    repintarPendiente = false;
     if (focoPrevio && focoPrevio.focus && document.contains(focoPrevio)) { try { focoPrevio.focus(); } catch { /* sin foco */ } }
   }
 
@@ -356,6 +394,7 @@
     if (!modal) return;
     if (bloqueada(k, datosPersona(personaId))) k = "cargos";
     pestana = k;
+    cerrarDesplegables();
     pestanasDe().forEach(([clave]) => {
       const t = modal.querySelector(`#gcTab-${clave}`);
       const p = modal.querySelector(`#gcPan-${clave}`);
@@ -363,6 +402,9 @@
       if (t) { t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1; }
       if (p) p.hidden = !on;
     });
+    // En móvil la barra de pestañas se desplaza de lado: la activa debe quedar a la vista.
+    const barra = modal.querySelector(".gc-tabs"); const activa = modal.querySelector(`#gcTab-${k}`);
+    if (barra && activa) barra.scrollLeft = Math.max(0, activa.offsetLeft - (barra.clientWidth - activa.offsetWidth) / 2);
     aviso("");
     pintarPie();
     if (k === "actividad") { pintarAvisosActividad(); cargarEstadisticas(); cargarActividad(); }
@@ -375,6 +417,8 @@
     m.textContent = texto || "";
     m.hidden = !texto;
     m.className = "gc-msg" + (tipo === "ok" ? " gc-msg-ok" : tipo ? " gc-msg-err" : "");
+    // En móvil la caja entera hace scroll: sin esto el error quedaba fuera de pantalla y parecía que no pasaba nada.
+    if (texto) { try { m.scrollIntoView({ block: "nearest" }); } catch { /* sin scroll */ } }
   }
 
   function claveFoco(el) {
@@ -390,9 +434,16 @@
 
   // Repinta lo que cambia solo (cabecera, cargos, cuenta, pie) SIN tocar la pestaña «Equipo y nivel»,
   // para no perder lo que se esté editando en ella.
-  function pintarDinamicos() {
+  function pintarDinamicos(forzar) {
     if (!modal || personaId == null) return;
     if (!datosPersona(personaId)) { cerrar(); return; }
+    // Si la persona tiene abierto un desplegable o un selector, no se le quita de debajo: se repinta al soltarlo.
+    if (!forzar && usandoControl()) { repintarPendiente = true; return; }
+    repintarPendiente = false;
+    forzarPintado = !!forzar;
+    try { pintarDinamicosAhora(); } finally { forzarPintado = false; }
+  }
+  function pintarDinamicosAhora() {
     // En escritorio el que hace scroll es el cuerpo de la pestaña; en móvil, la caja entera.
     const caja0 = modal.querySelector(".ce-caja");
     const cuerpo0 = modal.querySelector(".gc-cuerpo");
@@ -409,7 +460,7 @@
     if (caja1 && scroll0) caja1.scrollTop = scroll0;
     const cuerpo1 = modal.querySelector(".gc-cuerpo");
     if (cuerpo1 && scrollC0) cuerpo1.scrollTop = scrollC0;
-    if (clave) { const n = modal.querySelector(clave); if (n && !n.disabled) n.focus(); }
+    if (clave) { const n = modal.querySelector(clave); if (n && !n.disabled && n !== document.activeElement) { try { n.focus({ preventScroll: true }); } catch { n.focus(); } } }
   }
 
   function pintarCab() {
@@ -420,20 +471,20 @@
     const p = construirPersonas().find((x) => x.id === d.id);
     const cargos = p && p.cargos.length ? p.cargos.map((c) => `<span class="ce-cargo ce-cargo-${c.tipo}"${c.color ? ` style="--gt:${esc(c.color)}"` : ""}>${c.tipo === "resp" ? "" : ICO.estrella}${esc(c.texto)}</span>`).join("") : "";
     const sub = [u.username ? "@" + esc(u.username) : "", u.email ? esc(u.email) : ""].filter(Boolean).join(" · ");
-    cab.innerHTML = `${avatar(d, "ce-av-xl")}
+    ponerHtml(cab, `${avatar(d, "ce-av-xl")}
       <div class="ce-cab-txt"><span class="ce-eyebrow">Gestionar colaborador</span><h3 id="ceTitulo">${esc(d.nombre)}${soyYo(d.id) ? " <em>(tú)</em>" : ""}</h3>
         ${sub ? `<span class="gc-sub">${sub}</span>` : ""}
         <div class="ce-cargos"><span class="gc-chip gc-rol-${esc(d.rol)}">${esc(rolEtiqueta(d.rol))}</span><span class="gc-chip ${d.activo ? "gc-chip-ok" : "gc-chip-off"}">${d.activo ? "Activo" : "Inactivo"}</span>${cargos}</div>
-        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener">${ICO.ojo}Ver perfil público</a></div>`;
+        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener">${ICO.ojo}Ver perfil público</a></div>`);
   }
 
   function pintarPie() {
     const pie = modal && modal.querySelector("#gcPie");
     if (!pie) return;
     if (pestana === "equipo") {
-      pie.innerHTML = `<span class="ce-pie-nota">${ICO.ok}Equipos, categoría y nivel se guardan juntos</span><button type="button" class="ce-btn ce-btn-pri" data-gc="guardar"${ocupado ? " disabled" : ""}>Guardar cambios</button>`;
+      ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Equipos, categoría y nivel se guardan juntos</span><button type="button" class="ce-btn ce-btn-pri" data-gc="guardar"${ocupado ? " disabled" : ""}>Guardar cambios</button>`);
     } else {
-      pie.innerHTML = `<span class="ce-pie-nota">${ICO.ok}Los cambios se guardan al instante</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`;
+      ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Los cambios se guardan al instante</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
     }
   }
 
@@ -455,11 +506,11 @@
     const grupos = GT() ? GT().datos().grupos : [];
     const areas = AS() && AS().cargado() ? AS().areas() : [];
     if (d.rol === "fotografo") {
-      cont.innerHTML = seccionRol(d) + `<section class="ce-sec"><h4><span>${ICO.grupo}</span>Grupo y cargos</h4>
-        <p class="ce-nota">Los fotógrafos no tienen grupo de trabajo ni cargos de área.</p></section>`;
+      ponerHtml(cont, seccionRol(d) + `<section class="ce-sec"><h4><span>${ICO.grupo}</span>Grupo y cargos</h4>
+        <p class="ce-nota">Los fotógrafos no tienen grupo de trabajo ni cargos de área.</p></section>`);
       return;
     }
-    cont.innerHTML = seccionRol(d) + seccionGrupo(d, grupos) + seccionAreas(d, areas) + seccionFunciones(d);
+    ponerHtml(cont, seccionRol(d) + seccionGrupo(d, grupos) + seccionAreas(d, areas) + seccionFunciones(d));
   }
 
 
@@ -505,6 +556,7 @@
       if (l && !l.hidden) { l.hidden = true; hubo = true; }
       const b = dd.querySelector("[data-gc-dd-btn]"); if (b) b.setAttribute("aria-expanded", "false");
     });
+    if (hubo) setTimeout(repintarSiPendiente, 0);
     return hubo;
   }
   function abrirDesplegable(dd) {
@@ -552,9 +604,18 @@
     pintarActividad();
     const id = personaId;
     try {
-      const r = await apiFetch(`/api/users/${id}/excepcionalidades`);
-      if (act.id !== id) return;
-      act.datos = r;
+      if (d.rol === "admin") {
+        // Responsable: excepcionalidad del guardián (obligatoria) + excepcionalidades de actividad (se mezclan en act.datos).
+        const [g, e] = await Promise.allSettled([apiFetch(`/api/users/${id}/guardian-exencion`), apiFetch(`/api/users/${id}/excepcionalidades`)]);
+        if (act.id !== id) return;
+        if (g.status !== "fulfilled") throw g.reason;
+        act.datos = Object.assign({}, e.status === "fulfilled" ? e.value : {}, g.value);
+        act.errorExc = e.status === "fulfilled" ? "" : ((e.reason && e.reason.message) || "No se han podido cargar las excepcionalidades de actividad");
+      } else {
+        const r = await apiFetch(`/api/users/${id}/excepcionalidades`);
+        if (act.id !== id) return;
+        act.datos = r;
+      }
     } catch (err) {
       if (act.id !== id) return;
       act.error = (err && err.message) || "No se han podido cargar las excepcionalidades";
@@ -563,21 +624,110 @@
     if (modal && personaId === id) pintarActividad();
   }
 
-  function pintarActividad() {
+  // El formulario de «Conceder» conserva lo escrito (causa, duración, fecha, mensaje) cuando se repinta.
+  function capturarFormActividad() {
+    const f = modal && modal.querySelector("#gcPan-actividad .gc-exc-form");
+    if (!f) return null;
+    const q = (sel) => f.querySelector(sel);
+    const dur = q('input[name="gcExcDias"]:checked');
+    return { causa: (q('[data-gc-exc="causa"]') || {}).value, dias: dur ? dur.value : "", desde: (q('[data-gc-exc="desde"]') || {}).value, nota: (q('[data-gc-exc="nota"]') || {}).value };
+  }
+  function fijarCausa(dd, val) {
+    const op = [...dd.querySelectorAll(".gc-dd-op")].find((n) => n.dataset.gcDdVal === val);
+    const inp = dd.querySelector('[data-gc-exc="causa"]'); const b = dd.querySelector("[data-gc-dd-btn]");
+    if (!op || !inp || !b) return;
+    inp.value = val;
+    dd.querySelectorAll(".gc-dd-op").forEach((n) => n.setAttribute("aria-selected", n === op ? "true" : "false"));
+    b.querySelector(".gc-dd-ico").innerHTML = op.querySelector(".gc-dd-ico").innerHTML;
+    b.querySelector(".gc-dd-txt").innerHTML = `<b>${op.querySelector("b").innerHTML}</b>`;
+  }
+  // «Indefinida» solo existe para el fallecimiento de un familiar: se muestra u oculta según la causa elegida.
+  function sincronizarIndefinida() {
+    if (!modal) return;
+    const ind = modal.querySelector("[data-gc-exc-indef]");
+    const inp = modal.querySelector('#gcPan-actividad [data-gc-exc="causa"]');
+    if (!ind || !inp) return;
+    const ok = ((act.datos && act.datos.indefinida_causas) || []).includes(inp.value);
+    ind.hidden = !ok;
+    if (!ok) { const r = ind.querySelector("input"); if (r && r.checked) { const primero = modal.querySelector('input[name="gcExcDias"]'); if (primero) primero.checked = true; } }
+  }
+  function restaurarFormActividad(st) {
+    const f = modal && modal.querySelector("#gcPan-actividad .gc-exc-form");
+    if (!f || !st) return;
+    const dd = f.querySelector("[data-gc-dd]"); if (dd && st.causa) fijarCausa(dd, st.causa);
+    sincronizarIndefinida();
+    const r = [...f.querySelectorAll('input[name="gcExcDias"]')].find((n) => n.value === st.dias && !(n.closest("[hidden]")));
+    if (r) r.checked = true;
+    const de = f.querySelector('[data-gc-exc="desde"]'); if (de && st.desde) de.value = st.desde;
+    const no = f.querySelector('[data-gc-exc="nota"]'); if (no && st.nota) no.value = st.nota;
+  }
+  function sumarDiasIso(iso, n) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return "";
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]) + Number(n || 0) * 86400000;
+    return new Date(t).toISOString().slice(0, 10);
+  }
+
+  function pintarActividad(forzar) {
     const cont = modal && (modal.querySelector("#gcActExc") || modal.querySelector("#gcPan-actividad"));
     const d = datosPersona(personaId);
     if (!cont || !d) return;
-    if (d.rol !== "redactor" && d.rol !== "fotografo") {
-      cont.innerHTML = `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Excepcionalidades de actividad</h4>
-        <p class="ce-nota">Los avisos de inactividad solo se envían a redactores y fotógrafos, así que un Responsable no necesita excepcionalidades.</p></section>`;
-      return;
-    }
-    if (act.cargando && !act.datos) { cont.innerHTML = `<section class="ce-sec"><p class="ce-nota">Cargando…</p></section>`; return; }
+    // No se reescribe el formulario mientras se usa el desplegable o se escribe: se aplaza hasta soltarlo.
+    if (!forzar && usandoControl()) { repintarPendiente = true; return; }
+    const estadoForm = act.reiniciarForm ? null : capturarFormActividad();
+    act.reiniciarForm = false;
+    forzarPintado = !!forzar;
+    try { pintarActividadAhora(cont, d); } finally { forzarPintado = false; }
+    if (estadoForm) restaurarFormActividad(estadoForm);
+  }
+  // Responsables: excepcionalidad del guardián (la cuenta queda fuera de la retirada automática del rol).
+  function pintarExencionGuardian(cont, extra) {
+    const cab = `<h4><span>${ICO.reloj}</span>Excepcionalidad del guardián</h4>`;
+    if (act.cargando && !act.datos) { ponerHtml(cont, `<section class="ce-sec"><p class="ce-nota">Cargando…</p></section>`); return; }
     if (act.error && !act.datos) {
-      cont.innerHTML = `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Excepcionalidades de actividad</h4><p class="ce-nota gc-exc-err">${esc(act.error)}</p>
-        <button type="button" class="ce-btn ce-btn-peq" data-gc-act="recargar">Reintentar</button></section>`;
+      ponerHtml(cont, `<section class="ce-sec">${cab}<p class="ce-nota gc-exc-err">${esc(act.error)}</p><button type="button" class="ce-btn ce-btn-peq" data-gc-act="recargar">Reintentar</button></section>`);
       return;
     }
+    const x = act.datos || {};
+    const cuando = x.hasta ? new Date(x.hasta).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }) : "";
+    const estado = x.indefinida
+      ? (x.por_defecto ? "Cuenta exenta siempre (la del dueño del medio): el guardián nunca actúa sobre ella." : "Excepcionalidad indefinida en vigor: el guardián no actúa sobre esta cuenta hasta que la quites.")
+      : (x.exento ? `Excepcionalidad en vigor hasta el ${esc(cuando)}: el guardián no actúa sobre esta cuenta hasta entonces.` : "Sin excepcionalidad: el guardián vigila esta cuenta con normalidad.");
+    const bloqueo = ocupado ? " disabled" : "";
+    const opciones = (x.duraciones || [3, 7]).map((n, i) => `<label class="gc-exc-dur"><input type="radio" name="gcGuaDias" value="${Number(n)}"${i === 0 ? " checked" : ""}><span>${n === 7 ? "1 semana" : n + " días"}</span></label>`).join("") + `<label class="gc-exc-dur"><input type="radio" name="gcGuaDias" value="indefinida"><span>Indefinida</span></label>`;
+    const form = x.es_propia
+      ? `<p class="ce-nota gc-exc-aviso">No puedes cambiar tu propia excepcionalidad: tiene que concedértela otro Responsable.</p>`
+      : `<div class="gc-gua-form"><div class="ce-campo"><span class="gc-exc-lbl">Duración</span><div class="gc-exc-durs">${opciones}</div></div>
+          <button type="button" class="ce-btn ce-btn-pri" data-gc-act="guardian-dar"${bloqueo}>${x.exento ? "Cambiar excepcionalidad" : "Conceder excepcionalidad"}</button>
+          ${x.exento && !x.por_defecto ? `<button type="button" class="ce-btn ce-btn-peq" data-gc-act="guardian-quitar"${bloqueo}>Quitar excepcionalidad</button>` : ""}</div>`;
+    ponerHtml(cont, `<section class="ce-sec">${cab}
+      <p class="ce-nota">El guardián quita automáticamente el rol de Responsable a una cuenta que borra muchas cosas o hace muchas acciones raras en poco tiempo. Con una excepcionalidad esta cuenta queda fuera de esa vigilancia (por ejemplo, para una limpieza masiva). Se avisa a los demás Responsables de cada cambio.</p>
+      ${x.guardian_activo === false ? `<p class="ce-nota gc-exc-aviso">El guardián está desactivado ahora mismo.</p>` : ""}
+      <p class="ce-nota"><b>${estado}</b></p>${form}</section>${extra || ""}`);
+  }
+  function pintarActividadAhora(cont, d) {
+    if (d.rol === "admin") {
+      if (act.cargando && !act.datos) { pintarExencionGuardian(cont); return; }
+      const extra = (act.datos && act.datos.causas)
+        ? htmlExcepcionesActividad(true)
+        : (act.errorExc ? `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Excepcionalidades de actividad</h4><p class="ce-nota gc-exc-err">${esc(act.errorExc)}</p><button type="button" class="ce-btn ce-btn-peq" data-gc-act="recargar">Reintentar</button></section>` : "");
+      pintarExencionGuardian(cont, extra);
+      return;
+    }
+    if (d.rol !== "redactor" && d.rol !== "fotografo") {
+      ponerHtml(cont, `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Excepcionalidades de actividad</h4>
+        <p class="ce-nota">Los avisos de inactividad solo se envían a redactores y fotógrafos, así que un Responsable no necesita excepcionalidades.</p></section>`);
+      return;
+    }
+    if (act.cargando && !act.datos) { ponerHtml(cont, `<section class="ce-sec"><p class="ce-nota">Cargando…</p></section>`); return; }
+    if (act.error && !act.datos) {
+      ponerHtml(cont, `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Excepcionalidades de actividad</h4><p class="ce-nota gc-exc-err">${esc(act.error)}</p>
+        <button type="button" class="ce-btn ce-btn-peq" data-gc-act="recargar">Reintentar</button></section>`);
+      return;
+    }
+    ponerHtml(cont, htmlExcepcionesActividad(false));
+  }
+
+  function htmlExcepcionesActividad(esResp) {
     const x = act.datos || { causas: [], duraciones: [3, 7], items: [], hoy: "", max_antelacion_dias: 30 };
     const sinCorreo = x.tiene_correo === false;
     const vigente = (x.items || []).find((i) => i.estado === "vigente");
@@ -593,14 +743,15 @@
             <div class="gc-exc-item-pie"><span>${i.correo_enviado ? "Correo enviado al colaborador" : "Correo no enviado"}</span>${puedeCancelar ? `<button type="button" class="ce-btn ce-btn-peq" data-gc-act="cancelar" data-exc-id="${Number(i.id)}"${ocupado ? " disabled" : ""}>${i.indefinida && i.estado === "vigente" ? "Finalizar" : "Cancelar"}</button>` : ""}</div></li>`;
         }).join("")}</ul>`
       : `<p class="ce-nota">Todavía no se le ha concedido ninguna excepcionalidad.</p>`;
-    cont.innerHTML = `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Conceder una excepcionalidad de actividad</h4>
-        <p class="ce-nota">Tiempo extra de inactividad por una causa justificable. Mientras dure no recibirá avisos de inactividad y esos días no cuentan como tiempo sin colaborar. Se le avisa por correo.</p>
+    const maxDesde = sumarDiasIso(x.hoy, x.max_antelacion_dias);
+    return `<section class="ce-sec"><h4><span>${ICO.reloj}</span>Conceder una excepcionalidad de actividad</h4>
+        ${esResp ? `<p class="ce-nota">Margen de inactividad por una causa justificable. Los avisos de inactividad solo se envían a redactores y fotógrafos, así que para un Responsable no cambia ningún aviso: queda registrado en su ficha y se le avisa por correo.</p>` : `<p class="ce-nota">Tiempo extra de inactividad por una causa justificable. Mientras dure no recibirá avisos de inactividad y esos días no cuentan como tiempo sin colaborar. Se le avisa por correo.</p>`}
         ${act.ultima ? `<p class="ce-nota gc-exc-aviso gc-exc-ok">${act.ultima.sin_correo ? "Excepcionalidad concedida. La cuenta no tiene correo, así que no se ha podido avisar." : (act.ultima.correo_enviado ? "Excepcionalidad concedida y correo enviado ahora mismo. No hace falta volver a enviarla." : "Excepcionalidad concedida, pero el correo no ha salido.")}</p>` : (vigente ? `<p class="ce-nota gc-exc-aviso">${vigente.indefinida ? "Ya tiene una indefinida en vigor: finalízala antes de conceder otra." : `Ya tiene una en vigor hasta el ${fechaExc(vigente.hasta)}: solo puedes programar otra que no se solape.`}</p>` : "")}
         ${sinCorreo ? `<p class="ce-nota gc-exc-aviso">Esta cuenta no tiene correo: se concederá, pero no se le podrá avisar.</p>` : ""}
         <div class="gc-exc-form">
           <div class="ce-campo"><span class="gc-exc-lbl">Causa</span>${desplegableCausa(x.causas, (x.causas[0] || {}).id)}</div>
           <div class="ce-campo"><span class="gc-exc-lbl">Duración</span><div class="gc-exc-durs">${optDias}</div></div>
-          <label class="ce-campo"><span class="gc-exc-lbl">Empieza el</span><input type="date" data-gc-exc="desde" value="${esc(x.hoy)}" min="${esc(x.hoy)}"></label>
+          <label class="ce-campo"><span class="gc-exc-lbl">Empieza el</span><input type="date" data-gc-exc="desde" value="${esc(x.hoy)}" min="${esc(x.hoy)}"${maxDesde ? ` max="${esc(maxDesde)}"` : ""}></label>
           ${atajosFecha(x.hoy, x.max_antelacion_dias)}
           <label class="ce-campo"><span class="gc-exc-lbl">Mensaje opcional (saldrá en el correo)</span><textarea data-gc-exc="nota" rows="2" maxlength="300" placeholder="Obligatorio si eliges «Otra causa justificada»"></textarea></label>
           <button type="button" class="ce-btn ce-btn-pri" data-gc-act="conceder"${ocupado || (vigente && vigente.indefinida) ? " disabled" : ""}>${vigente && vigente.indefinida ? "Ya concedida (indefinida en vigor)" : "Conceder y avisar por correo"}</button>
@@ -617,7 +768,20 @@
     const d = datosPersona(id);
     if (!d) return;
     try {
-      if (que === "conceder") {
+      if (que === "guardian-dar" || que === "guardian-quitar") {
+        if (que === "guardian-quitar") {
+          const ok = window.EOF && window.EOF.confirmar ? await window.EOF.confirmar("¿Quitar la excepcionalidad? El guardián volverá a vigilar esta cuenta.", { textoConfirmar: "Quitar excepcionalidad" }) : true;
+          if (!ok) return;
+        }
+        const dv = (modal.querySelector('#gcPan-actividad input[name="gcGuaDias"]:checked') || {}).value;
+        if (que === "guardian-dar" && !dv) { aviso("Elige una duración", "err"); return; }
+        ocupado = true; pintarActividad(true);
+        const r = que === "guardian-dar"
+          ? await apiFetch(`/api/users/${id}/guardian-exencion`, { method: "POST", body: JSON.stringify({ dias: dv === "indefinida" ? "indefinida" : Number(dv) }) })
+          : await apiFetch(`/api/users/${id}/guardian-exencion`, { method: "DELETE" });
+        act.datos = Object.assign({}, act.datos, r);
+        toast(que === "guardian-dar" ? "Excepcionalidad del guardián concedida." : "Excepcionalidad del guardián quitada.", "exito");
+      } else if (que === "conceder") {
         const q = (sel) => modal.querySelector(`#gcPan-actividad ${sel}`);
         const causa = q('[data-gc-exc="causa"]').value;
         const dv = (q('input[name="gcExcDias"]:checked') || {}).value;
@@ -625,17 +789,23 @@
         const desde = q('[data-gc-exc="desde"]').value;
         const nota = q('[data-gc-exc="nota"]').value.trim();
         if (!causa || !dias) { aviso("Elige una causa y una duración", "err"); return; }
+        const hoyIso = (act.datos && act.datos.hoy) || "";
+        const maxIso = hoyIso ? sumarDiasIso(hoyIso, act.datos.max_antelacion_dias) : "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(desde || "")) { aviso("Elige la fecha en la que empieza", "err"); return; }
+        if (hoyIso && desde < hoyIso) { aviso("La fecha de inicio no puede ser anterior a hoy", "err"); return; }
+        if (maxIso && desde > maxIso) { aviso("Solo se puede programar con hasta " + act.datos.max_antelacion_dias + " días de antelación", "err"); return; }
         if (causa === "otra" && !nota) { aviso("Con «Otra causa justificada» escribe el motivo en el mensaje", "err"); return; }
         btn.disabled = true; // un segundo clic no puede lanzar otra petición mientras la primera está en curso
-        ocupado = true; pintarActividad();
+        ocupado = true; pintarActividad(true);
         const r = await apiFetch(`/api/users/${id}/excepcionalidades`, { method: "POST", body: JSON.stringify({ causa, dias, desde, nota }) });
         act.datos = Object.assign({}, act.datos, { items: r.items || [] });
         act.ultima = { correo_enviado: !!r.correo_enviado, sin_correo: !!r.sin_correo };
+        act.reiniciarForm = true; // concedida: el formulario vuelve a sus valores iniciales
         toast(r.sin_correo ? "Excepcionalidad concedida (la cuenta no tiene correo: no se ha podido avisar)." : (r.correo_enviado ? "Excepcionalidad concedida y correo enviado." : "Excepcionalidad concedida, pero el correo no ha salido."), r.correo_enviado ? "exito" : "info");
       } else if (que === "cancelar") {
         const ok = window.EOF && window.EOF.confirmar ? await window.EOF.confirmar(btn.textContent.trim() === "Finalizar" ? "¿Finalizar esta excepcionalidad indefinida? Se cerrará hoy y los avisos de inactividad volverán a contar con normalidad." : "¿Cancelar esta excepcionalidad? Los avisos de inactividad volverán a contar con normalidad.", { textoConfirmar: btn.textContent.trim() === "Finalizar" ? "Finalizar excepcionalidad" : "Cancelar excepcionalidad" }) : true;
         if (!ok) return;
-        ocupado = true; pintarActividad();
+        ocupado = true; pintarActividad(true);
         const r = await apiFetch(`/api/users/${id}/excepcionalidades/${Number(btn.dataset.excId)}`, { method: "DELETE" });
         act.datos = Object.assign({}, act.datos, { items: r.items || [] });
         act.ultima = null;
@@ -646,7 +816,7 @@
       aviso((err && err.message) || "No se ha podido completar la acción", "err");
     } finally {
       ocupado = false;
-      if (modal && personaId === id) { pintarActividad(); }
+      if (modal && personaId === id) { pintarActividad(true); }
       recargar();
     }
   }
@@ -745,7 +915,11 @@
     const cats = Array.isArray(u.categorias_fijas) ? u.categorias_fijas.slice() : [];
     const nivel0 = esAdmin ? 4 : (esFoto ? Math.min(Math.max(u.nivel || 1, 1), 2) : (u.nivel || 1));
     eq = { equipos0: equipos, cats0: cats, nivel0, esAdmin, esFoto, pickerEq: null, pickerCat: null };
-    const opciones = (esFoto ? NIVELES_OPC_FOTO : NIVELES_OPC).map(([v, t]) => `<option value="${v}"${String(nivel0) === v ? " selected" : ""}>${t}</option>`).join("");
+    const opciones = (esFoto ? NIVELES_OPC_FOTO : NIVELES_OPC).map(([v, t]) => {
+      const m = String(t).match(/^(\S+)\s+(.*?)\s+—\s+(.*)$/) || [];
+      const emoji = m[1] || "", etq = m[2] || t, nom = m[3] || "";
+      return `<label class="gc-niv-op${esAdmin ? " gc-niv-dis" : ""}"><input type="radio" name="gcNivel" value="${v}"${String(nivel0) === v ? " checked" : ""}${esAdmin ? " disabled" : ""}><span class="gc-niv-card"><span class="gc-niv-emo" aria-hidden="true">${emoji}</span><span class="gc-niv-txt"><b>${esc(etq)}</b><small>${esc(nom)}</small></span><span class="gc-niv-ok" aria-hidden="true">${ICO.ok}</span></span></label>`;
+    }).join("");
     cont.innerHTML = `
       <section class="ce-sec"><h4><span>${ICO.grupo}</span>Equipos</h4>
         <p class="ce-nota">Opcional. Puedes dejarlo sin especificar o elegir hasta 3 equipos.</p>
@@ -768,7 +942,7 @@
       <section class="ce-sec"><h4><span>${ICO.nivel}</span>Nivel</h4>
         <div class="gc-nivel-prog">${htmlProgreso(u.progreso_nivel)}</div>
         ${esAdmin ? `<p class="ce-nota">Los Responsables están siempre en el nivel máximo y no se puede editar.</p>` : ""}
-        <label class="ce-campo"><span class="ce-sr">Nivel de ${esc(d.nombre)}</span><select id="gcNivelSel"${esAdmin ? " disabled" : ""}>${opciones}</select></label>
+        <div class="gc-niv" role="radiogroup" aria-label="Nivel de ${esc(d.nombre)}" id="gcNivelGrupo">${opciones}</div>
         ${esAdmin ? "" : `<p class="ce-nota">${esFoto ? AYUDA_NIVEL_FOTO : AYUDA_NIVEL}</p>
         <label class="ce-campo"><span class="gc-lbl">Nota (opcional)</span>
           <textarea id="gcNivelNota" rows="2" maxlength="500" placeholder="${u.nivel_nota ? esc("Nota actual: " + u.nivel_nota) : "Motivo del cambio, algo a mejorar, por qué todavía no sube aunque cumpla las cifras…"}"></textarea></label>`}
@@ -790,7 +964,7 @@
     const cats = eq.pickerCat.obtenerSeleccion();
     const mismo = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
     const cambiaEq = !mismo(equipos, eq.equipos0) || !mismo(cats, eq.cats0);
-    const sel = modal.querySelector("#gcNivelSel");
+    const sel = modal.querySelector('input[name="gcNivel"]:checked');
     const notaEl = modal.querySelector("#gcNivelNota");
     const nivel = sel ? parseInt(sel.value, 10) : eq.nivel0;
     const nota = notaEl ? notaEl.value.trim() : "";
@@ -813,8 +987,9 @@
     await recargar();
     ocupado = false;
     if (personaId !== id || !modal) return;
-    if (error) aviso(error, "err"); else { aviso("Guardado correctamente.", "ok"); cargarNivel(id); }
-    pintarDinamicos();
+    if (error) { aviso(error, "err"); pintarDinamicos(true); return; }
+    toast("Cambios guardados correctamente.", "exito");
+    cerrar();
   }
 
   // Avisos de inactividad en la pestaña «Actividad»: el estado es clicable y abre el mismo modal de detalle
@@ -822,17 +997,18 @@
   function pintarAvisosActividad() {
     const cont = modal && modal.querySelector("#gcActAvisos");
     if (!cont) return;
-    cont.innerHTML = "";
+    let html = "";
     try {
       const u = usuarioDe(personaId);
       const est = u && typeof estadoInactividadUsuario === "function" ? estadoInactividadUsuario(u) : null;
       const hay = u && typeof USUARIOS_INACTIVIDAD !== "undefined" && USUARIOS_INACTIVIDAD && USUARIOS_INACTIVIDAD.has && USUARIOS_INACTIVIDAD.has(Number(u.id));
-      if (!est || !hay || !u.inactividad) return;
+      if (!est || !hay || !u.inactividad) { ponerHtml(cont, ""); return; }
       const n = Number(u.inactividad.avisos_enviados) || 0;
-      cont.innerHTML = `<section class="ce-sec"><h4><span>${ICO.sobre}</span>Avisos de inactividad</h4>
+      html = `<section class="ce-sec"><h4><span>${ICO.sobre}</span>Avisos de inactividad</h4>
         <div class="ce-filas"><div class="ce-fila gc-fila"><div class="ce-fila-txt"><b>${n === 1 ? "1 aviso enviado" : n + " avisos enviados"}</b><small>Toca para ver el detalle de los avisos y de los correos enviados.</small></div>
         <button type="button" class="ce-btn ce-btn-peq gc-av-abrir gc-av-${esc(est.clase)}" data-gc="avisos" title="${esc(est.titulo || "")} · clic para ver el detalle">${ICO.sobre}${esc(est.texto)}</button></div></div></section>`;
-    } catch { cont.innerHTML = ""; }
+    } catch { html = ""; }
+    ponerHtml(cont, html);
   }
 
   // ---------- pestaña «Cuenta» ----------
@@ -870,7 +1046,7 @@
     const anonFila = esAdmin ? "" : interruptor(`data-gc-sw="anonimo" data-gc-val="${anon ? 0 : 1}"`, anon, "Colaborador anónimo", anon ? "Lo que publica sale sin su nombre (solo los Responsables saben quién es). Desactívalo para que vuelva a firmar." : "Actívalo para que nadie vea quién escribe lo suyo: saldrá como «Colaborador anónimo».");
     const activoFila = interruptor(`data-gc-sw="activo" data-gc-val="${activo ? 0 : 1}"${yo ? ' disabled title="No puedes desactivar tu propia cuenta"' : ""}`, activo, "Cuenta activa", activo ? "Puede entrar y publicar." : "Desactivada: no puede entrar al panel.");
 
-    cont.innerHTML = `
+    ponerHtml(cont, `
       <section class="ce-sec"><h4><span>${ICO.candado}</span>Acceso y seguridad</h4>
         <div class="ce-filas">
           ${fila("Contraseña", "Genera una contraseña nueva para pasársela.", boton('data-gc="password"', ICO.candado + "Nueva contraseña"))}
@@ -882,17 +1058,17 @@
       </section>
       <section class="ce-sec gc-peligro"><h4><span>${ICO.papelera}</span>Zona de peligro</h4>
         <div class="ce-filas">${fila("Eliminar colaborador", "Borra la cuenta de forma definitiva. Si solo quieres que deje de entrar, desactívala arriba.", boton(`data-gc="eliminar"${yo ? ' disabled title="No puedes eliminar tu propia cuenta"' : ""}`, ICO.papelera + "Eliminar", "ce-btn-peligro"))}</div>
-      </section>`;
+      </section>`);
   }
 
   async function hacer(fn, opciones) {
     if (ocupado) return;
-    ocupado = true; pintarDinamicos();
+    ocupado = true; pintarDinamicos(true);
     try { await fn(); } catch (err) { toast((err && err.message) || "No se ha podido guardar el cambio", "error"); }
     ocupado = false;
     if (!modal || personaId == null) return;
     if (opciones && opciones.eq) pintarPanelEq();
-    pintarDinamicos();
+    pintarDinamicos(true);
   }
 
   async function ponerUsuario(campos) {
@@ -955,27 +1131,21 @@
     if (que === "dos-pasos") {
       await restablecerDosPasosUsuario(u.id, u.username, u.rol);
       await recargar();
-      if (modal && personaId === id) pintarDinamicos();
+      if (modal && personaId === id) pintarDinamicos(true);
       return;
     }
     if (que === "eliminar") {
       await eliminarUsuario(u.id, u.username);
       await recargar();
       if (!modal || personaId !== id) return;
-      if (!usuarioDe(id)) cerrar(); else pintarDinamicos();
+      if (!usuarioDe(id)) cerrar(); else pintarDinamicos(true);
     }
   }
 
   function alCambioModal(e) {
     const causaSel = e.target.closest && e.target.closest('[data-gc-exc="causa"]');
     if (causaSel) {
-      // «Indefinida» solo existe para el fallecimiento de un familiar.
-      const ind = modal.querySelector("[data-gc-exc-indef]");
-      if (ind) {
-        const ok = ((act.datos && act.datos.indefinida_causas) || []).includes(causaSel.value);
-        ind.hidden = !ok;
-        if (!ok) { const r = ind.querySelector("input"); if (r && r.checked) { const primero = modal.querySelector('input[name="gcExcDias"]'); if (primero) primero.checked = true; } }
-      }
+      sincronizarIndefinida();
       return;
     }
     const r = e.target.closest && e.target.closest("[data-gc-rol]");
@@ -1007,7 +1177,20 @@
   }
 
   // Flechas / Inicio / Fin entre pestañas (patrón WAI-ARIA).
+  function alSoltarTecla(e) {
+    // El espacio sobre el botón del desplegable ya se atendió al pulsar: sin esto el «clic» al soltar lo cerraba.
+    if (e.key === " " && e.target.closest && e.target.closest("[data-gc-dd-btn]")) e.preventDefault();
+  }
   function alTeclaModal(e) {
+    // El foco no se escapa a la página de detrás mientras el modal está abierto.
+    if (e.key === "Tab" && modal) {
+      const f = [...modal.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter((n) => !n.disabled && n.type !== "hidden" && n.tabIndex >= 0 && n.offsetParent !== null);
+      if (f.length) {
+        const primero = f[0], ultimo = f[f.length - 1], a = document.activeElement;
+        if (e.shiftKey && (a === primero || !modal.contains(a))) { e.preventDefault(); ultimo.focus(); return; }
+        if (!e.shiftKey && (a === ultimo || !modal.contains(a))) { e.preventDefault(); primero.focus(); return; }
+      }
+    }
     const dd = e.target.closest && e.target.closest("[data-gc-dd]");
     if (dd) {
       const l = dd.querySelector(".gc-dd-lista");

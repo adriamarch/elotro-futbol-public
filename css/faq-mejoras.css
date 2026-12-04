@@ -1,0 +1,123 @@
+/* =====================================================================
+   PREGUNTAS FRECUENTES
+   Desplegables <details><summary> de Instalar la app (.ins-faq) y de
+   Colaboradores (#co-faqs). También vale para cualquier bloque .faq.
+   Solo CSS. Prefijo `html body` + :is(... #co-faqs ...) para ganar a
+   las reglas propias de cada página sin !important.
+   ===================================================================== */
+
+/* ---------- Contenedor ---------- */
+html body :is(.ins-faq,#co-faqs,.faq){
+  display:grid;gap:12px;align-items:start;width:100%;
+}
+html body .ins-faq{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+html body #co-faqs{margin-inline:auto}
+html body #co-faq .co-sub:empty{display:none}
+
+/* ---------- Tarjeta de cada pregunta ---------- */
+html body :is(.ins-faq,#co-faqs,.faq) details{
+  position:relative;margin:0;padding:0;overflow:hidden;
+  background:var(--tarjeta);
+  border:1px solid var(--borde);border-radius:var(--radio-lg,18px);
+  box-shadow:var(--sombra-sm);
+  transition:border-color .25s ease,box-shadow .25s ease,background-color .25s ease;
+}
+html body :is(.ins-faq,#co-faqs,.faq) details::before{
+  /* barra lateral: aparece al abrir */
+  content:"";position:absolute;inset:0 auto 0 0;width:4px;
+  background:linear-gradient(180deg,var(--rojo),var(--rojo-oscuro));
+  transform:scaleY(0);transform-origin:top;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+@media (hover:hover){
+  html body :is(.ins-faq,#co-faqs,.faq) details:not([open]):hover{
+    border-color:color-mix(in srgb,var(--rojo) 40%,var(--borde));
+    box-shadow:var(--sombra-md);
+  }
+}
+html body :is(.ins-faq,#co-faqs,.faq) details[open]{
+  background:var(--tarjeta);
+  border-color:color-mix(in srgb,var(--rojo) 45%,var(--borde));
+  box-shadow:var(--sombra-md);
+}
+html body :is(.ins-faq,#co-faqs,.faq) details[open]::before{transform:scaleY(1)}
+
+/* ---------- Pregunta (summary) ---------- */
+html body :is(.ins-faq,#co-faqs,.faq) summary{
+  display:flex;align-items:center;gap:14px;position:relative;
+  min-height:60px;margin:0;padding:18px 62px 18px 24px;
+  list-style:none;cursor:pointer;user-select:none;
+  font-family:var(--font-text);font-size:1.02rem;font-weight:650;line-height:1.35;
+  color:var(--marino-texto);
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .2s ease,color .2s ease;
+}
+html body :is(.ins-faq,#co-faqs,.faq) summary::-webkit-details-marker{display:none}
+html body :is(.ins-faq,#co-faqs,.faq) summary::marker{content:""}
+@media (hover:hover){
+  html body :is(.ins-faq,#co-faqs,.faq) summary:hover{background:var(--fondo-alt)}
+}
+html body :is(.ins-faq,#co-faqs,.faq) details[open] > summary{color:var(--rojo)}
+[data-theme=dark] body :is(.ins-faq,#co-faqs,.faq) details[open] > summary{color:var(--celeste-claro)}
+
+/* Icono + / –: dos barras que se transforman, sin texto */
+html body :is(.ins-faq,#co-faqs,.faq) summary::after{
+  content:"";position:absolute;right:20px;top:50%;
+  width:30px;height:30px;margin:-15px 0 0;padding:0;
+  display:block;border-radius:50%;
+  font-size:0;line-height:0;transform:none;
+  color:var(--rojo);
+  background-color:color-mix(in srgb,var(--rojo) 11%,transparent);
+  background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);
+  background-repeat:no-repeat;background-position:center;
+  background-size:12px 2px,2px 12px;
+  transition:background-color .25s ease,color .25s ease,background-size .28s ease,box-shadow .25s ease;
+}
+html body :is(.ins-faq,#co-faqs,.faq) summary:hover::after{
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--rojo) 12%,transparent);
+}
+html body :is(.ins-faq,#co-faqs,.faq) details[open] > summary::after{
+  content:"";color:#fff;background-color:var(--rojo);
+  background-size:12px 2px,2px 0;
+}
+
+/* ---------- Respuesta ---------- */
+html body :is(.ins-faq,#co-faqs,.faq) details > p{
+  margin:0;padding:0 62px 22px 24px;max-width:70ch;
+  font-size:.97rem;line-height:1.72;color:var(--texto-suave);
+}
+html body :is(.ins-faq,#co-faqs,.faq) details[open] > p{
+  animation:eofFaqEntra .32s cubic-bezier(.2,.8,.2,1) both;
+}
+html body :is(.ins-faq,#co-faqs,.faq) details > p strong{color:var(--texto);font-weight:650}
+html body :is(.ins-faq,#co-faqs,.faq) details > p a{
+  color:var(--rojo);text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:color-mix(in srgb,var(--rojo) 35%,transparent);
+}
+@keyframes eofFaqEntra{
+  from{opacity:0;transform:translateY(-6px)}
+  to{opacity:1;transform:none}
+}
+
+/* ---------- Teclado ---------- */
+html body :is(.ins-faq,#co-faqs,.faq) summary:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--celeste) 85%,#fff);
+  outline-offset:-3px;border-radius:var(--radio-lg,18px);
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width:760px){
+  html body .ins-faq{grid-template-columns:minmax(0,1fr)}
+  html body :is(.ins-faq,#co-faqs,.faq) summary{
+    min-height:56px;padding:16px 56px 16px 18px;font-size:1rem;
+  }
+  html body :is(.ins-faq,#co-faqs,.faq) summary::after{right:14px}
+  html body :is(.ins-faq,#co-faqs,.faq) details > p{padding:0 18px 20px 18px;font-size:.95rem}
+}
+
+/* ---------- Reducir movimiento ---------- */
+@media (prefers-reduced-motion:reduce){
+  html body :is(.ins-faq,#co-faqs,.faq) details::before,
+  html body :is(.ins-faq,#co-faqs,.faq) summary::after{transition:none}
+  html body :is(.ins-faq,#co-faqs,.faq) details[open] > p{animation:none}
+}

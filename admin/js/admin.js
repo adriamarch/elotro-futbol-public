@@ -81,18 +81,27 @@ let modalEquiposPicker = null;
 let pgNombrePersona = "";
 const VALOR_OTRO_EQUIPO = "__otro__";
 const ESCUDO_GENERICO_ADMIN = "../" + ESCUDO_GENERICO;
+// Equipo nuevo creado desde el buscador del picker: el nombre escrito pasa
+// al campo "Nombre del equipo" y el foco salta al botón de escudo.
+function prellenarEquipoNuevo(input, nombre) {
+  input.value = nombre;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+}
 const rLocalPicker = crearTeamPicker(document.getElementById("r_local_picker"), {
   onChange: () => {
     actualizarVisibilidadOtro(rLocalPicker, rLocalOtroWrap);
     autorellenarUbicacionPorLocal();
     actualizarPreviewResultado();
   },
+  onNuevo: (nombre) => prellenarEquipoNuevo(rLocalOtroNombre, nombre),
 });
 const rVisitantePicker = crearTeamPicker(document.getElementById("r_visitante_picker"), {
   onChange: () => {
     actualizarVisibilidadOtro(rVisitantePicker, rVisitanteOtroWrap);
     actualizarPreviewResultado();
   },
+  onNuevo: (nombre) => prellenarEquipoNuevo(rVisitanteOtroNombre, nombre),
 });
 
 // ---------- Cabecera + marcador en vivo del formulario de resultados ----------
@@ -416,6 +425,9 @@ if (USER) {
   if (tabAnaliticas) tabAnaliticas.style.display = USER.rol === "admin" ? "" : "none";
   // La pestaña Comunicados oficiales (admin/js/comunicados-admin.js) solo la usan los Responsables:
   // el Worker rechaza a cualquier otro rol (ver /api/comunicados/*). Viene oculta en panel.html.
+  // «Solicitar reunión» es solo para colaboradores: los Responsables gestionan las reuniones en Funcionalidades > Reuniones.
+  const tabFormReuniones = document.getElementById("tabFormReuniones");
+  if (tabFormReuniones) tabFormReuniones.style.display = USER.rol === "admin" ? "none" : "";
   const tabComunicados = document.getElementById("tabComunicados");
   if (tabComunicados) tabComunicados.style.display = USER.rol === "admin" ? "" : "none";
   if (document.getElementById("ajustesNombre")) {
@@ -459,8 +471,6 @@ if (USER) {
     if (subtabSolFormularios) subtabSolFormularios.style.display = "none";
     // Las propuestas de fichas de equipo solo las ven quienes pueden resolverlas.
     aplicarVisibilidadPropuestasEquipos();
-    const subtabFuncJugadores = document.getElementById("subtabFuncJugadores_btn");
-    if (subtabFuncJugadores) subtabFuncJugadores.style.display = "none";
     const subtabFuncResponsabilidades = document.getElementById("subtabFuncResponsabilidades_btn");
     if (subtabFuncResponsabilidades) subtabFuncResponsabilidades.style.display = "none";
     const subtabFuncHistorial = document.getElementById("subtabFuncHistorial_btn");
@@ -1350,7 +1360,10 @@ async function apiFetch(path, options = {}) {
 // guardarArticulo(), que ahora comprueba este contador antes de guardar.
 let SUBIDAS_IMAGEN_EN_CURSO = 0;
 
-async function subirImagenSuelta(file) {
+async function subirImagenSuelta(file, opciones) {
+  // Con { calidad: true } (fotos de noticia) se rechaza antes de subir cualquier imagen de baja
+  // calidad: el error lleva .esCalidad y obliga a elegir otra. Escudos, avatares, etc. no lo piden.
+  if (opciones && opciones.calidad) await exigirCalidadImagen(file);
   SUBIDAS_IMAGEN_EN_CURSO++;
   try {
     // Subir una imagen suelta solo devuelve una URL de Cloudinary (no crea datos
@@ -1399,6 +1412,84 @@ async function subirImagenSuelta(file) {
   } finally {
     SUBIDAS_IMAGEN_EN_CURSO--;
   }
+}
+
+// ---------- Detector de imagen de baja calidad ----------
+// Se aplica a las fotos de noticia (portada y galería de la noticia, noticias rápidas). Rechaza la
+// imagen ANTES de subirla y obliga a elegir otra. Criterios (ajustables aquí):
+//  · resolución: menos de minAncho × minAlto píxeles (se verá pixelada en portada y hero);
+//  · peso: archivo minúsculo o excesivamente comprimido (bytes por píxel muy bajos en JPEG/WebP);
+//  · nitidez: foto JPEG/WebP muy borrosa (varianza del laplaciano sobre una copia reducida).
+// Si el navegador no puede leer la imagen (p. ej. HEIC) no se bloquea: no se puede juzgar.
+const CALIDAD_IMAGEN = {
+  minAncho: 1000,
+  minAlto: 500,
+  minBytes: 30 * 1024,
+  minBytesPorPixel: 0.035,
+  minNitidez: 20,
+  anchoMuestra: 640,
+};
+
+function leerImagenParaCalidad(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    const fin = (r) => { URL.revokeObjectURL(url); resolve(r); };
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return fin(null);
+      let nitidez = null;
+      try {
+        const esc = Math.min(1, CALIDAD_IMAGEN.anchoMuestra / w);
+        const cw = Math.max(8, Math.round(w * esc)), ch = Math.max(8, Math.round(h * esc));
+        const c = document.createElement("canvas");
+        c.width = cw; c.height = ch;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const d = ctx.getImageData(0, 0, cw, ch).data;
+        const g = new Float32Array(cw * ch);
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        let suma = 0, suma2 = 0, n = 0;
+        for (let y = 1; y < ch - 1; y++) {
+          for (let x = 1; x < cw - 1; x++) {
+            const k = y * cw + x;
+            const lap = 4 * g[k] - g[k - 1] - g[k + 1] - g[k - cw] - g[k + cw];
+            suma += lap; suma2 += lap * lap; n++;
+          }
+        }
+        if (n) { const media = suma / n; nitidez = suma2 / n - media * media; }
+      } catch (e) { nitidez = null; }
+      fin({ w, h, nitidez });
+    };
+    img.onerror = () => fin(null);
+    img.src = url;
+  });
+}
+
+async function evaluarCalidadImagen(file) {
+  const info = await leerImagenParaCalidad(file);
+  if (!info) return { ok: true, motivos: [] };
+  const C = CALIDAD_IMAGEN;
+  const motivos = [];
+  const esFotoComprimida = /^image\/(jpeg|jpg|webp)$/i.test(file.type || "");
+  if (info.w < C.minAncho || info.h < C.minAlto) {
+    motivos.push(`es demasiado pequeña (${info.w}×${info.h} px; mínimo ${C.minAncho}×${C.minAlto} px)`);
+  }
+  if (esFotoComprimida) {
+    if (file.size < C.minBytes || file.size / (info.w * info.h) < C.minBytesPorPixel) {
+      motivos.push("está demasiado comprimida y se verá con artefactos");
+    }
+    if (info.nitidez !== null && info.nitidez < C.minNitidez) motivos.push("está muy borrosa");
+  }
+  return { ok: motivos.length === 0, motivos, ancho: info.w, alto: info.h };
+}
+
+async function exigirCalidadImagen(file) {
+  const r = await evaluarCalidadImagen(file);
+  if (r.ok) return;
+  const e = new Error(`Imagen de baja calidad: ${r.motivos.join("; ")}. Elige otra imagen.`);
+  e.esCalidad = true;
+  throw e;
 }
 
 // Icono de "subir imagen" (flecha hacia una bandeja) usado en los
@@ -1524,7 +1615,6 @@ function cargaSubtabFuncionalidades(subtab) {
   if (subtab === "redesSociales") cargaRedesSociales();
   if (subtab === "luto") cargaLutoWeb();
   if (subtab === "equipos") cargaEquiposInfo();
-  if (subtab === "jugadores" && window.EOFJugadores) window.EOFJugadores.cargar();
   if (subtab === "informacion" && window.EOFOrganigrama) window.EOFOrganigrama.cargar();
   if (subtab === "informacion" && window.EOFGruposTrabajo) window.EOFGruposTrabajo.cargar(true);
   if (subtab === "informacion" && window.EOFAreasSub) window.EOFAreasSub.cargar();
@@ -2493,13 +2583,13 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
     btnSubirImagen.disabled = true;
     btnSubirImagen.classList.add("subiendo");
     try {
-      const url = await subirImagenSuelta(file);
+      const url = await subirImagenSuelta(file, { calidad: true });
       urlInput.value = url;
       fila.dataset.foco = "50% 50%";
       urlInput.dispatchEvent(new Event("input"));
       selectorFoco.exigirSiNueva();
     } catch (err) {
-      EOF.toast(err.message || "No se pudo subir la foto", "error");
+      EOF.toast(err.message || "No se pudo subir la foto", "error", err && err.esCalidad ? 9000 : undefined);
     } finally {
       btnSubirImagen.disabled = false;
       btnSubirImagen.classList.remove("subiendo");
@@ -2735,6 +2825,8 @@ function datosVideoDesdeUrl(url) {
   const yt = limpia.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
   if (yt) return { plataforma: "youtube", url: `https://www.youtube.com/watch?v=${yt[1]}`, id: yt[1] };
   if (/^https:\/\/res\.cloudinary\.com\/[^/\s]+\/video\/upload\/\S+$/i.test(limpia)) return { plataforma: "cloudinary", url: limpia };
+  // Vídeo subido a R2 (dominio propio). Misma plataforma "cloudinary" = vídeo de la mediateca.
+  if (/^https:\/\/media\.elotrofutbol\.media\/\S+\.(?:mp4|m4v|mov|webm|mkv|3gp)(?:\?\S*)?$/i.test(limpia)) return { plataforma: "cloudinary", url: limpia };
   return null;
 }
 
@@ -5156,11 +5248,61 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     return true;
   } catch (err) {
     if (err && err.status === 423 && typeof perderBloqueoNoticia === "function") perderBloqueoNoticia(err.data && err.data.bloqueo);
+    // Previa/crónica duplicada (mismo redactor o mismo equipo): aviso amable en vez de un error seco.
+    if (err && err.status === 409 && err.data && /^previa_cronica_/.test(err.data.codigo || "")) {
+      await avisarConflictoPreviaCronica(err.data);
+      return false;
+    }
     EOF.toast("Error: " + err.message, "error");
     return false;
   }
 
   } finally { EOF_ACCIONES_EN_CURSO.delete("L4074"); }
+}
+
+// Aviso cuando el servidor rechaza una previa/crónica porque ya hay otra (409, ver
+// comprobarConflictoPreviaCronica en el Worker):
+//  - previa_cronica_mismo_autor: ya tienes una de ese partido -> se ofrece ir a editarla.
+//  - previa_cronica_mismo_equipo: otro redactor ya escribió de ese equipo -> que se pongan de acuerdo.
+// En ambos casos el texto del formulario se conserva (no se ha guardado nada).
+async function avisarConflictoPreviaCronica(datos) {
+  const c = (datos && datos.conflicto) || {};
+  const nombreTipo = c.tipo === "cronica" ? "crónica" : "previa";
+  const esMio = datos.codigo === "previa_cronica_mismo_autor";
+  const modales = window.EOFModalesPartido;
+  if (!modales || typeof modales.confirmarAccion !== "function") {
+    EOF.toast(datos.error || `Ya existe una ${nombreTipo} de este partido.`, "error", 9000);
+    return;
+  }
+  if (esMio) {
+    const ir = await modales.confirmarAccion({
+      icono: "aviso",
+      titulo: `Ya tienes una ${nombreTipo} de este partido`,
+      sub: `Cada redactor firma una sola ${nombreTipo} por partido.`,
+      cabecera: { etiqueta: `Tu ${nombreTipo}`, texto: c.titulo || "" },
+      items: [
+        `Para cambiar algo, <b>edita la que ya tienes</b> en vez de crear otra.`,
+        `Si vas a ella, lo que has escrito ahora en este formulario no se guardará: cópialo antes si quieres aprovecharlo.`,
+      ],
+      confirmar: `Ir a mi ${nombreTipo}`,
+    });
+    if (ir && c.id && typeof irANoticiaDelPanel === "function") await irANoticiaDelPanel(c.id);
+    return;
+  }
+  const quien = c.autor_nombre || "Otro redactor";
+  const equipo = c.equipo || "ese equipo";
+  await modales.confirmarAccion({
+    icono: "aviso",
+    titulo: `${quien} ya ha escrito la ${nombreTipo} de ${equipo}`,
+    sub: "Para que no os piséis, poneos de acuerdo.",
+    cabecera: { etiqueta: `Ya existe`, texto: c.titulo || "" },
+    items: [
+      `Hablad entre vosotros: <b>uno escribe de un equipo y la otra persona del contrario</b>, y la web las junta en una sola página.`,
+      `Si preferís cubrir el mismo equipo, quedaos con una sola y que la otra persona la complete.`,
+      `No se ha guardado nada: tu texto sigue en este formulario.`,
+    ],
+    confirmar: "Entendido",
+  });
 }
 
 // Cambia el texto del botón de guardar según si se está programando la
@@ -5839,13 +5981,6 @@ function articuloEnRevision(a) {
 function articuloBorradorEnProceso(a) {
   return !a.publicado && !a.programado_para && a.estado_borrador !== "terminado";
 }
-// Publicada SIN revisión por un redactor que aún no puede subir a redes (el servidor manda
-// sin_revision_redes: últimas 48 h, sin etiqueta de redes y sin anotar como subida).
-// Nadie de Nivel 4 pasa por estas noticias antes de que salgan, así que se les
-// señala aquí para que las suban a redes (basta con etiquetarlas o compartirlas).
-function articuloPorSubirARedes(a) {
-  return !!a && !!a.sin_revision_redes && !a.redes_destino;
-}
 
 // ---------- Organización para redes (carruseles de Instagram) ----------
 // Las noticias y crónicas menos importantes se suben a X sin portada y a
@@ -5938,9 +6073,13 @@ function planSubidaGrupo(arts) {
     sinOrden: items.length > 1 && items[0].ms === ultima.ms,
   };
 }
-function badgePorSubirARedes(a) {
-  if (!puedeOrganizarRedes() || !articuloPorSubirARedes(a)) return "";
-  return ` <span class="badge-por-subir-redes" title="Publicada sin revisión (autor de Nivel 3). Nadie la ha marcado ni subido a redes todavía: márcala como carrusel o individual, o pulsa Compartir.">📣 Sin subir a redes</span>`;
+// «Ya subida a redes»: alguien usó Compartir con esta noticia (subida_redes = 1) o, en previas/crónicas, con otra
+// del MISMO partido (2). Es el mismo aviso que sale dentro del modal Compartir, pero visible ya en el listado.
+function badgeSubidaARedes(a) {
+  if (!a || !a.subida_redes) return "";
+  const tipoTxt = a.tipo === "previa" ? "previa" : (a.tipo === "cronica" ? "crónica" : "noticia");
+  if (a.subida_redes === 1) return ` <span class="badge-subida-redes" title="Esta ${tipoTxt} ya se ha subido a redes. No hace falta volver a subirla.">✅ Ya subida a redes</span>`;
+  return ` <span class="badge-subida-redes otra" title="Ya hay una ${tipoTxt} de este partido subida a redes: esta ya no hace falta subirla.">✅ Partido ya subido a redes</span>`;
 }
 function badgeRedesDestino(a) {
   if (!puedeOrganizarRedes()) return "";
@@ -6238,14 +6377,11 @@ function pintarListaArticulos() {
     if (nRev) nRev.textContent = String(ARTICULOS_LISTA_COMPLETA.filter(articuloEnRevision).length);
     const nProc = document.getElementById("contadorEnProceso");
     if (nProc) nProc.textContent = String(ARTICULOS_LISTA_COMPLETA.filter(articuloBorradorEnProceso).length);
-    const nRedes = document.getElementById("contadorPorSubirRedes");
-    if (nRedes) nRedes.textContent = String(ARTICULOS_LISTA_COMPLETA.filter(articuloPorSubirARedes).length);
   }
   const pasaFiltroEstado = (a) =>
     !FILTRO_ESTADO_NOTICIAS
     || (FILTRO_ESTADO_NOTICIAS === "revision" && articuloEnRevision(a))
-    || (FILTRO_ESTADO_NOTICIAS === "proceso" && articuloBorradorEnProceso(a))
-    || (FILTRO_ESTADO_NOTICIAS === "redes" && articuloPorSubirARedes(a));
+    || (FILTRO_ESTADO_NOTICIAS === "proceso" && articuloBorradorEnProceso(a));
   // Organización para redes: resumen/filtro por etiqueta y barra de acciones.
   const puedeRedes = puedeOrganizarRedes();
   if (!puedeRedes) { FILTRO_REDES = ""; FILTRO_REDES_CAT = ""; SELECCION_REDES.clear(); }
@@ -6342,10 +6478,10 @@ function pintarListaArticulos() {
         <td data-label="Estado"><div class="celda-estado-noticia">${a.programado_para
             ? `<span class="badge-estado programado" title="Se publicará sola el ${formatFechaConHora(a.programado_para)}">Programada · ${formatFechaConHora(a.programado_para)}</span>`
             : `<span class="badge-estado ${a.publicado ? "publicado" : (a.estado_borrador === "terminado" ? "borrador-terminado" : "borrador-proceso")}">${a.publicado ? "Publicada" : (a.estado_borrador === "terminado" ? "En revisión" : "Borrador (en proceso)")}</span>`
-          }${badgePreferenciaFechas}${badgeUrgenciaPreferencia}${badgeBannerUrgente(a)}${badgeRedesDestino(a)}${badgePorSubirARedes(a)}</div></td>
+          }${badgePreferenciaFechas}${badgeUrgenciaPreferencia}${badgeBannerUrgente(a)}${badgeRedesDestino(a)}${badgeSubidaARedes(a)}</div></td>
         <td class="acciones" data-label="">${botonesAccion}${(a.banner_urgente && puedeGestionar) ? `<button class="btn-quitar-uh" data-accion="quitar-banner-urgente" data-id="${a.id}" title="Quita el banner de última hora antes de que expire por sí solo">✕ Última hora</button>` : ""}</td>
       </tr>`;
-    }).join("") || `<tr><td colspan='6'>${FILTRO_REDES && !textoBusqueda ? "Ninguna noticia tiene esa etiqueta ahora mismo." : FILTRO_ESTADO_NOTICIAS && !textoBusqueda ? (FILTRO_ESTADO_NOTICIAS === "revision" ? "No hay noticias en revisión ahora mismo." : (FILTRO_ESTADO_NOTICIAS === "redes" ? "No hay noticias pendientes de subir a redes. ¡Todo al día!" : "No hay borradores en proceso ahora mismo.")) : (textoBusqueda ? "Ninguna noticia coincide con la búsqueda." : "Todavía no hay noticias.")}</td></tr>`;
+    }).join("") || `<tr><td colspan='6'>${FILTRO_REDES && !textoBusqueda ? "Ninguna noticia tiene esa etiqueta ahora mismo." : FILTRO_ESTADO_NOTICIAS && !textoBusqueda ? (FILTRO_ESTADO_NOTICIAS === "revision" ? "No hay noticias en revisión ahora mismo." : "No hay borradores en proceso ahora mismo.") : (textoBusqueda ? "Ninguna noticia coincide con la búsqueda." : "Todavía no hay noticias.")}</td></tr>`;
   } catch (err) {
     cos.innerHTML = `<tr><td colspan="6">Error mostrando el listado: ${err.message}</td></tr>`;
   }
@@ -6961,7 +7097,12 @@ function escudoUrlAdmin(nombreEquipo, escudoUrlPersonalizado) {
   return url.startsWith("img/") ? "../" + url : url;
 }
 
-function crearTeamPicker(contenedor, { onChange } = {}) {
+// onNuevo (opcional): si se pasa, al escribir en el buscador un nombre que no
+// existe en la lista aparece la opción "Añadir «nombre» como equipo nuevo".
+// Al elegirla el picker queda en "Otro equipo" y se llama a onNuevo(nombre)
+// para que quien lo monta rellene su propio campo de nombre. Sin onNuevo el
+// picker se comporta exactamente como antes (p. ej. el de Suplentes).
+function crearTeamPicker(contenedor, { onChange, onNuevo } = {}) {
   contenedor.innerHTML = `
     <button type="button" class="team-picker-btn">
       <span class="escudo-mini vacio"></span>
@@ -7021,12 +7162,24 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
     document.addEventListener("click", cerrarSiFuera, true);
   }
 
+  // Texto del buscador que NO coincide exactamente con ningún club (sin
+  // distinguir mayúsculas, tildes ni espacios dobles): candidato a equipo
+  // nuevo. Si ya existe uno igual no se propone, para no crear duplicados
+  // tipo "cd alcoyano" / "CD Alcoyano".
+  function nombreNuevoPropuesto(filtro) {
+    const limpio = (filtro || "").replace(/\s+/g, " ").trim();
+    if (!onNuevo || !permitirOtro || limpio.length < 2) return "";
+    const norm = normalizarBusquedaPanel(limpio);
+    return clubes.some(c => normalizarBusquedaPanel(c) === norm) ? "" : limpio;
+  }
+
   function render(filtro) {
     const filtroNorm = normalizarBusquedaPanel(filtro);
     const filtrados = clubes.filter(c => !filtroNorm || normalizarBusquedaPanel(c).includes(filtroNorm));
+    const nuevo = nombreNuevoPropuesto(filtro);
     resaltada = -1;
     if (!filtrados.length && filtroNorm) {
-      lista.innerHTML = `<div class="team-picker-vacio">Ningún equipo coincide con "${escapeHtml(filtro)}"</div>`;
+      lista.innerHTML = nuevo ? "" : `<div class="team-picker-vacio">Ningún equipo coincide con "${escapeHtml(filtro)}"${permitirOtro ? "" : "<br>Esta competición solo admite los clubes de su lista oficial."}</div>`;
     } else {
       lista.innerHTML = filtrados.map(c => `
         <div class="team-picker-opcion${c === valor ? " seleccionada" : ""}" data-valor="${escapeHtml(c)}">
@@ -7034,9 +7187,18 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
           <span>${escapeHtml(c)}</span>
         </div>`).join("");
     }
-    // La opción "Otro equipo" está visible al final (filtro o no), pero
-    // solo si la competición actual la permite (amistosos).
-    if (permitirOtro && (!filtroNorm || "otro equipo".includes(filtroNorm))) {
+    // Crear equipo nuevo directamente con lo escrito en el buscador.
+    if (nuevo) {
+      lista.innerHTML += `
+        <div class="team-picker-opcion otro-equipo nuevo-equipo" data-valor="${VALOR_OTRO_EQUIPO}" data-nuevo="${escapeHtml(nuevo)}">
+          <span class="oe-icono">＋</span>
+          <span>Añadir «${escapeHtml(nuevo)}» como equipo nuevo</span>
+        </div>`;
+    }
+    // La opción genérica "Otro equipo" está visible al final (filtro o no),
+    // pero solo si la competición actual la permite (amistosos, copas y
+    // Tercera Federación) y no hay ya una propuesta de equipo nuevo.
+    if (permitirOtro && !nuevo && (!filtroNorm || "otro equipo".includes(filtroNorm))) {
       lista.innerHTML += `
         <div class="team-picker-opcion otro-equipo${valor === VALOR_OTRO_EQUIPO ? " seleccionada" : ""}" data-valor="${VALOR_OTRO_EQUIPO}">
           <span class="oe-icono">＋</span>
@@ -7045,11 +7207,12 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
     }
   }
 
-  function seleccionar(v) {
+  function seleccionar(v, nombreNuevo) {
     valor = v;
     actualizarBoton();
     cerrar();
     if (onChange) onChange(valor);
+    if (nombreNuevo && onNuevo) onNuevo(nombreNuevo);
   }
 
   btn.addEventListener("click", (e) => {
@@ -7068,7 +7231,7 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       const el = opciones[resaltada] || opciones[0];
-      if (el) seleccionar(el.dataset.valor);
+      if (el) seleccionar(el.dataset.valor, el.dataset.nuevo);
       return;
     } else if (e.key === "Escape") {
       cerrar();
@@ -7081,7 +7244,7 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
   });
   lista.addEventListener("click", (e) => {
     const opt = e.target.closest(".team-picker-opcion");
-    if (opt) seleccionar(opt.dataset.valor);
+    if (opt) seleccionar(opt.dataset.valor, opt.dataset.nuevo);
   });
 
   return {
@@ -7106,6 +7269,12 @@ function crearTeamPicker(contenedor, { onChange } = {}) {
       actualizarBoton();
     },
     obtenerValor: () => valor,
+    // Devuelve el nombre EXACTO del club de la lista que coincide con el
+    // texto (sin distinguir mayúsculas, tildes ni espacios), o null.
+    resolverExistente(nombre) {
+      const n = normalizarBusquedaPanel(nombre);
+      return n ? (clubes.find(c => normalizarBusquedaPanel(c) === n) || null) : null;
+    },
   };
 }
 
@@ -7471,7 +7640,11 @@ rVisitanteOtroEscudo.addEventListener("change", () => {
 // del estado actual del picker + (si aplica) el bloque "otro equipo".
 function leerEquipoDelFormulario(picker, nombreOtroInput, escudoOtroUrl) {
   if (picker.obtenerValor() === VALOR_OTRO_EQUIPO) {
-    return { nombre: nombreOtroInput.value.trim(), escudo_url: escudoOtroUrl };
+    const escrito = nombreOtroInput.value.replace(/\s+/g, " ").trim();
+    // Si lo escrito ya existe en la lista (otra grafía: mayúsculas, tildes),
+    // se usa el nombre oficial en vez de crear un duplicado.
+    const existente = picker.resolverExistente ? picker.resolverExistente(escrito) : null;
+    return { nombre: existente || escrito, escudo_url: escudoOtroUrl };
   }
   return { nombre: picker.obtenerValor(), escudo_url: null };
 }
@@ -7489,6 +7662,8 @@ const CATEGORIAS_CON_LISTA_CLUBES = ["hypermotion", "primera_federacion", "segun
 // no se ha escrito ningún nombre.
 async function guardarClubPersonalizadoSiAplica(picker, equipo, categoria) {
   if (picker.obtenerValor() !== VALOR_OTRO_EQUIPO || !equipo.nombre) return;
+  // Ya existe en la lista y no se ha subido escudo nuevo: nada que guardar.
+  if (!equipo.escudo_url && picker.resolverExistente && picker.resolverExistente(equipo.nombre)) return;
   try {
     await apiFetch(`/api/custom-clubs`, {
       method: "POST",
@@ -13628,7 +13803,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
         errMsg.style.display = "block";
       }
       if (ultimoSlugGaleria) {
-        const urlGaleria = `https://elotrofutbol.media/galeria/${ultimoSlugGaleria}`;
+        const urlGaleria = `https://elotrofutbol.eu/galeria/${ultimoSlugGaleria}`;
         linkGaleriaSubida.innerHTML = tarjetaLinkGaleriaHTML(urlGaleria);
         linkGaleriaSubida.style.display = "flex";
       } else {
@@ -13745,6 +13920,22 @@ function previewEnlaceExternoHtml(m, esFoto) {
 // real (Cloudinary lo extrae solo, sin necesidad de guardar nada aparte).
 function miniaturaCloudinary(url, tipo, portadaSegundo, portadaFoco, opciones) {
   if (!url) return null;
+  // Archivo guardado en R2 (config.js): las fotos se recortan con Cloudflare Image Transformations.
+  // Los vídeos sacan su fotograma de portada con Cloudflare Media Transformations (r2PosterVideo,
+  // config.js); si el formato no lo admite, la miniatura falla y queda como enlace externo.
+  if (typeof esUrlR2 === "function" && esUrlR2(url)) {
+    if (tipo === "video") {
+      if (typeof r2PosterVideo !== "function") return null;
+      return r2PosterVideo(url, opciones && opciones.ancho ? opciones.ancho : 400, portadaSegundo) || null;
+    }
+    const anchoR2 = opciones && opciones.ancho ? opciones.ancho : 400;
+    const altoR2 = opciones && opciones.ancho ? Math.round(opciones.ancho * 0.625) : 344;
+    const mfR2 = typeof portadaFoco === "string" ? portadaFoco.trim().match(/^(\d{1,3})%\s(\d{1,3})%$/) : null;
+    const gravR2 = mfR2
+      ? `${(Math.min(100, Number(mfR2[1])) / 100).toFixed(2)}x${(Math.min(100, Number(mfR2[2])) / 100).toFixed(2)}`
+      : "auto";
+    return r2Transformada(url, `fit=crop,gravity=${gravR2},width=${anchoR2},height=${altoR2},format=auto,quality=82`);
+  }
   const marcador = tipo === "video" ? "/video/upload/" : "/image/upload/";
   const idx = url.indexOf(marcador);
   if (idx === -1) return null;
@@ -15115,6 +15306,8 @@ function abrirModalReproductorMedia(id) {
     thumb: x.tipo === "foto" ? miniaturaTarjetaCloudinary(x.cloudinary_url, "image") : "",
     titulo: x.titulo || x.nombre_archivo || "",
     credito: x.autor_nombre ? "© " + x.autor_nombre : "",
+    // Descarga del panel = archivo original, SIN marca de agua (la marca solo va en la web pública).
+    sinMarca: true,
   }));
   window.VisorMedia.abrir(items, indice, { titulo: "ELOTROFÚTBOLTV" });
 }
@@ -15914,7 +16107,7 @@ function cerrarModalAvisosUsuario() {
 //   - se reintenta solo cada 20 s mientras esté en respaldo o sin datos;
 //   - bloquea crear/editar/borrar mientras el failover esté abierto.
 // ---------------------------------------------------------------------
-const USUARIOS_FILTRO = { texto: "", rol: "todos", estado: "todos", grupo: "todos", orden: "nombre" };
+const USUARIOS_FILTRO = { texto: "", rol: "todos", estado: "todos", grupo: "todos", actividad: "todos", orden: "nombre" };
 const USUARIOS_CACHE_KEY = "eof_usuarios_cache_v1";
 const USUARIOS_REINTENTO_MS = 20000;
 const USUARIOS_TIMEOUT_MS = 20000;
@@ -16031,6 +16224,21 @@ function usuarioEsInactivo(u) {
   return !u.activo || usuarioInactivoPorActividad(u);
 }
 
+// «Sin actividad»: SOLO redactores con 0 noticias publicadas y fotógrafos con 0 galerías de partido.
+// Cualquier otro caso queda fuera (admins, redactores con alguna noticia, fotógrafos con alguna galería).
+// true / false, o null si todavía no se sabe (datos sin cargar o incompletos).
+// Nunca se da por «cero» lo que simplemente no ha llegado.
+// Las cifras (GET /api/users/estadisticas-resumen) las pide usuarios-estadisticas.js; si al pintar la lista todavía
+// no han llegado se piden una sola vez desde aquí, para que el contador del chip no se quede en «…» hasta pulsarlo.
+let USUARIOS_ACTIVIDAD_PEDIDA = false;
+function usuarioSinActividad(u) {
+  if (u.rol !== "redactor" && u.rol !== "fotografo") return false; // admins y demás roles: nunca
+  const api = window.EOFUsuariosEstadisticas;
+  const a = api && api.actividad ? api.actividad(u.id) : null;
+  if (!a) return null;
+  return u.rol === "redactor" ? a.publicaciones === 0 : a.galerias === 0;
+}
+
 function usuariosFiltrados() {
   const q = usuarioNormalizar(USUARIOS_FILTRO.texto).trim();
   let lista = USUARIOS_LISTA.filter(u => {
@@ -16038,6 +16246,7 @@ function usuariosFiltrados() {
     if (USUARIOS_FILTRO.estado === "activos" && !u.activo) return false;
     if (USUARIOS_FILTRO.estado === "inactivos" && !usuarioEsInactivo(u)) return false;
     if (USUARIOS_FILTRO.estado === "sin_acceso" && !usuarioSinPrimerAcceso(u)) return false;
+    if (USUARIOS_FILTRO.actividad === "sin_nada" && usuarioSinActividad(u) !== true) return false;
     // Los grupos de trabajo son solo de redactores y admins: "Sin grupo" no incluye a los fotógrafos.
     if (USUARIOS_FILTRO.grupo === "ninguno" && (u.grupo_trabajo || u.rol === "fotografo")) return false;
     if (USUARIOS_FILTRO.grupo !== "todos" && USUARIOS_FILTRO.grupo !== "ninguno" && u.grupo_trabajo !== USUARIOS_FILTRO.grupo) return false;
@@ -16085,6 +16294,16 @@ function montarToolbarUsuarios() {
     USUARIOS_FILTRO.estado = b.dataset.estado;
     renderTablaUsuarios();
   });
+  document.getElementById("usuariosChipsActividad")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-actividad]");
+    if (!b) return;
+    // Pulsar otra vez el chip activo lo quita.
+    USUARIOS_FILTRO.actividad = USUARIOS_FILTRO.actividad === b.dataset.actividad ? "todos" : b.dataset.actividad;
+    if (USUARIOS_FILTRO.actividad !== "todos" && window.EOFUsuariosEstadisticas && window.EOFUsuariosEstadisticas.cargar) window.EOFUsuariosEstadisticas.cargar();
+    renderTablaUsuarios();
+  });
+  // Las cifras de actividad llegan (o se renuevan) aparte de la lista: se repinta para contar y filtrar bien.
+  window.addEventListener("eof:usuarios-actividad", () => { if (document.getElementById("tablaUsuarios")) renderTablaUsuarios(); });
   document.getElementById("usuariosLimpiar")?.addEventListener("click", limpiarFiltrosUsuarios);
   // Las tarjetas de resumen también filtran al pulsarlas
   document.getElementById("usuariosStats")?.addEventListener("click", (e) => {
@@ -16098,7 +16317,7 @@ function montarToolbarUsuarios() {
 }
 
 function limpiarFiltrosUsuarios() {
-  USUARIOS_FILTRO.texto = ""; USUARIOS_FILTRO.rol = "todos"; USUARIOS_FILTRO.estado = "todos"; USUARIOS_FILTRO.grupo = "todos";
+  USUARIOS_FILTRO.texto = ""; USUARIOS_FILTRO.rol = "todos"; USUARIOS_FILTRO.estado = "todos"; USUARIOS_FILTRO.grupo = "todos"; USUARIOS_FILTRO.actividad = "todos";
   const buscador = document.getElementById("usuariosBuscar");
   if (buscador) buscador.value = "";
   if (window.EOFGruposTrabajo) EOFGruposTrabajo.rellenarFiltro();
@@ -16231,6 +16450,21 @@ function renderTablaUsuarios() {
     b.classList.toggle("activo", USUARIOS_FILTRO.estado === k);
     const n = b.querySelector("b"); if (n) n.textContent = k === "todos" ? cuenta.todos : (cuenta[k] ?? 0);
   });
+  // Chip de actividad: «…» mientras no se sepa (cifras sin cargar), nunca un 0 inventado.
+  {
+    const conocidos = todos.map(usuarioSinActividad);
+    const sabido = todos.length > 0 && conocidos.every(v => v !== null);
+    if (!sabido && todos.length > 0 && !USUARIOS_ACTIVIDAD_PEDIDA && window.EOFUsuariosEstadisticas && window.EOFUsuariosEstadisticas.cargar) {
+      USUARIOS_ACTIVIDAD_PEDIDA = true;
+      window.EOFUsuariosEstadisticas.cargar();
+    }
+    document.querySelectorAll("#usuariosChipsActividad button[data-actividad]").forEach(b => {
+      const k = b.dataset.actividad;
+      b.classList.toggle("activo", USUARIOS_FILTRO.actividad === k);
+      if (k !== "todos") b.setAttribute("aria-pressed", USUARIOS_FILTRO.actividad === k ? "true" : "false");
+      const n = b.querySelector("b"); if (n) n.textContent = sabido ? conocidos.filter(v => v === true).length : "…";
+    });
+  }
   // Tarjetas de resumen
   const setStat = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setStat("statUsuTotal", cuenta.todos);
@@ -16241,7 +16475,7 @@ function renderTablaUsuarios() {
   setStat("statUsuSinAcceso", cuenta.sin_acceso);
 
   const users = usuariosFiltrados();
-  const hayFiltro = USUARIOS_FILTRO.texto.trim() || USUARIOS_FILTRO.rol !== "todos" || USUARIOS_FILTRO.estado !== "todos" || USUARIOS_FILTRO.grupo !== "todos";
+  const hayFiltro = USUARIOS_FILTRO.texto.trim() || USUARIOS_FILTRO.rol !== "todos" || USUARIOS_FILTRO.estado !== "todos" || USUARIOS_FILTRO.grupo !== "todos" || USUARIOS_FILTRO.actividad !== "todos";
   const resEl = document.getElementById("usuariosResultado");
   if (resEl) resEl.textContent = hayFiltro ? `Mostrando ${users.length} de ${todos.length} usuarios` : `${todos.length} ${todos.length === 1 ? "usuario" : "usuarios"}`;
   const limpiarEl = document.getElementById("usuariosLimpiar");
@@ -16955,7 +17189,7 @@ La primera vez que inicies sesión, el sistema te solicitará añadir un correo 
 
 ¡Muchas gracias por tu colaboración! 👌
 
-https://elotrofutbol.media/admin/login`;
+https://elotrofutbol.eu/admin/login`;
 }
 
 document.getElementById("btnEnviarMensajePasswordGenerada")?.addEventListener("click", async () => {
@@ -18396,10 +18630,9 @@ function acredConstruirCorreoClubGrupo(lista, idiomaForzado) {
   ].map((b) => b.join("\n")).join("\n\n");
 }
 
-// ----- Info: correo de prensa del club LOCAL (Relaciones institucionales) -----
-// Si el club que juega en casa (el que gestiona las acreditaciones) tiene un correo de prensa guardado en
-// Relaciones institucionales, el botón «Copiar correo» pasa a ser «Info» y abre un cuadro con el
-// destinatario, el asunto y el texto completo, listos para copiar. Si no lo tiene, todo sigue como siempre.
+// ----- Info: contacto y datos de acreditación del club LOCAL -----
+// Todas las solicitudes muestran «Info». Si hay contacto propio en Relaciones institucionales, se enseña;
+// si no, se abre igualmente la ficha con el asunto y mensaje listos y se indica con claridad qué dato falta.
 let ACRED_PRENSA = null;       // null = sin cargar; [] = cargado y vacío
 let ACRED_PRENSA_PROM = null;
 function acredCargarPrensa(forzar) {
@@ -18410,7 +18643,7 @@ function acredCargarPrensa(forzar) {
     .catch(() => { ACRED_PRENSA_PROM = null; return null; });
   return ACRED_PRENSA_PROM;
 }
-const ACRED_CLUB_GENERICOS = new Set(["cd", "cf", "fc", "ud", "sd", "ad", "cp", "ce", "ue", "ae", "rcd", "rc", "sc", "scr", "club", "de", "del", "la", "el"]);
+const ACRED_CLUB_GENERICOS = new Set(["cd", "cf", "fc", "ud", "sd", "ad", "cp", "ce", "ue", "ae", "rcd", "rc", "sc", "scr", "club", "de", "del", "la", "el", "real", "deportivo", "sporting", "sport", "futbol", "football", "balompie"]);
 function acredClaveClub(t) { return acredNorm(t).replace(/[^a-z0-9]+/g, " ").trim(); }
 function acredClaveClubFlexible(t) { return acredClaveClub(t).split(" ").filter((w) => w && !ACRED_CLUB_GENERICOS.has(w)).join(" "); }
 // Local y visitante a partir de «Jornada 5: Local - Visitante». null si no se pueden separar con seguridad.
@@ -18423,10 +18656,18 @@ function acredLocalVisitante(jornadaPartido) {
 // Contactos de prensa del club (los de «prensa» antes que los de «comunicación»). Primero coincidencia exacta del
 // nombre; si no, ignorando prefijos genéricos (CD, FC, UD…). Nunca por «contiene»: «Real Madrid» no es «Real Madrid Castilla».
 function acredContactosPrensaDe(club) {
+  const guardados = acredContactosPrensaGuardadosDe(club);
+  return guardados.length ? guardados : acredCorreoFijoDe(club);
+}
+function acredContactosPrensaGuardadosDe(club) {
   if (!club || !ACRED_PRENSA || !ACRED_PRENSA.length) return [];
   const k = acredClaveClub(club), kf = acredClaveClubFlexible(club);
   let lista = ACRED_PRENSA.filter((c) => acredClaveClub(c.entidad) === k);
   if (!lista.length && kf) lista = ACRED_PRENSA.filter((c) => acredClaveClubFlexible(c.entidad) === kf);
+  // Primero los contactos de acreditaciones (un club puede tener varios correos y/o un formulario propio);
+  // si no hay, los de prensa y, en último lugar, los de comunicación.
+  const acred = lista.filter((c) => c.area === "acreditaciones");
+  if (acred.length) return acred;
   const prensa = lista.filter((c) => c.area === "prensa");
   return prensa.length ? prensa : lista;
 }
@@ -18436,53 +18677,269 @@ const ACRED_ASUNTO = {
   eu: (n, p) => `${n === 1 ? "Prentsa-akreditazioaren eskaera" : "Prentsa-akreditazioen eskaera"} · ${p} · El Otro Fútbol`,
   gl: (n, p) => `${n === 1 ? "Solicitude de acreditación de prensa" : "Solicitude de acreditacións de prensa"} · ${p} · El Otro Fútbol`,
 };
-// Comprobación barata (se usa al pintar cada tarjeta): ¿todas juegan en casa del mismo club y ese club tiene correo de prensa?
+// Identifica el club que debe recibir la solicitud. Si el texto del partido no permite separar
+// local y visitante, usa el equipo asociado a la solicitud, pero marca la localía como no confirmada.
+function acredClubInfoPartido(a) {
+  const lv = acredLocalVisitante(a && a.jornada_partido);
+  if (lv) return { ...lv, localiaConfirmada: true };
+  const p = acredParsearPartido((a && a.jornada_partido) || "", (a && a.equipo) || "");
+  return {
+    local: String((a && a.equipo) || "").trim() || "Club no identificado",
+    visitante: p.rival || "Rival no identificado",
+    localiaConfirmada: false,
+  };
+}
+// Formularios de acreditación propios de cada club que ya conocemos. Salen en la ficha «Info» aunque el club no
+// tenga el formulario guardado en Relaciones institucionales (si lo tiene guardado, manda el guardado).
+// Para añadir otro club basta una línea más, con su nombre habitual.
+const ACRED_FORMULARIOS_CLUB_FIJOS = {
+  "SD Ponferradina": "https://sdponferradina.clibomanager.com/club/1d49b29d-c1d5-4cad-b488-6bf6e4d732e9/team/7614970a-6032-4390-b8fc-271a0ae1c75c",
+  "CF Lorca Deportiva": "https://lorcadeportiva.es/acreditaciones/",
+};
+// Correos de acreditaciones que ya conocemos de ciertos clubes. Salen en «Info» aunque no estén guardados en
+// Relaciones institucionales (si el club sí tiene contactos guardados, mandan esos).
+const ACRED_CORREOS_CLUB_FIJOS = {
+  "Atlético Madrileño": "acreditaciones@atleticodemadrid.com",
+  "Atlético de Madrid C": "acreditaciones@atleticodemadrid.com",
+};
+function acredCorreoFijoDe(club) {
+  if (!club) return [];
+  const k = acredClaveClub(club);
+  for (const [nombre, email] of Object.entries(ACRED_CORREOS_CLUB_FIJOS)) {
+    if (acredClaveClub(nombre) === k) return [{ entidad: nombre, area: "acreditaciones", nombre: "", cargo: "", email, formulario: "", web: "" }];
+  }
+  return [];
+}
+function acredFormularioFijoDe(club) {
+  if (!club) return "";
+  const k = acredClaveClub(club);
+  for (const [nombre, url] of Object.entries(ACRED_FORMULARIOS_CLUB_FIJOS)) if (acredClaveClub(nombre) === k) return url;
+  // Sin prefijos genéricos: «Lorca Deportiva» = «CF Lorca Deportiva».
+  const kf = acredClaveClubFlexible(club);
+  if (kf) for (const [nombre, url] of Object.entries(ACRED_FORMULARIOS_CLUB_FIJOS)) if (acredClaveClubFlexible(nombre) === kf) return url;
+  return "";
+}
+// ---- Coincidencia aproximada de clubes ----
+// Si el nombre del local no coincide exactamente con ningún club con contactos (suele pasar con nombres largos
+// o con texto añadido: «SD Ponferradina SAD (Estadio El Toralín)»), se busca dentro de ese texto un club cuyo
+// nombre aparezca con un parecido de al menos el 90 %. Solo se propone si el ganador es único: ante un empate
+// entre clubes distintos no se propone ninguno, para no dar el contacto equivocado.
+const ACRED_UMBRAL_COINCIDENCIA = 0.9;
+function acredDistancia(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function acredParecido(a, b) {
+  const m = Math.max(a.length, b.length);
+  return m ? 1 - acredDistancia(a, b) / m : 0;
+}
+// Parecido (0-1) entre el nombre de un club y la parte más parecida del texto del local (ventanas de palabras).
+function acredParecidoEnTexto(textoClave, clubClave) {
+  const pt = textoClave.split(" ").filter(Boolean), pc = clubClave.split(" ").filter(Boolean);
+  if (!pt.length || !pc.length) return 0;
+  let mejor = acredParecido(textoClave, clubClave);
+  for (let n = Math.max(1, pc.length - 1); n <= Math.min(pt.length, pc.length + 1); n++) {
+    for (let i = 0; i + n <= pt.length; i++) {
+      const v = acredParecido(pt.slice(i, i + n).join(" "), clubClave);
+      if (v > mejor) mejor = v;
+    }
+  }
+  return mejor;
+}
+function acredNombresClubesConocidos() {
+  const nombres = new Set();
+  (ACRED_PRENSA || []).forEach((c) => { if (c && c.entidad) nombres.add(String(c.entidad).trim()); });
+  Object.keys(ACRED_FORMULARIOS_CLUB_FIJOS).forEach((n) => nombres.add(n));
+  Object.keys(ACRED_CORREOS_CLUB_FIJOS).forEach((n) => nombres.add(n));
+  try { if (typeof CLUBS_BY_CATEGORY !== "undefined") Object.values(CLUBS_BY_CATEGORY).forEach((l) => (l || []).forEach((n) => nombres.add(n))); } catch { /* sin lista de clubes */ }
+  return [...nombres];
+}
+// Club conocido más parecido al texto: { nombre, ck, v } o null. Solo si el ganador es único (ante un empate entre
+// clubes distintos no se propone ninguno, para no dar el club equivocado).
+function acredClubMasParecido(local) {
+  const lk = acredClaveClub(local);
+  if (!lk || lk.length < 5) return null;
+  const puntuados = [];
+  for (const nombre of acredNombresClubesConocidos()) {
+    const ck = acredClaveClub(nombre);
+    if (ck.length < 5) continue;
+    const ult = ck.split(" ").pop();
+    if (ult.length === 1 && !lk.split(" ").includes(ult)) continue; // filial (B, C…): la letra tiene que estar
+    const v = acredParecidoEnTexto(lk, ck);
+    if (v >= ACRED_UMBRAL_COINCIDENCIA) puntuados.push({ nombre, ck, v });
+  }
+  if (!puntuados.length) return null;
+  // Gana el parecido más alto y, a igualdad, el nombre más largo (así «Real Madrid Castilla» no se confunde con «Real Madrid»).
+  puntuados.sort((x, y) => (Math.round(y.v * 1000) - Math.round(x.v * 1000)) || (y.ck.length - x.ck.length));
+  const top = puntuados[0];
+  const empate = puntuados.slice(1).some((x) => x.ck !== top.ck && Math.round(x.v * 1000) === Math.round(top.v * 1000) && x.ck.length === top.ck.length);
+  return empate ? null : top;
+}
+// Devuelve { club, porcentaje, contactos } o null. Solo si el club ganador tiene contactos registrados.
+function acredCoincidenciaAproximada(local) {
+  const top = acredClubMasParecido(local);
+  if (!top) return null;
+  const contactos = acredContactosPrensaDe(top.nombre);
+  if (!contactos.length && !acredFormularioFijoDe(top.nombre)) return null;
+  return { club: top.nombre, porcentaje: Math.min(99, Math.round(top.v * 100)), contactos };
+}
+// Nombre «oficial» de un club a partir del texto que llegó en la solicitud (para escudo, competición e idioma):
+// primero exacto, luego sin prefijos genéricos y, en último lugar, por parecido. null si no se reconoce.
+function acredClubReconocido(texto) {
+  const k = acredClaveClub(texto);
+  if (!k) return null;
+  const conocidos = acredNombresClubesConocidos();
+  const exacto = conocidos.find((n) => acredClaveClub(n) === k);
+  if (exacto) return exacto;
+  const kf = acredClaveClubFlexible(texto);
+  if (kf) {
+    const flex = conocidos.filter((n) => acredClaveClubFlexible(n) === kf);
+    if (flex.length === 1) return flex[0];
+  }
+  const aprox = acredClubMasParecido(texto);
+  return aprox ? aprox.nombre : null;
+}
+// Competición (y grupo) del club: solo las ligas federativas, buscando el nombre oficial en cada lista.
+const ACRED_COMPETICIONES_LIGA = [
+  { clave: "hypermotion", etiqueta: "LaLiga Hypermotion", logo: "hypermotion" },
+  { clave: "primera_federacion", etiqueta: "Primera Federación", logo: "primera-federacion" },
+  { clave: "segunda_federacion", etiqueta: "Segunda Federación", logo: "segunda-federacion" },
+  { clave: "tercera_federacion", etiqueta: "Tercera Federación", logo: "tercera-federacion" },
+];
+function acredCompeticionDe(club) {
+  if (!club) return null;
+  try {
+    if (typeof getClubsForCategoria !== "function") return null;
+    const k = acredClaveClub(club);
+    for (const c of ACRED_COMPETICIONES_LIGA) {
+      if (!getClubsForCategoria(c.clave).some((n) => acredClaveClub(n) === k)) continue;
+      let grupo = "";
+      try { grupo = typeof getGrupoClub === "function" ? (getGrupoClub(club) || "") : ""; } catch { grupo = ""; }
+      return { ...c, grupo };
+    }
+  } catch { /* sin lista de clubes */ }
+  return null;
+}
+// Comprobación para acciones individuales o en lote: todos deben corresponder al mismo club.
+// La información se muestra aunque todavía no exista un correo o formulario guardado.
 function acredDestinoCorreo(lista) {
   if (!lista || !lista.length) return null;
-  const lv = acredLocalVisitante(lista[0].jornada_partido);
-  if (!lv) return null;
+  const lv = acredClubInfoPartido(lista[0]);
   const kLocal = acredClaveClub(lv.local);
   for (const a of lista) {
-    const x = acredLocalVisitante(a.jornada_partido);
-    if (!x || acredClaveClub(x.local) !== kLocal) return null;
+    const x = acredClubInfoPartido(a);
+    if (acredClaveClub(x.local) !== kLocal) return null;
   }
-  const contactos = acredContactosPrensaDe(lv.local);
-  return contactos.length ? { lv, contactos } : null;
+  let contactos = acredContactosPrensaDe(lv.local);
+  let aproximado = null;
+  if (!contactos.length && !acredFormularioFijoDe(lv.local)) {
+    const c = acredCoincidenciaAproximada(lv.local);
+    if (c) { contactos = c.contactos; aproximado = { club: c.club, porcentaje: c.porcentaje }; }
+  }
+  return { lv, contactos, aproximado };
 }
-// Todo lo que enseña el cuadro, o null si no aplica.
+// Datos de cada persona en el orden en que los suelen pedir los formularios de los clubes, listos para copiar campo a campo.
+const ACRED_FORM_ET = {
+  es: { partido: "Partido", fecha: "Fecha del partido" },
+  ca: { partido: "Partit", fecha: "Data del partit" },
+  eu: { partido: "Partida", fecha: "Partidaren data" },
+  gl: { partido: "Partido", fecha: "Data do partido" },
+};
+function acredDatosFormulario(lista, idioma) {
+  const T = ACRED_CORREO_TXT[idioma] || ACRED_CORREO_TXT.es;
+  const E = ACRED_FORM_ET[idioma] || ACRED_FORM_ET.es;
+  return lista.map((a) => {
+    const { rival } = acredParsearPartido(a.jornada_partido, a.equipo);
+    const partido = rival ? `${a.equipo} - ${rival}` : String(a.jornada_partido || "").trim();
+    const funciones = String(a.funciones || "").replace(/\s+/g, " ").trim() || T.funcionDefecto;
+    const campos = [
+      [T.et.nombre, a.nombre],
+      [T.et.correo, a.email],
+      [T.et.dni, a.dni],
+      [T.et.medio, "El Otro Fútbol"],
+      [T.et.funcion, funciones],
+      [T.et.tipo, acredTipoLegible(a.tipo_acreditacion, idioma)],
+      [E.partido, partido],
+      [E.fecha, a.fecha_partido ? String(a.fecha_partido).slice(0, 10) : ""],
+    ].filter(([, v]) => String(v || "").trim()).map(([k, v]) => ({ k, v: String(v).trim() }));
+    return { persona: a.nombre || "", campos };
+  });
+}
+// Todo lo que enseña el cuadro. Si falta un correo/formulario, se devuelve una ficha de información
+// igualmente útil: partido, asunto, mensaje para copiar y aviso explícito de que falta el destinatario.
 function acredInfoCorreo(lista) {
   const d = acredDestinoCorreo(lista);
   if (!d) return null;
-  const { lv, contactos } = d;
-  const idioma = acredIdiomaCorreo(lv.local);
-  const comoLocal = lista.map((a) => ({ ...a, equipo: lv.local }));
+  const { lv, contactos, aproximado } = d;
+  // Con coincidencia aproximada, el correo es el del club detectado: su idioma propio (catalán, euskera, gallego…) y su nombre
+  // oficial, no el texto sucio de la solicitud.
+  const localOficial = aproximado ? aproximado.club : (acredClubReconocido(lv.local) || lv.local);
+  const idioma = acredIdiomaCorreo(localOficial);
+  const localCorreo = aproximado ? aproximado.club : lv.local;
+  const comoLocal = lista.map((a) => ({ ...a, equipo: localCorreo }));
   const cuerpo = lista.length === 1 ? acredConstruirCorreoClub(comoLocal[0], idioma) : acredConstruirCorreoClubGrupo(comoLocal, idioma);
-  const asunto = (ACRED_ASUNTO[idioma] || ACRED_ASUNTO.es)(lista.length, `${lv.local} - ${lv.visitante}`);
-  const emails = [...new Set(contactos.map((c) => c.email))];
-  return { local: lv.local, visitante: lv.visitante, contactos, emails, idioma, asunto, cuerpo, n: lista.length };
+  const asunto = (ACRED_ASUNTO[idioma] || ACRED_ASUNTO.es)(lista.length, `${localCorreo} - ${lv.visitante}`);
+  const visitanteOficial = acredClubReconocido(lv.visitante) || lv.visitante;
+  const competicion = acredCompeticionDe(localOficial);
+  const emails = [...new Set(contactos.map((c) => c.email).filter(Boolean))];
+  const formulario = (contactos.find((c) => c.formulario) || {}).formulario || acredFormularioFijoDe(lv.local) || (aproximado ? acredFormularioFijoDe(aproximado.club) : "");
+  const web = (contactos.find((c) => /^https?:\/\//i.test(c.web || "")) || {}).web || "";
+  const datosForm = formulario ? acredDatosFormulario(comoLocal, idioma) : [];
+  return { local: lv.local, localOficial, visitante: lv.visitante, visitanteOficial, competicion, localiaConfirmada: lv.localiaConfirmada, aproximado, contactos, emails, formulario, web, datosForm, idioma, asunto, cuerpo, n: lista.length };
 }
+const ACRED_INFO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.01"/></svg>';
 function acredBotonCorreo(a) {
-  if (acredDestinoCorreo([a])) {
-    return `<button type="button" class="acred-btn acred-btn-info" onclick="acredAbrirInfoCorreo(${a.id})" title="Correo de prensa del club local, asunto y mensaje listos para copiar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.01"/></svg>Info</button>`;
-  }
-  return `<button type="button" class="acred-btn acred-btn-copiar" onclick="copiarCorreoClubAcreditacion(${a.id})" title="Copia el correo ya redactado para pegarlo y enviarlo al club (no cambia el estado)">Copiar correo</button>`;
+  return `<button type="button" class="acred-btn acred-btn-info" onclick="acredAbrirInfoCorreo(${a.id})" title="Consultar la información de acreditación y el contacto disponible del club local">${ACRED_INFO_SVG}Info</button>`;
 }
 function acredBotonCorreoGrupo() {
-  if (acredDestinoCorreo(acredSeleccionadas())) {
-    return `<button type="button" class="acred-btn acred-btn-info" onclick="acredAbrirInfoCorreoGrupo()" title="Correo de prensa del club local, asunto y un solo mensaje con todas las personas seleccionadas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.01"/></svg>Info</button>`;
-  }
-  return `<button type="button" class="acred-btn acred-btn-copiar" onclick="acredCopiarCorreoGrupo()" title="Copia un solo correo ya redactado para el club con todas las personas seleccionadas (no cambia ningún estado)">Copiar correo</button>`;
+  return `<button type="button" class="acred-btn acred-btn-info" onclick="acredAbrirInfoCorreoGrupo()" title="Consultar la información y los contactos de las solicitudes seleccionadas">${ACRED_INFO_SVG}Info</button>`;
 }
-function acredAbrirInfoCorreo(id) {
+async function acredAbrirInfoCorreo(id) {
+  await acredCargarPrensa();
   const a = ACRED_DATOS.find((x) => x.id === id);
   if (a) acredMostrarInfoCorreo(acredInfoCorreo([a]));
 }
-function acredAbrirInfoCorreoGrupo() {
+async function acredAbrirInfoCorreoGrupo() {
+  await acredCargarPrensa();
   const lista = acredSeleccionadas();
-  acredMostrarInfoCorreo(acredInfoCorreo(lista));
+  if (!lista.length) { EOF.toast("Selecciona al menos una solicitud.", "info"); return; }
+  const grupos = new Map();
+  for (const a of lista) {
+    const d = acredDestinoCorreo([a]);
+    const nombre = d ? d.lv.local : (a.equipo || "Club no identificado");
+    const clave = acredClaveClub(nombre) || nombre;
+    if (!grupos.has(clave)) grupos.set(clave, { local: nombre, lista: [] });
+    grupos.get(clave).lista.push(a);
+  }
+  const todos = [...grupos.values()];
+  if (todos.length === 1) { acredMostrarInfoCorreo(acredInfoCorreo(todos[0].lista)); return; }
+  acredMostrarInfoVariosClubes(todos);
+}
+function acredMostrarInfoVariosClubes(grupos) {
+  const esc = escapeHtml;
+  const { ov, cerrar } = acredModal(`
+    <div class="acred-modal acred-info" role="dialog" aria-modal="true" aria-labelledby="acredInfoVariosTit">
+      <div class="acred-modal-cab"><div><h3 id="acredInfoVariosTit">Información de las solicitudes</h3><p>Has seleccionado partidos de varios clubes. Abre la ficha de cada uno por separado.</p></div><button type="button" class="acred-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+      <div class="acred-info-cuerpo">${grupos.map((g, i) => `<section class="acred-info-card"><header><h4>${esc(g.local)}</h4><button type="button" class="acred-btn acred-btn-info" data-club-info="${i}">Info · ${g.lista.length} solicitud${g.lista.length === 1 ? "" : "es"}</button></header><p class="acred-info-nota">${esc(g.lista.map((a) => a.jornada_partido || "Partido sin indicar").filter(Boolean).join(" · "))}</p></section>`).join("")}</div>
+      <div class="acred-modal-pie"><button type="button" class="acred-btn acred-btn-sec" data-cerrar>Cerrar</button></div>
+    </div>`);
+  ov.querySelectorAll("[data-club-info]").forEach((b) => b.addEventListener("click", () => {
+    const g = grupos[Number(b.dataset.clubInfo)];
+    if (!g) return;
+    cerrar();
+    acredMostrarInfoCorreo(acredInfoCorreo(g.lista));
+  }));
 }
 function acredMostrarInfoCorreo(info) {
-  if (!info) { EOF.toast("Este club no tiene correo de prensa en Relaciones institucionales", "error"); return; }
+  if (!info) { EOF.toast("Este club no tiene correo de acreditaciones, de prensa ni formulario en Relaciones institucionales", "error"); return; }
   const I = {
     copiar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -18491,6 +18948,11 @@ function acredMostrarInfoCorreo(info) {
     asunto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
     mensaje: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>',
     casa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>',
+    aviso: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19L12 3.5z"/><path d="M12 10v4.5M12 17.4v.01"/></svg>',
+    flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    lengua: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
+    lista: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    buzon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6M4 20L20 4"/></svg>',
   };
   const esc = escapeHtml;
   const escudo = (nombre) => {
@@ -18499,9 +18961,14 @@ function acredMostrarInfoCorreo(info) {
     const ini = esc(acredIniciales(nombre));
     return `<span class="acred-info-escudo"><b>${ini}</b>${url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
   };
+  // Escudos y competición con el nombre OFICIAL del club (si el texto de la solicitud venía sucio, el escudo sigue saliendo).
+  const nombreLocal = info.localOficial || info.local;
+  const nombreVisitante = info.visitanteOficial || info.visitante;
+  const comp = info.competicion;
+  const compPildora = comp ? `<div class="acred-info-comp"><span class="acred-info-comp-logo"><img src="/img/competiciones/${esc(comp.logo)}.png" alt="" onerror="this.parentNode.remove()"></span><span><b>${esc(comp.etiqueta)}</b>${comp.grupo ? `<em>${esc(comp.grupo)}</em>` : ""}</span></div>` : "";
   const idiomaChip = info.idioma !== "es" ? `<span class="acred-info-chip idioma">Correo en ${esc(ACRED_CORREO_TXT[info.idioma].nombreIdioma)}</span>` : "";
-  const destinos = info.contactos.map((c) => {
-    const quien = [c.nombre, c.cargo].filter(Boolean).join(" · ") || (c.area === "prensa" ? "Departamento de prensa" : "Comunicación");
+  const destinos = info.contactos.filter((c) => c.email).map((c) => {
+    const quien = [c.nombre, c.cargo].filter(Boolean).join(" · ") || (c.area === "acreditaciones" ? "Acreditaciones de prensa" : c.area === "prensa" ? "Departamento de prensa" : "Comunicación");
     return `<div class="acred-info-dest">
       <span class="acred-info-avatar">${I.correo}</span>
       <div class="acred-info-dest-txt"><b>${esc(c.email)}</b><small>${esc(quien)}</small></div>
@@ -18509,38 +18976,106 @@ function acredMostrarInfoCorreo(info) {
     </div>`;
   }).join("");
   const mini = (acc, txt) => `<button type="button" class="acred-info-copiar" data-acc="${acc}">${I.copiar}<em>${txt}</em></button>`;
+  // Formulario propio del club: se abre en pestaña nueva y los datos de cada persona quedan listos para copiar campo a campo.
+  const urlForm = /^https?:\/\//i.test(info.formulario || "") ? info.formulario : "";
+  const urlWeb = /^https?:\/\//i.test(info.web || "") ? info.web : "";
+  const hayCorreo = info.emails.length > 0;
+  const hayCanalDirecto = hayCorreo || !!urlForm || !!urlWeb;
+  let nSec = 0;
+  const num = () => ++nSec;
+  const seccionForm = urlForm ? `
+        <section class="acred-info-card acred-info-form" style="--i:0">
+          <header><span class="acred-info-num">${num()}</span><h4>Formulario de acreditación del club</h4><a class="acred-info-copiar" href="${esc(urlForm)}" target="_blank" rel="noopener noreferrer">${I.abrir}<em>Abrir</em></a></header>
+          <p class="acred-info-nota">${esc(info.local)} pide las acreditaciones con su propio formulario. Ábrelo y copia los datos campo a campo:</p>
+          ${info.datosForm.map((d, i) => `<div class="acred-info-persona">
+            ${info.datosForm.length > 1 ? `<div class="acred-info-persona-cab"><b>${esc(d.persona)}</b><button type="button" class="acred-info-copiar" data-acc="persona" data-i="${i}">${I.copiar}<em>Copiar bloque</em></button></div>` : ""}
+            ${d.campos.map((c) => `<div class="acred-info-campo"><span class="k">${esc(c.k)}</span><span class="v">${esc(c.v)}</span><button type="button" class="acred-info-copiar" data-acc="campo" data-v="${esc(c.v)}" aria-label="Copiar ${esc(c.k)}">${I.copiar}<em>Copiar</em></button></div>`).join("")}
+          </div>`).join("")}
+        </section>` : "";
+  const avisoAproximado = (() => {
+    const ap = info.aproximado;
+    if (!ap) return "";
+    const pct = Math.max(0, Math.min(99, Number(ap.porcentaje) || 0));
+    const nivel = pct >= 97 ? "alto" : pct >= 94 ? "medio" : "bajo";
+    const nivelTxt = pct >= 97 ? "Parecido muy alto" : pct >= 94 ? "Parecido alto" : "Parecido justo";
+    const lengua = info.idioma !== "es" ? `en <b>${esc(ACRED_CORREO_TXT[info.idioma].nombreIdioma)}</b>, la lengua propia de ${esc(ap.club)}` : "en <b>castellano</b>";
+    const compTxt = comp ? `${esc(comp.etiqueta)}${comp.grupo ? " · " + esc(comp.grupo) : ""}` : "";
+    return `
+        <section class="acred-aprox acred-aprox-${nivel}" role="alert">
+          <header class="acred-aprox-cab">
+            <span class="acred-aprox-ico">${I.aviso}</span>
+            <div class="acred-aprox-tit"><b>Comprueba que es el club correcto</b><small>Coincidencia aproximada · ${nivelTxt}</small></div>
+            <div class="acred-aprox-pct" aria-label="${pct} % de seguridad"><strong>${pct}<i>%</i></strong><small>seguridad</small></div>
+          </header>
+          <div class="acred-aprox-barra" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <div class="acred-aprox-cmp">
+            <div class="acred-aprox-lado">
+              <small>Escrito en la solicitud</small>
+              <span class="acred-aprox-texto">«${esc(info.local)}»</span>
+            </div>
+            <span class="acred-aprox-flecha">${I.flecha}</span>
+            <div class="acred-aprox-lado detectado">
+              ${escudo(ap.club)}
+              <div><small>Club detectado</small><b>${esc(ap.club)}</b>${compTxt ? `<em>${compTxt}</em>` : ""}</div>
+            </div>
+          </div>
+          <ul class="acred-aprox-usa">
+            <li>${I.lista}<span>Los <b>contactos, el formulario y la web</b> de abajo son de ${esc(ap.club)}.</span></li>
+            <li>${I.lengua}<span>El asunto y el mensaje están redactados ${lengua}, con el nombre oficial del club.</span></li>
+          </ul>
+          <p class="acred-aprox-consejo"><b>Antes de pedir la acreditación</b>, confirma en la web oficial que ${esc(ap.club)} es el local de este partido. Si no lo es, corrige el nombre del partido en la solicitud.</p>
+        </section>`;
+  })();
+  const seccionContacto = `
+        <section class="acred-info-card" style="--i:1">
+          <header><span class="acred-info-num">${num()}</span><h4>${hayCorreo ? `Destinatario${info.emails.length > 1 ? "s" : ""}` : "Contacto del club"}</h4>${info.emails.length > 1 ? mini("emails", "Copiar todos") : ""}</header>
+          ${destinos || `<div class="acred-vacio">
+            <span class="acred-vacio-ico">${I.buzon}</span>
+            <div class="acred-vacio-txt">
+              <b>Sin correo registrado</b>
+              <p>Todavía no hay ningún correo de prensa ni de acreditaciones de <strong>${esc(info.local)}</strong>. No se ha inventado ningún destinatario.</p>
+              <ul>
+                <li>${I.lista}<span>Busca el contacto en la web oficial del club${urlWeb ? "" : " o en sus redes"}.</span></li>
+                <li>${I.lista}<span>Guárdalo en <b>Relaciones institucionales</b> y saldrá aquí la próxima vez.</span></li>
+                <li>${I.lista}<span>Mientras tanto, el asunto y el mensaje de abajo ya están listos para copiar.</span></li>
+              </ul>
+            </div>
+          </div>`}
+          ${urlWeb ? `<p class="acred-info-nota">Web o canal del club: <a href="${esc(urlWeb)}" target="_blank" rel="noopener noreferrer">${esc(urlWeb.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></p>` : ""}
+        </section>`;
   const { ov, cerrar } = acredModal(`
     <div class="acred-modal acred-info" role="dialog" aria-modal="true" aria-labelledby="acredInfoTit">
       <div class="acred-info-hero">
         <button type="button" class="acred-cerrar acred-info-x" data-cerrar aria-label="Cerrar">×</button>
+        ${compPildora}
         <div class="acred-info-vs">
-          <div class="acred-info-eq local">${escudo(info.local)}<small>${I.casa} Local</small></div>
+          <div class="acred-info-eq local">${escudo(nombreLocal)}<small>${info.localiaConfirmada ? `${I.casa} Local` : "Club asociado"}</small></div>
           <span class="acred-info-vs-et">VS</span>
-          <div class="acred-info-eq">${escudo(info.visitante)}<small>Visitante</small></div>
+          <div class="acred-info-eq">${escudo(nombreVisitante)}<small>Visitante</small></div>
         </div>
-        <h3 id="acredInfoTit">${esc(info.local)}</h3>
-        <p>gestiona las acreditaciones de este partido · ${info.n === 1 ? "1 persona" : info.n + " personas"}</p>
-        <div class="acred-info-chips"><span class="acred-info-chip">${esc(info.local)} - ${esc(info.visitante)}</span>${idiomaChip}</div>
+        <h3 id="acredInfoTit">${esc(info.aproximado ? info.aproximado.club : info.local)}</h3>
+        <p>${info.localiaConfirmada ? "gestiona las acreditaciones de este partido" : "club asociado a la solicitud; no se ha podido confirmar la localía"} · ${info.n === 1 ? "1 persona" : info.n + " personas"}${urlForm ? " · con formulario propio" : ""}</p>
+        <div class="acred-info-chips"><span class="acred-info-chip">${esc(info.aproximado ? info.aproximado.club : info.local)} - ${esc(info.visitante)}</span>${info.aproximado ? `<span class="acred-info-chip aprox">Coincidencia aproximada · ${esc(String(info.aproximado.porcentaje))} %</span>` : ""}${idiomaChip}</div>
       </div>
       <div class="acred-info-cuerpo">
-        <section class="acred-info-card" style="--i:0">
-          <header><span class="acred-info-num">1</span><h4>Destinatario${info.contactos.length > 1 ? "s" : ""}</h4>${info.emails.length > 1 ? mini("emails", "Copiar todos") : ""}</header>
-          ${destinos}
-        </section>
-        <section class="acred-info-card" style="--i:1">
-          <header><span class="acred-info-num">2</span><h4>Asunto</h4>${mini("asunto", "Copiar")}</header>
+        ${avisoAproximado}
+        ${seccionForm}
+        ${seccionContacto}
+        <section class="acred-info-card" style="--i:2">
+          <header><span class="acred-info-num">${num()}</span><h4>Asunto</h4>${mini("asunto", "Copiar")}</header>
           <div class="acred-info-asunto">${I.asunto}<span>${esc(info.asunto)}</span></div>
         </section>
-        <section class="acred-info-card" style="--i:2">
-          <header><span class="acred-info-num">3</span><h4>Mensaje</h4>${mini("cuerpo", "Copiar")}</header>
+        <section class="acred-info-card" style="--i:3">
+          <header><span class="acred-info-num">${num()}</span><h4>Mensaje</h4>${mini("cuerpo", "Copiar")}</header>
           <div class="acred-info-papel"><pre class="acred-info-texto">${esc(info.cuerpo)}</pre></div>
         </section>
       </div>
       <div class="acred-modal-pie acred-info-pie">
         <button type="button" class="acred-btn acred-btn-sec" data-cerrar>Cerrar</button>
         <span class="espacio"></span>
-        <button type="button" class="acred-btn acred-btn-sec" data-acc="abrir" title="Abre tu programa de correo con destinatario, asunto y mensaje ya puestos">${I.abrir} Abrir en mi correo</button>
-        <button type="button" class="acred-btn acred-btn-info" data-acc="todo" data-foco>${I.copiar} Copiar todo</button>
+        ${hayCorreo ? `<button type="button" class="acred-btn acred-btn-sec" data-acc="abrir" title="Abre tu programa de correo con destinatario, asunto y mensaje ya puestos">${I.abrir} Abrir en mi correo</button>` : ""}
+        ${urlForm ? `<a class="acred-btn acred-btn-info" href="${esc(urlForm)}" target="_blank" rel="noopener noreferrer" data-foco>${I.abrir} Abrir formulario del club</a>` : ""}
+        <button type="button" class="acred-btn ${hayCanalDirecto ? "acred-btn-info" : "acred-btn-sec"}" data-acc="todo" ${!hayCorreo && !urlForm ? "data-foco" : ""}>${I.copiar} ${hayCorreo ? "Copiar todo" : "Copiar asunto y mensaje"}</button>
       </div>
     </div>`);
   // Copia y confirma en el propio botón (vuelve a su aspecto a los 1,8 s).
@@ -18558,7 +19093,14 @@ function acredMostrarInfoCorreo(info) {
     emails: (b) => copiar(b, info.emails.join("; "), "Correos copiados"),
     asunto: (b) => copiar(b, info.asunto, "Asunto copiado"),
     cuerpo: (b) => copiar(b, info.cuerpo, "Mensaje copiado"),
-    todo: (b) => copiar(b, `Para: ${info.emails.join("; ")}\nAsunto: ${info.asunto}\n\n${info.cuerpo}`, "Correo completo copiado"),
+    todo: (b) => {
+      const texto = info.emails.length
+        ? `Para: ${info.emails.join("; ")}\nAsunto: ${info.asunto}\n\n${info.cuerpo}`
+        : `Asunto: ${info.asunto}\n\n${info.cuerpo}`;
+      copiar(b, texto, info.emails.length ? "Correo completo copiado" : "Asunto y mensaje copiados");
+    },
+    campo: (b) => copiar(b, b.dataset.v, "Dato copiado"),
+    persona: (b) => { const d = info.datosForm[Number(b.dataset.i)]; if (d) copiar(b, d.campos.map((c) => `${c.k}: ${c.v}`).join("\n"), "Datos copiados"); },
     abrir: () => {
       window.location.href = `mailto:${info.emails.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(info.asunto)}&body=${encodeURIComponent(info.cuerpo)}`;
     },
@@ -18658,13 +19200,15 @@ function acredMotivoDeBaja(a) {
 function acredConstruirDisculpas(a, opciones) {
   const o = opciones || {};
   const lv = acredLocalVisitante(a.jornada_partido);
-  const local = (lv && lv.local) || String(a.equipo || "").trim();
+  const localEscrito = (lv && lv.local) || String(a.equipo || "").trim();
+  // Si el nombre no es exacto, se usa el club reconocido por parecido: así el correo sale en su idioma propio.
+  const local = acredClubReconocido(localEscrito) || localEscrito;
   const idioma = acredIdiomaCorreo(local);
   const T = ACRED_DISCULPAS_TXT[idioma] || ACRED_DISCULPAS_TXT.es;
   const club = local || ACRED_CORREO_TXT[idioma].clubDefecto;
   const parsed = acredParsearPartido(a.jornada_partido, a.equipo);
   const rival = lv ? lv.visitante : parsed.rival;
-  const partido = lv ? `${lv.local} - ${lv.visitante}` : parsed.partido;
+  const partido = lv ? `${local} - ${lv.visitante}` : parsed.partido;
   const motivo = ACRED_BAJA_MOTIVOS.find((m) => m.id === o.motivoId) || ACRED_BAJA_MOTIVOS[ACRED_BAJA_MOTIVOS.length - 1];
   const frase = o.mencionarMotivo ? motivo[idioma] : ACRED_BAJA_MOTIVOS[ACRED_BAJA_MOTIVOS.length - 1][idioma];
   const dni = String(a.dni || "").trim();
@@ -20482,7 +21026,8 @@ function abrirEditorFormulario(id) {
       ${c.tipo === "confirmacion" ? `<div class="acred-campo"><label>Título sobre la casilla (opcional)</label><input type="text" data-k="ayuda" data-i="${i}" maxlength="400" value="${escapeHtml(c.ayuda || "")}" placeholder="Ej.: Confirmación de lectura"></div>` : `<div class="acred-campo"><label>${c.tipo === "seccion" ? "Descripción de la sección (opcional)" : "Texto de ayuda (opcional)"}</label><input type="text" data-k="ayuda" data-i="${i}" maxlength="400" value="${escapeHtml(c.ayuda || "")}"></div>`}
       ${FORM_TIPOS_CON_OPCIONES.includes(c.tipo) ? `
         ${c.tipo === "casillas" ? "" : `<div class="acred-campo"><label>Al enviar el formulario con una de estas opciones</label><select data-k="alta_usuario" data-i="${i}"><option value="" ${!c.alta_usuario ? "selected" : ""}>No hacer nada especial</option><option value="redactor" ${c.alta_usuario === "redactor" ? "selected" : ""}>Crear usuario redactor</option><option value="fotografo" ${c.alta_usuario === "fotografo" ? "selected" : ""}>Crear usuario fotógrafo</option></select></div>`}${c.alta_usuario ? `<p class="ayuda-editor" style="margin:0 0 10px;">Al enviar el formulario con una de estas opciones se crea el usuario (${c.alta_usuario === "fotografo" ? "fotógrafo" : "redactor"}) con ese nombre y equipo, y se le da su usuario y contraseña. Formato: «Nombre — Equipo1 &amp; Equipo2».</p><div class="acred-campo"><label>Personas que ya tienen usuario con otro nombre (una por línea: Opción de la lista = usuario)</label><textarea data-k="alias_usuarios" data-i="${i}" rows="3" placeholder="TodosADCeuta — AD Ceuta = ismael_adc">${escapeHtml(Object.entries(c.alias_usuarios || {}).map(([k, v]) => k + " = " + v).join("\n"))}</textarea></div>` : ""}<div class="acred-campo"><label>${c.invitaciones || c.alta_usuario ? "Opciones fijas (una por línea; no caducan nunca. Las personas invitadas se añaden desde la bandeja del formulario)" : "Opciones (una por línea)"}</label><textarea data-k="opciones" data-i="${i}" rows="4">${escapeHtml((c.opciones || []).join("\n"))}</textarea></div>
-        ${c.tipo === "casillas" ? "" : `<label class="acred-interruptor"><input type="checkbox" data-k="permitir_otro" data-i="${i}" ${c.permitir_otro ? "checked" : ""}><i></i>Permitir “Otro” con texto libre</label>
+        <label class="acred-interruptor"><input type="checkbox" data-k="permitir_otro" data-i="${i}" ${c.permitir_otro ? "checked" : ""}><i></i>Permitir “Otro” con texto libre</label>
+        ${c.tipo === "casillas" ? "" : `
         <label class="acred-interruptor" style="margin-top:8px;"><input type="checkbox" data-k="unica" data-i="${i}" ${c.unica ? "checked" : ""}><i></i>Cada opción solo se puede elegir una vez (desaparece cuando alguien la usa)</label>
         <label class="acred-interruptor" style="margin-top:8px;"><input type="checkbox" data-k="invitaciones" data-i="${i}" ${c.invitaciones || c.alta_usuario ? "checked" : ""} ${c.alta_usuario ? "disabled" : ""}><i></i>Añadir personas desde «Personas invitadas», sin editar el formulario (caducan solas a los 7 días)</label>`}` : ""}
       ${FORM_TIPOS_SIN_RESPUESTA.includes(c.tipo) ? "" : `<label class="acred-interruptor" style="margin-top:8px;"><input type="checkbox" data-k="obligatorio" data-i="${i}" ${c.obligatorio ? "checked" : ""}><i></i>Obligatorio</label>`}
@@ -21217,7 +21762,7 @@ document.getElementById("btnHistorialSiguiente")?.addEventListener("click", () =
 // publicada (o de cualquiera de la lista) y ofrece copiarlo o, en el caso
 // de X, abrir directamente el compositor con el texto prellenado (única
 // red cuya API de intents lo permite sin pasar por su App Review).
-const SITIO_PUBLICO_URL = "https://elotrofutbol.media";
+const SITIO_PUBLICO_URL = "https://elotrofutbol.eu";
 
 function quitarEtiquetasHtml(html) {
   const tmp = document.createElement("div");
@@ -21528,12 +22073,12 @@ async function pintarAvisoYaSubida(a) {
   if (!caja) return;
   const token = ++TOKEN_AVISO_YA_SUBIDA;
   caja.style.display = "none";
-  if (!a || !["previa", "cronica"].includes(a.tipo) || !(a.id || a.slug)) return;
+  if (!a || !(a.id || a.slug)) return; // vale para CUALQUIER noticia (no solo previas/crónicas)
   try {
     const consulta = a.id ? `id=${encodeURIComponent(a.id)}` : `slug=${encodeURIComponent(a.slug)}`;
     const r = await apiFetch(`/api/compartir-redes/estado?${consulta}`);
     if (token !== TOKEN_AVISO_YA_SUBIDA || !r || !r.ya_subida) return; // otro artículo abierto entretanto, o nada que avisar
-    const tipoTxt = r.tipo === "previa" ? "previa" : "crónica";
+    const tipoTxt = r.tipo === "previa" ? "previa" : (r.tipo === "cronica" ? "crónica" : "noticia");
     const fecha = formatoFechaSubidaARedes(r.subida_at);
     const cuando = fecha ? ` el ${fecha}` : "";
     const quien = r.por ? ` (por ${r.por})` : "";
@@ -21543,16 +22088,29 @@ async function pintarAvisoYaSubida(a) {
     document.getElementById("cp_aviso_ya_subida_texto").textContent = r.propia
       ? `Se subió${cuando}${quien}. No hace falta volver a subirla.`
       : `Se subió${r.titulo ? ` «${r.titulo}»` : ""}${cuando}${quien}. Como es del mismo partido, ya no hace falta subir esta.`;
+    caja.classList.toggle("aviso-ya-subida-otra", !r.propia); // propia = verde; otra del mismo partido = ámbar
     caja.style.display = "";
+    caja.classList.remove("aviso-ya-subida-entra");
+    void caja.offsetWidth; // reinicia la animación de entrada en cada apertura
+    caja.classList.add("aviso-ya-subida-entra");
   } catch (e) { /* sin aviso si la consulta falla: no debe estorbar al compartir */ }
 }
 
 // Anota (una vez por apertura del modal) que esta previa/crónica se ha subido.
 function registrarSubidaARedes() {
   const a = ARTICULO_COMPARTIENDO;
-  if (!a || SUBIDA_REDES_REGISTRADA || !["previa", "cronica"].includes(a.tipo)) return;
+  if (!a || SUBIDA_REDES_REGISTRADA || !(a.id || a.slug)) return;
   SUBIDA_REDES_REGISTRADA = true;
   apiFetch("/api/compartir-redes/registrar", { method: "POST", body: JSON.stringify({ id: a.id, slug: a.slug }) })
+    .then(() => {
+      // El sondeo en vivo no ve este cambio (no toca la noticia): se marca aquí para que el listado lo muestre ya.
+      const enLista = (ARTICULOS_LISTA_COMPLETA || []).find((x) => (a.id && x.id === a.id) || (a.slug && x.slug === a.slug));
+      if (enLista && enLista.subida_redes !== 1) {
+        enLista.subida_redes = 1;
+        if (ARTICULOS_CACHE[enLista.id]) ARTICULOS_CACHE[enLista.id].subida_redes = 1;
+        if (typeof pintarListaArticulos === "function") pintarListaArticulos();
+      }
+    })
     .catch(() => { SUBIDA_REDES_REGISTRADA = false; });
 }
 
@@ -21955,7 +22513,7 @@ async function abrirModalCompartirCarrusel(articulos, titulo) {
 // el modal normal, para que avise si luego se abre otra del mismo partido).
 function registrarSubidaCarrusel(articulos) {
   (articulos || []).forEach((a) => {
-    if (!a || CARRUSEL_REGISTRADOS.has(a.id) || !["previa", "cronica"].includes(a.tipo)) return;
+    if (!a || CARRUSEL_REGISTRADOS.has(a.id)) return;
     CARRUSEL_REGISTRADOS.add(a.id);
     apiFetch("/api/compartir-redes/registrar", { method: "POST", body: JSON.stringify({ id: a.id, slug: a.slug }) })
       .catch(() => { CARRUSEL_REGISTRADOS.delete(a.id); });
@@ -25490,7 +26048,7 @@ function mostrarTiendaFicha(productoId) {
             <summary>Cómo pedir</summary>
             <ol class="tienda-ficha-pasos">
               <li><strong>Elige</strong> ${tieneVariantes ? "talla y " : ""}cantidad y pulsa «Pedir ahora».</li>
-              <li><strong>Escoge cómo pagar y cómo recibirlo</strong> (en mano o envío) y confirma: te damos tu número de pedido.</li>
+              <li><strong>Escoge cómo pagar</strong>, rellena tus datos de envío y confirma: te damos tu número de pedido.</li>
               <li><strong>Paga por Bizum o PayPal</strong> poniendo ese número de pedido como concepto.</li>
               <li><strong>Espera la confirmación</strong>: cuando el equipo vea el pago, tu pedido pasa a «Pagado» y después a «Enviado» o «Entregado».</li>
             </ol>
@@ -25506,7 +26064,7 @@ function mostrarTiendaFicha(productoId) {
           </details>
           <details>
             <summary>Entrega y cancelaciones</summary>
-            <p class="tienda-ficha-nota">Eliges al pedir si lo recoges en mano o prefieres envío (en ese caso se te pide la dirección). La entrega se coordina con el equipo una vez confirmado el pago. Mientras el pedido esté pendiente de pago puedes cancelarlo desde «Mis pedidos».</p>
+            <p class="tienda-ficha-nota">Todos los pedidos se envían a la dirección que indiques al pedir (nombre, dirección completa y teléfono de contacto). El envío se prepara cuando el equipo confirma el pago. Mientras el pedido esté pendiente de pago puedes cancelarlo desde «Mis pedidos».</p>
           </details>
         </div>
       </div>
@@ -25685,15 +26243,59 @@ document.getElementById("tiendaFichaContenido")?.addEventListener("keydown", (ev
 // producto con una talla y cantidad ya elegidas, se preseleccionan en el
 // modal en vez de dejar los valores por defecto.
 let TIENDA_CHECKOUT_CANTIDAD = 1;
-let TIENDA_FOCO_PREVIO = null;
 const TIENDA_PREF_CHECKOUT = "eof_tienda_checkout_pref";
 
-function tiendaActualizarContadorDireccion() {
-  const area = document.getElementById("tcDireccion");
-  const c = document.getElementById("tcDireccionContador");
-  if (area && c) c.textContent = `${area.value.length}/${area.maxLength > 0 ? area.maxLength : 400}`;
+// Ids de los campos de la dirección de envío (todos obligatorios).
+const TIENDA_CAMPOS_DIRECCION = { nombre: "tcDirNombre", calle: "tcDirCalle", cp: "tcDirCP", ciudad: "tcDirCiudad", provincia: "tcDirProvincia", telefono: "tcDirTelefono" };
+
+function tiendaLeerDireccionForm() {
+  const d = {};
+  for (const [k, id] of Object.entries(TIENDA_CAMPOS_DIRECCION)) d[k] = (document.getElementById(id)?.value || "").replace(/\s+/g, " ").trim();
+  return d;
 }
-document.getElementById("tcDireccion")?.addEventListener("input", tiendaActualizarContadorDireccion);
+
+// Mismo formato que compone el servidor: es lo que ve el equipo en Gestión y en el CSV.
+function tiendaDireccionComoTexto(d) {
+  return `${d.nombre}\n${d.calle}\n${d.cp} ${d.ciudad} (${d.provincia})\nTel: ${d.telefono}`;
+}
+
+// Devuelve { campo, mensaje } con el primer fallo, o null si la dirección está bien.
+function tiendaValidarDireccion(d) {
+  if (d.nombre.length < 3) return { campo: "nombre", mensaje: "Escribe tu nombre y apellidos para el envío." };
+  if (d.calle.length < 5) return { campo: "calle", mensaje: "Escribe la calle, el número y el piso (si lo hay)." };
+  if (!/^\d{5}$/.test(d.cp)) return { campo: "cp", mensaje: "El código postal debe tener 5 cifras." };
+  if (d.ciudad.length < 2) return { campo: "ciudad", mensaje: "Escribe la ciudad o el pueblo." };
+  if (d.provincia.length < 2) return { campo: "provincia", mensaje: "Escribe la provincia." };
+  if (!/^\+?[\d\s().-]{9,18}$/.test(d.telefono) || d.telefono.replace(/\D/g, "").length < 9) return { campo: "telefono", mensaje: "Escribe un teléfono de contacto válido." };
+  return null;
+}
+
+// Aviso automático de descuento (redactor de nivel 2 o superior, fotógrafo de cualquier nivel): el servidor ya manda
+// los precios rebajados; aquí solo se explica y se enseña cuánto se ahorra.
+function tiendaPintarDescuentoCheckout() {
+  const el = document.getElementById("tcDescuentoAviso");
+  const producto = TIENDA_PRODUCTO_ELEGIDO;
+  if (!el) return;
+  const filaSub = document.getElementById("tcSubtotalFila");
+  const filaDto = document.getElementById("tcDescuentoFila");
+  if (!producto || !producto.precio_original_centimos || producto.precio_original_centimos <= producto.precio_centimos) {
+    el.hidden = true;
+    el.innerHTML = "";
+    if (filaSub) filaSub.hidden = true;
+    if (filaDto) filaDto.hidden = true;
+    return;
+  }
+  const ahorro = (producto.precio_original_centimos - producto.precio_centimos) * TIENDA_CHECKOUT_CANTIDAD;
+  const motivo = (TIENDA_DESCUENTO && TIENDA_DESCUENTO.motivo) || "tu nivel";
+  if (filaSub && filaDto) {
+    document.getElementById("tcSubtotal").textContent = tiendaFormatPrecio(producto.precio_original_centimos * TIENDA_CHECKOUT_CANTIDAD);
+    document.getElementById("tcDescuentoImporte").textContent = "−" + tiendaFormatPrecio(ahorro);
+    filaSub.hidden = false;
+    filaDto.hidden = false;
+  }
+  el.innerHTML = `<strong>−${Number(producto.descuento_pct) || 0}% de descuento aplicado</strong><span>${escapeHtml(motivo)}. Ya está incluido en el total: ahorras ${tiendaFormatPrecio(ahorro)}.</span>`;
+  el.hidden = false;
+}
 
 function tiendaActualizarTotalCheckout() {
   const producto = TIENDA_PRODUCTO_ELEGIDO;
@@ -25705,11 +26307,46 @@ function tiendaActualizarTotalCheckout() {
   document.getElementById("tcPrecioBizum").textContent = total;
   const pp = document.getElementById("tcPrecioPaypal");
   if (pp) pp.textContent = total;
+  tiendaPintarDescuentoCheckout();
+  if (TIENDA_FASE === 3) tiendaPintarRevision();
 }
 
 // Método de pago del checkout: "bizum" o "paypal".
+// DATOS DE COBRO: son los de la tienda y se enseñan SIEMPRE (formulario, resumen, confirmación
+// y "Mis pedidos"), sea cual sea el método elegido, por si la persona no los tiene a mano.
 const TIENDA_PAYPAL_CORREO = "2024futwear@gmail.com";
+const TIENDA_PAGO_TELEFONO_VISIBLE = "669 17 80 59";
+const TIENDA_PAGO_TELEFONO_COPIA = "669178059";
 let TIENDA_METODO_PAGO = "bizum";
+let TIENDA_FASE = 1; // fase del checkout: 1 envío, 2 pago, 3 revisar (el 4 es la pantalla de confirmación)
+
+// Bloque "Dónde pagar": PayPal (correo) y Bizum/teléfono, con botón de copiar.
+// resaltar: "paypal" | "bizum" | "" (marca el método elegido); compacto: versión corta.
+function tiendaDatosPagoHTML(resaltar, compacto) {
+  const fila = (clave, etiqueta, valorVisible, valorCopia, avisoCopia, textoCopia) => `
+    <li class="tcp-dp-fila${resaltar === clave ? " elegido" : ""}" data-metodo="${clave}">
+      <span class="tcp-dp-etq">${etiqueta}</span>
+      <strong class="tcp-dp-valor">${escapeHtml(valorVisible)}</strong>
+      <button type="button" class="tienda-copiar-mini" data-copiar="${escapeHtml(valorCopia)}" data-aviso="${avisoCopia}">${textoCopia}</button>
+    </li>`;
+  return `
+    ${compacto ? "" : `<p class="tcp-dp-titulo">Datos para pagar</p>`}
+    <ul class="tcp-dp-lista">
+      ${fila("paypal", "PayPal", TIENDA_PAYPAL_CORREO, TIENDA_PAYPAL_CORREO, "Correo de PayPal copiado.", "Copiar correo")}
+      ${fila("bizum", "Bizum / teléfono", TIENDA_PAGO_TELEFONO_VISIBLE, TIENDA_PAGO_TELEFONO_COPIA, "Teléfono copiado.", "Copiar teléfono")}
+    </ul>
+    ${compacto ? "" : `<p class="tcp-dp-nota">Pon como concepto tu <strong>número de pedido</strong> (te lo damos al confirmar).</p>`}`;
+}
+
+// Repinta los bloques de datos de pago del checkout (los que ya vienen en el HTML como respaldo).
+function tiendaPintarDatosPago() {
+  const grande = document.getElementById("tcDatosPago");
+  if (grande) grande.innerHTML = tiendaDatosPagoHTML(TIENDA_METODO_PAGO, false);
+  const revision = document.getElementById("tcDatosPagoRevision");
+  if (revision) revision.innerHTML = tiendaDatosPagoHTML(TIENDA_METODO_PAGO, false);
+  const corto = document.getElementById("tcDatosPagoResumen");
+  if (corto) corto.innerHTML = `<p class="tcp-dp-titulo">Pagar a</p>` + tiendaDatosPagoHTML(TIENDA_METODO_PAGO, true);
+}
 
 function tiendaElegirMetodoPago(metodo) {
   TIENDA_METODO_PAGO = metodo === "paypal" ? "paypal" : "bizum";
@@ -25721,6 +26358,7 @@ function tiendaElegirMetodoPago(metodo) {
   });
   document.getElementById("tcPagoBizum").hidden = esPaypal;
   document.getElementById("tcPagoPaypal").hidden = !esPaypal;
+  tiendaPintarDatosPago();
   document.getElementById("tcReferenciaLabel").textContent = esPaypal
     ? "Si ya has pagado, ID de transacción de PayPal (opcional)"
     : "Si ya has pagado, referencia del Bizum (opcional)";
@@ -25734,28 +26372,6 @@ document.getElementById("tcMetodoPago")?.addEventListener("click", (ev) => {
   if (btn) tiendaElegirMetodoPago(btn.dataset.metodo);
 });
 
-// Forma de entrega del checkout: "mano" o "envio" (con dirección).
-let TIENDA_ENTREGA = "mano";
-
-function tiendaElegirEntrega(entrega) {
-  TIENDA_ENTREGA = entrega === "envio" ? "envio" : "mano";
-  const esEnvio = TIENDA_ENTREGA === "envio";
-  document.querySelectorAll("#tcEntrega .tienda-metodo-btn").forEach((b) => {
-    const activo = b.dataset.entrega === TIENDA_ENTREGA;
-    b.classList.toggle("activo", activo);
-    b.setAttribute("aria-checked", activo ? "true" : "false");
-  });
-  document.getElementById("tcEnvioCaja").hidden = !esEnvio;
-  document.getElementById("tcEntregaTexto").textContent = esEnvio
-    ? "Te lo enviamos una vez confirmado el pago. Indica a dónde y un teléfono de contacto."
-    : "Quedas con el equipo para recogerlo en mano cuando el pago esté confirmado.";
-}
-
-document.getElementById("tcEntrega")?.addEventListener("click", (ev) => {
-  const btn = ev.target.closest(".tienda-metodo-btn");
-  if (btn) tiendaElegirEntrega(btn.dataset.entrega);
-});
-
 async function tiendaCopiarTexto(texto, aviso) {
   try { await navigator.clipboard.writeText(texto); EOF.toast(aviso, "exito"); }
   catch { EOF.toast("No se pudo copiar al portapapeles.", "error"); }
@@ -25763,8 +26379,12 @@ async function tiendaCopiarTexto(texto, aviso) {
 
 // Pantalla de confirmación dentro del propio modal: número de pedido y
 // a dónde enviar el pago, con el número como concepto.
-function tiendaMostrarExitoPedido(r, metodo, entrega, direccion) {
-  const total = tiendaFormatPrecio(r.total_centimos);
+function tiendaMostrarExitoPedido(r, metodo, entrega, direccion) {  // entrega siempre es "envio": la recogida en mano ya no existe
+  const productoBase = TIENDA_PRODUCTO_ELEGIDO;
+  const totalCent = Number.isFinite(Number(r.total_centimos)) && r.total_centimos !== null
+    ? Number(r.total_centimos)
+    : (productoBase ? productoBase.precio_centimos * (Number(r.cantidad) || TIENDA_CHECKOUT_CANTIDAD) : 0);
+  const total = tiendaFormatPrecio(totalCent);
   const codigo = r.codigo || "";
   document.getElementById("tcExitoCodigo").textContent = codigo;
   document.getElementById("tcExitoCopiarCodigo").onclick = () => tiendaCopiarTexto(codigo, "Número de pedido copiado.");
@@ -25774,26 +26394,27 @@ function tiendaMostrarExitoPedido(r, metodo, entrega, direccion) {
     `<li><span>Total</span><strong>${total}</strong></li>`,
     `<li><span>Entrega</span><strong>${tiendaEtiquetaEntrega(entrega)}</strong></li>`,
   ];
+  if (producto && producto.precio_original_centimos > producto.precio_centimos) {
+    lineas.splice(2, 0, `<li><span>Descuento</span><strong>−${Number(producto.descuento_pct) || 0}% (${escapeHtml((TIENDA_DESCUENTO && TIENDA_DESCUENTO.motivo) || "por tu nivel")})</strong></li>`);
+  }
   if (entrega === "envio" && direccion) lineas.push(`<li><span>Dirección</span><strong>${escapeHtml(direccion).replace(/\n/g, "<br>")}</strong></li>`);
   document.getElementById("tcExitoResumen").innerHTML = lineas.join("");
 
-  const destino = metodo === "paypal"
-    ? `por PayPal a <strong>${escapeHtml(TIENDA_PAYPAL_CORREO)}</strong> <button type="button" class="tienda-copiar-mini" data-copiar="${escapeHtml(TIENDA_PAYPAL_CORREO)}" data-aviso="Correo de PayPal copiado.">Copiar correo</button>`
-    : `por Bizum al <strong>${TIENDA_BIZUM_TELEFONO}</strong> <button type="button" class="tienda-copiar-mini" data-copiar="${TIENDA_BIZUM_TELEFONO.replace(/\s/g, "")}" data-aviso="Teléfono copiado.">Copiar teléfono</button>`;
+  const metodoElegido = metodo === "paypal" ? "paypal" : "bizum";
+  const via = metodoElegido === "paypal" ? "por PayPal" : "por Bizum";
   document.getElementById("tcExitoPago").innerHTML = `
-    <p class="tienda-bizum-titulo">Ahora, el pago</p>
-    <p class="tienda-bizum-texto" style="margin:0;">Envía <strong>${total}</strong> ${destino} y pon como concepto <strong>${escapeHtml(codigo)}</strong>. Cuando el equipo vea el pago, tu pedido pasará a «Pagado».</p>`;
-  document.querySelectorAll("#tcExitoPago [data-copiar]").forEach((b) => {
-    b.addEventListener("click", () => tiendaCopiarTexto(b.dataset.copiar, b.dataset.aviso));
-  });
+    <p class="tienda-bizum-texto" style="margin:0 0 10px;">Envía <strong>${total}</strong> ${via} y pon como concepto <strong>${escapeHtml(codigo)}</strong>. Cuando el equipo vea el pago, tu pedido pasará a «Pagado».</p>
+    ${tiendaDatosPagoHTML(metodoElegido, true)}`;
+  // Los botones de copiar los atiende el manejador único de #subpanel-tiendaCheckout (más abajo).
 
   document.getElementById("tcFormulario").hidden = true;
   document.getElementById("tcExito").hidden = false;
-  try { document.querySelector("#modalTiendaCheckout .modal-caja").scrollTo({ top: 0 }); } catch {}
+  tiendaPasoCheckout(4);
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
 }
 
 document.getElementById("tcExitoMisPedidos")?.addEventListener("click", () => {
-  cerrarModalTiendaCheckout();
+  tiendaLimpiarCheckout();
   document.querySelector('#panel-tienda .subtabs button[data-subtab="tiendaMisPedidos"]')?.click();
 });
 
@@ -25817,7 +26438,7 @@ function abrirModalTiendaCheckout(productoId, varianteInicial, cantidadInicial) 
   TIENDA_CHECKOUT_CANTIDAD = Math.min(max, Math.max(1, Number(cantidadInicial) || 1));
 
   document.getElementById("tcNombre").textContent = producto.nombre;
-  document.getElementById("tcPrecio").textContent = tiendaFormatPrecio(producto.precio_centimos) + " / unidad";
+  document.getElementById("tcPrecio").innerHTML = tiendaPrecioHTML(producto) + " <small>/ unidad</small>";
 
   const imagen = document.getElementById("tcImagen");
   const principal = tiendaImagenesProducto(producto)[0];
@@ -25846,41 +26467,144 @@ function abrirModalTiendaCheckout(productoId, varianteInicial, cantidadInicial) 
 
   tiendaActualizarTotalCheckout();
   document.getElementById("tcReferencia").value = "";
-  // Método de pago recordado; la dirección solo si la persona marcó "recordar".
+  // Método de pago recordado; los datos de envío solo si la persona marcó "recordar".
   const pref = tiendaLeerLS(TIENDA_PREF_CHECKOUT);
   tiendaElegirMetodoPago(pref.metodo === "paypal" ? "paypal" : "bizum");
-  const direccionEl = document.getElementById("tcDireccion");
+  const guardada = pref.dir && typeof pref.dir === "object" ? pref.dir : {};
+  for (const [k, id] of Object.entries(TIENDA_CAMPOS_DIRECCION)) {
+    const campo = document.getElementById(id);
+    if (campo) { campo.value = typeof guardada[k] === "string" ? guardada[k] : ""; campo.classList.remove("invalido"); }
+  }
   const recordarEl = document.getElementById("tcRecordarDireccion");
-  direccionEl.value = typeof pref.direccion === "string" ? pref.direccion : "";
-  if (recordarEl) recordarEl.checked = !!pref.direccion;
-  tiendaActualizarContadorDireccion();
-  tiendaElegirEntrega(pref.entrega === "envio" && pref.direccion ? "envio" : "mano");
-  TIENDA_FOCO_PREVIO = document.activeElement;
+  if (recordarEl) recordarEl.checked = !!pref.dir;
+  tiendaPintarDatosPago();
   document.getElementById("tcFormulario").hidden = false;
   document.getElementById("tcExito").hidden = true;
   document.getElementById("tcError").style.display = "none";
+  document.getElementById("tcErrorEnvio").style.display = "none";
+  tiendaIrFase(1, { sinScroll: true, sinValidar: true });
   document.getElementById("tcConfirmar").disabled = false;
   document.getElementById("tcConfirmar").textContent = "Confirmar pedido";
-  document.getElementById("modalTiendaCheckout").classList.add("abierto");
+  tiendaMostrarCheckoutPagina();
 }
 
-function cerrarModalTiendaCheckout() {
-  document.getElementById("modalTiendaCheckout").classList.remove("abierto");
+// El checkout es una página dentro de la tienda (subpanel), como la ficha de producto.
+let TIENDA_CHECKOUT_VUELTA = "catalogo"; // a dónde se vuelve: "ficha" o "catalogo"
+
+// Indicador de progreso: los pasos anteriores quedan "hechos" (✓), el actual resaltado.
+function tiendaPasoCheckout(n) {
+  const pasos = document.getElementById("tcPasos");
+  if (!pasos) return;
+  pasos.dataset.paso = String(n);
+  pasos.querySelectorAll(".tcp-paso").forEach((li) => {
+    const k = Number(li.dataset.n);
+    li.classList.toggle("hecho", k < n || n === 4);
+    li.classList.toggle("actual", k === n);
+    if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+
+// Resumen de lo que se va a pedir (fase 3): producto, envío, pago y total, con enlaces para corregir.
+function tiendaPintarRevision() {
+  const cont = document.getElementById("tcRevision");
+  const producto = TIENDA_PRODUCTO_ELEGIDO;
+  if (!cont || !producto) return;
+  const variante = document.getElementById("tcVarianteGrupo")?.style.display !== "none" ? (document.getElementById("tcVariante")?.value || "") : "";
+  const dir = tiendaLeerDireccionForm();
+  const total = tiendaFormatPrecio(producto.precio_centimos * TIENDA_CHECKOUT_CANTIDAD);
+  const esPaypal = TIENDA_METODO_PAGO === "paypal";
+  const dto = producto.precio_original_centimos > producto.precio_centimos
+    ? `<div class="tcp-rev-fila"><span>Descuento</span><strong>−${Number(producto.descuento_pct) || 0}%</strong></div>` : "";
+  cont.innerHTML = `
+    <div class="tcp-rev-fila"><span>Producto</span><strong>${escapeHtml(producto.nombre)}${variante ? ` · Talla ${escapeHtml(variante)}` : ""} × ${TIENDA_CHECKOUT_CANTIDAD}</strong></div>
+    <div class="tcp-rev-fila"><span>Envío a</span><strong>${escapeHtml(dir.nombre)}<br>${escapeHtml(dir.calle)}<br>${escapeHtml(dir.cp)} ${escapeHtml(dir.ciudad)} (${escapeHtml(dir.provincia)})<br>Tel: ${escapeHtml(dir.telefono)}</strong><button type="button" class="tcp-rev-editar" data-ir="1">Cambiar</button></div>
+    <div class="tcp-rev-fila"><span>Pago</span><strong>${esPaypal ? "PayPal" : "Bizum"}</strong><button type="button" class="tcp-rev-editar" data-ir="2">Cambiar</button></div>
+    ${dto}
+    <div class="tcp-rev-fila tcp-rev-total"><span>Total a pagar</span><strong>${total}</strong></div>`;
+}
+
+// Va a una fase (1-3). Para pasar del envío se exige una dirección válida; si no, se queda en la 1 con el aviso.
+function tiendaIrFase(n, opts = {}) {
+  n = Math.min(3, Math.max(1, Number(n) || 1));
+  const errEnvio = document.getElementById("tcErrorEnvio");
+  Object.values(TIENDA_CAMPOS_DIRECCION).forEach((id) => document.getElementById(id)?.classList.remove("invalido"));
+  if (n >= 2 && !opts.sinValidar) {
+    const fallo = tiendaValidarDireccion(tiendaLeerDireccionForm());
+    if (fallo) {
+      n = 1;
+      if (errEnvio) { errEnvio.textContent = fallo.mensaje; errEnvio.style.display = "block"; }
+      const campo = document.getElementById(TIENDA_CAMPOS_DIRECCION[fallo.campo]);
+      campo?.classList.add("invalido");
+      try { campo?.focus(); } catch {}
+    } else if (errEnvio) errEnvio.style.display = "none";
+  } else if (errEnvio && n === 1 && opts.sinValidar) errEnvio.style.display = "none";
+  TIENDA_FASE = n;
+  [1, 2, 3].forEach((k) => { const el = document.getElementById("tcFase" + k); if (el) el.hidden = k !== n; });
+  tiendaPasoCheckout(n);
+  if (n === 2) tiendaPintarDatosPago();
+  if (n === 3) { tiendaPintarDatosPago(); tiendaPintarRevision(); }
+  if (!opts.sinScroll) {
+    const pag = document.getElementById("tcPagina");
+    try { pag?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
+    if (!document.querySelector("#tcFase1 .invalido")) {
+      try { document.getElementById(["", "tcTituloEnvio", "tcTituloPago", "tcTituloRevisar"][n])?.focus({ preventScroll: true }); } catch {}
+    }
+  }
+}
+
+(function tiendaEnlazarFasesCheckout() {
+  // Botones Atrás / Continuar / Cambiar: un único manejador por data-ir.
+  document.getElementById("tcFormulario")?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-ir]");
+    if (b) tiendaIrFase(Number(b.dataset.ir));
+  });
+  // Enter en los campos de envío = continuar (sin enviar nada por accidente).
+  document.getElementById("tcFase1")?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.matches("input")) { ev.preventDefault(); tiendaIrFase(2); }
+  });
+  // Tocar un paso ya hecho vuelve a él; no se puede saltar a uno sin pasar por el anterior.
+  document.getElementById("tcPasos")?.addEventListener("click", (ev) => {
+    const li = ev.target.closest(".tcp-paso");
+    if (!li || !document.getElementById("tcExito")?.hidden) return;
+    const k = Number(li.dataset.n);
+    if (k <= TIENDA_FASE) tiendaIrFase(k);
+  });
+})();
+
+function tiendaMostrarCheckoutPagina() {
+  const panelTienda = document.getElementById("panel-tienda");
+  const yaEnCheckout = document.getElementById("subpanel-tiendaCheckout")?.classList.contains("activo");
+  if (!yaEnCheckout) {
+    TIENDA_CHECKOUT_VUELTA = document.getElementById("subpanel-tiendaFicha")?.classList.contains("activo") ? "ficha" : "catalogo";
+  }
+  panelTienda.querySelectorAll(":scope > .subtabs button").forEach((b) => b.classList.remove("activo"));
+  panelTienda.querySelectorAll(":scope > .subpanel").forEach((p) => p.classList.remove("activo"));
+  document.getElementById("subpanel-tiendaCheckout").classList.add("activo");
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
+  setTimeout(() => {
+    const primero = ["tcDirNombre", "tcDirCalle", "tcDirCP", "tcDirCiudad", "tcDirProvincia", "tcDirTelefono"]
+      .map((id) => document.getElementById(id)).find((c) => c && !c.value);
+    try { primero?.focus({ preventScroll: true }); } catch {}
+  }, 350);
+}
+
+// Limpia el estado del checkout sin navegar (lo usa "Ver mis pedidos").
+function tiendaLimpiarCheckout() {
   TIENDA_PRODUCTO_ELEGIDO = null;
-  // Devuelve el foco a lo que lo tenía antes de abrir el modal (accesibilidad).
-  try { if (TIENDA_FOCO_PREVIO && document.contains(TIENDA_FOCO_PREVIO)) TIENDA_FOCO_PREVIO.focus(); } catch {}
-  TIENDA_FOCO_PREVIO = null;
 }
 
-// Esc cierra el checkout, como el resto de modales.
-document.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape") return;
-  const modal = document.getElementById("modalTiendaCheckout");
-  if (modal && modal.classList.contains("abierto")) cerrarModalTiendaCheckout();
-});
+// Vuelve a la ficha del producto o al catálogo, de donde se vino.
+function cerrarModalTiendaCheckout() {
+  const volverAFicha = TIENDA_CHECKOUT_VUELTA === "ficha" && TIENDA_FICHA_ID && TIENDA_PRODUCTOS_CACHE[TIENDA_FICHA_ID];
+  tiendaLimpiarCheckout();
+  if (volverAFicha) mostrarTiendaFicha(TIENDA_FICHA_ID);
+  else document.querySelector('#panel-tienda .subtabs button[data-subtab="tiendaCatalogo"]')?.click();
+}
+
+let TIENDA_CONFIRMANDO = false;
 
 async function confirmarPedidoTienda() {
-  if (!TIENDA_PRODUCTO_ELEGIDO) return;
+  if (!TIENDA_PRODUCTO_ELEGIDO || TIENDA_CONFIRMANDO) return;
   const errEl = document.getElementById("tcError");
   errEl.style.display = "none";
   const btn = document.getElementById("tcConfirmar");
@@ -25890,14 +26614,13 @@ async function confirmarPedidoTienda() {
   const metodo = TIENDA_METODO_PAGO;
   const referencia = document.getElementById("tcReferencia").value.trim();
   const cantidad = TIENDA_CHECKOUT_CANTIDAD;
-  const entrega = TIENDA_ENTREGA;
-  const direccion = document.getElementById("tcDireccion").value.trim();
-  if (entrega === "envio" && direccion.length < 10) {
-    errEl.textContent = "Escribe la dirección completa de envío (nombre, calle, código postal, ciudad y teléfono).";
-    errEl.style.display = "block";
-    document.getElementById("tcDireccion").focus();
-    return;
-  }
+  const entrega = "envio"; // la recogida en mano se ha quitado: todo se envía
+  const dir = tiendaLeerDireccionForm();
+  Object.values(TIENDA_CAMPOS_DIRECCION).forEach((id) => document.getElementById(id)?.classList.remove("invalido"));
+  const fallo = tiendaValidarDireccion(dir);
+  if (fallo) { tiendaIrFase(1); return; } // la fase 1 enseña el aviso y marca el campo
+  const direccion = tiendaDireccionComoTexto(dir);
+  TIENDA_CONFIRMANDO = true;
 
   btn.disabled = true;
   btn.textContent = "Enviando...";
@@ -25912,13 +26635,13 @@ async function confirmarPedidoTienda() {
         referencia_pago: referencia,
         metodo_pago: metodo,
         entrega,
-        direccion_envio: entrega === "envio" ? direccion : undefined,
+        direccion: dir,
       }),
     });
     creado = true;
-    // Se recuerda el método de pago; la dirección solo si lo pidió expresamente.
-    const recordar = entrega === "envio" && document.getElementById("tcRecordarDireccion")?.checked;
-    tiendaGuardarLS(TIENDA_PREF_CHECKOUT, { metodo, entrega: recordar ? "envio" : "mano", direccion: recordar ? direccion : "" });
+    // Se recuerda el método de pago; los datos de envío solo si lo pidió expresamente.
+    const recordar = !!document.getElementById("tcRecordarDireccion")?.checked;
+    tiendaGuardarLS(TIENDA_PREF_CHECKOUT, { metodo, dir: recordar ? dir : null });
     tiendaMostrarExitoPedido(r, metodo, entrega, direccion);
     cargaTiendaMisPedidos();
     cargaTiendaCatalogo(); // el stock ha cambiado
@@ -25927,6 +26650,7 @@ async function confirmarPedidoTienda() {
     errEl.style.display = "block";
     cargaTiendaCatalogo(); // por si el error es de stock, refresca lo que queda
   } finally {
+    TIENDA_CONFIRMANDO = false;
     btn.disabled = false;
     btn.textContent = "Confirmar pedido";
     if (creado) btn.disabled = true; // el formulario ya está oculto: evita un segundo envío
@@ -26019,7 +26743,7 @@ function tiendaCodigoHTML(g) {
 
 // Un único manejador de "copiar" para todas las tarjetas de pedidos.
 document.getElementById("panel-tienda")?.addEventListener("click", (ev) => {
-  const b = ev.target.closest(".tienda-orden [data-copiar]");
+  const b = ev.target.closest(".tienda-orden [data-copiar], #subpanel-tiendaCheckout [data-copiar]");
   if (b) tiendaCopiarTexto(b.dataset.copiar, b.dataset.aviso || "Copiado.");
 });
 
@@ -26123,7 +26847,8 @@ function pintarMiPedidoTiendaHTML(g) {
     : "";
   // Mientras no se haya pagado, se recuerda qué poner de concepto.
   const recordatorioPagoHTML = g.estado === "pendiente_pago" && g.codigo
-    ? `<p class="tienda-pedido-aviso">Paga <strong>${tiendaFormatPrecio(g.total)}</strong> por ${b.metodo_pago === "paypal" ? "PayPal" : "Bizum"} con el concepto <strong>${escapeHtml(g.codigo)}</strong>.</p>`
+    ? `<p class="tienda-pedido-aviso">Paga <strong>${tiendaFormatPrecio(g.total)}</strong> por ${b.metodo_pago === "paypal" ? "PayPal" : "Bizum"} con el concepto <strong>${escapeHtml(g.codigo)}</strong>.</p>
+       <div class="tcp-datos-pago compacto">${tiendaDatosPagoHTML(b.metodo_pago === "paypal" ? "paypal" : "bizum", true)}</div>`
     : "";
   // Borrar del historial solo cuando TODAS las unidades están cerradas.
   const cerrado = g.unidades.every((u) => ["cancelado", "enviado"].includes(u.estado));
@@ -27303,7 +28028,7 @@ async function guardarNoticiaRapida(ev) {
     preview.classList.add("nr-subiendo");
     estado.textContent = "Subiendo foto...";
     try {
-      const url = await subirImagenSuelta(file);
+      const url = await subirImagenSuelta(file, { calidad: true });
       document.getElementById("nrImagenUrl").value = url;
       document.getElementById("nrImagenFoco").value = "50% 50%";
       nrPintarFoto(url);
@@ -27311,7 +28036,8 @@ async function guardarNoticiaRapida(ev) {
       estado.textContent = "Foto subida ✓";
       setTimeout(() => { if (estado.textContent === "Foto subida ✓") estado.textContent = ""; }, 2500);
     } catch (err) {
-      estado.textContent = "No se ha podido subir la foto: " + err.message;
+      estado.textContent = err && err.esCalidad ? "⚠️ " + err.message : "No se ha podido subir la foto: " + err.message;
+      if (err && err.esCalidad && window.EOF && EOF.toast) EOF.toast(err.message, "error", 9000);
     } finally {
       btnSubir.disabled = false;
       preview.classList.remove("nr-subiendo");
@@ -29503,3 +30229,85 @@ document.getElementById("faltantesContenido")?.addEventListener("click", (e) => 
 });
 // Al terminar una sincronización completa (GitHub Action) se revisa de nuevo con datos frescos.
 window.addEventListener("relleno-sincronizado", () => faltantesRevisar({ forzar: true }));
+
+
+// ============================================================
+// Auditoría de la base de datos de partidos (Resultados > Calendario de jornadas, justo
+// debajo de «Partidos que faltan por jornada»).
+//
+// Llama a GET/POST /api/admin/sync-partidos/auditoria (solo Responsables). El Worker revisa TODOS
+// los partidos de la temporada de Hypermotion, Primera y Segunda Federación y marca lo imposible
+// o sospechoso (finalizados con fecha futura, marcadores absurdos, grupos equivocados, partidos
+// duplicados, equipos que juegan dos veces en una jornada, equipos de más en un grupo...).
+// «Corregir lo seguro» solo toca lo que tiene arreglo inequívoco; el resto se corrige a mano.
+// ============================================================
+const AUDITORIA_ROTULOS = {
+  FINALIZADO_FUTURO: "Finalizados con fecha futura",
+  PROGRAMADO_CON_MARCADOR_FUTURO: "Con marcador y fecha futura",
+  PROGRAMADO_CON_MARCADOR: "Con marcador pero sin finalizar",
+  FINALIZADO_SIN_MARCADOR: "Finalizados sin marcador",
+  FINALIZADO_NO_CUBIERTO: "Cerrados sin que nadie los cubriera",
+  MARCADOR_INVALIDO: "Marcadores imposibles",
+  MARCADOR_INCOMPLETO: "Marcador a medias",
+  EN_JUEGO_FUTURO: "«En juego» con fecha futura",
+  EN_JUEGO_COLGADO: "«En juego» sin cerrar (más de 5 h)",
+  PENDIENTE_SIN_RESULTADO: "Ya jugados y sin resultado",
+  SIN_FECHA: "Sin fecha", FECHA_INVALIDA: "Fecha no válida", FECHA_FUERA_TEMPORADA: "Fecha fuera de la temporada",
+  JORNADA_INVALIDA: "Jornada no válida", JORNADA_FUERA_DE_CALENDARIO: "Fecha fuera del rango de su jornada",
+  SIN_GRUPO: "Sin grupo", GRUPO_INVALIDO: "Grupo no válido", GRUPO_SOBRANTE: "Grupo en una liga sin grupos",
+  GRUPO_INCORRECTO: "Grupo que no corresponde a sus equipos", EQUIPOS_DE_GRUPOS_DISTINTOS: "Equipos de grupos distintos",
+  EQUIPOS_SIN_GRUPO_CONOCIDO: "Equipos sin grupo conocido (¿nombre mal escrito?)",
+  EQUIPO_EN_VARIOS_GRUPOS: "Equipos que aparecen en varios grupos", EQUIPOS_DE_MAS_EN_GRUPO: "Grupos con equipos de más",
+  DUPLICADO: "Partidos duplicados", EXTERNAL_ID_REPETIDO: "Identificador externo repetido",
+  EQUIPO_REPETIDO_EN_JORNADA: "Equipo que juega dos veces en una jornada", PARTIDOS_DE_MAS_EN_JORNADA: "Jornadas con partidos de más",
+  MISMO_EQUIPO: "Local y visitante iguales", EQUIPO_VACIO: "Equipo sin nombre", NOMBRE_NO_OFICIAL: "Nombres que no son el oficial",
+};
+let auditoriaEnMarcha = false;
+
+function auditoriaPintar(inf, { error, corregidos } = {}) {
+  const cont = document.getElementById("auditoriaContenido");
+  if (!cont) return;
+  if (error) { cont.innerHTML = `<p class="relleno-vacio">⚠️ ${escapeHtml(error)}</p>`; return; }
+  const g = inf.por_gravedad || {};
+  const btnFix = document.getElementById("auditoriaCorregir");
+  if (btnFix) { btnFix.hidden = !inf.corregibles; btnFix.textContent = `🛠 Corregir lo seguro (${inf.corregibles || 0})`; }
+  const cab = `<p class="aud-resumen ${g.critica ? "aud-mal" : g.aviso ? "aud-aviso" : "aud-ok"}">
+    ${g.critica || g.aviso ? "" : "✅ Todo en orden. "}${inf.total_partidos} partidos revisados (${escapeHtml(inf.temporada)}):
+    <strong>${g.critica || 0}</strong> críticos · <strong>${g.aviso || 0}</strong> avisos · ${g.info || 0} informativos.
+    ${corregidos?.length ? `<br>🛠 Corregidos ahora: <strong>${corregidos.length}</strong>.` : ""}</p>`;
+  const grupos = new Map();
+  for (const p of inf.problemas || []) grupos.set(p.tipo, [...(grupos.get(p.tipo) || []), p]);
+  const html = [...grupos.entries()].map(([tipo, lista]) => {
+    const grav = lista[0].gravedad;
+    const filas = lista.slice(0, 40).map((p) => `<li>${p.id ? `<code>#${p.id}</code> ` : ""}${p.partido ? `<strong>${escapeHtml(p.partido)}</strong> ` : ""}
+      <span class="aud-meta">${[p.competicion, p.grupo, p.jornada ? `J${p.jornada}` : "", p.fecha_partido ? String(p.fecha_partido).replace("T", " ") : "", p.marcador].filter(Boolean).map(escapeHtml).join(" · ")}</span>
+      <br><span>${escapeHtml(p.detalle)}</span>${p.fix ? ` <em class="aud-fix">(se puede corregir solo)</em>` : ""}</li>`).join("");
+    return `<details class="aud-grupo aud-${grav}" ${grav === "critica" ? "open" : ""}>
+      <summary>${grav === "critica" ? "🔴" : grav === "aviso" ? "🟠" : "🔵"} ${escapeHtml(AUDITORIA_ROTULOS[tipo] || tipo)} <span class="aud-n">${lista.length}</span></summary>
+      <ul>${filas}${lista.length > 40 ? `<li>… y ${lista.length - 40} más</li>` : ""}</ul></details>`;
+  }).join("");
+  cont.innerHTML = cab + html + (inf.truncado ? `<p class="relleno-ayuda">Se muestran los 800 primeros problemas.</p>` : "");
+}
+
+async function auditoriaEjecutar({ corregir = false } = {}) {
+  if (auditoriaEnMarcha) return;
+  if (corregir && !window.confirm("Se quitará el marcador y el estado «finalizado» a los partidos con fecha futura y se pondrá el grupo correcto donde falle. No se borra ningún partido. ¿Continuar?")) return;
+  auditoriaEnMarcha = true;
+  const cont = document.getElementById("auditoriaContenido");
+  const b1 = document.getElementById("auditoriaEjecutar"), b2 = document.getElementById("auditoriaCorregir");
+  [b1, b2].forEach((b) => { if (b) b.disabled = true; });
+  if (cont) cont.innerHTML = `<p class="relleno-vacio">Auditando los partidos…</p>`;
+  try {
+    const inf = await apiFetch("/api/admin/sync-partidos/auditoria", corregir ? { method: "POST", body: JSON.stringify({ corregir: true }) } : {});
+    auditoriaPintar(inf, { corregidos: inf.corregidos });
+    if (corregir) EOF.toast(`Auditoría: ${inf.corregidos?.length || 0} partido(s) corregido(s)`, "exito");
+  } catch (err) {
+    auditoriaPintar(null, { error: err.message || "No se pudo auditar" });
+  } finally {
+    auditoriaEnMarcha = false;
+    [b1, b2].forEach((b) => { if (b) b.disabled = false; });
+  }
+}
+
+document.getElementById("auditoriaEjecutar")?.addEventListener("click", () => auditoriaEjecutar());
+document.getElementById("auditoriaCorregir")?.addEventListener("click", () => auditoriaEjecutar({ corregir: true }));

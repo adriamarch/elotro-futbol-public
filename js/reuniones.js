@@ -4,7 +4,7 @@
 // - Periodista con acceso: escribe su nombre, marca las franjas que le vienen bien y las guarda.
 //   Ve quién más ha marcado cada franja (para juntar reuniones en grupo), sus reuniones confirmadas
 //   (con enlace de videollamada y descarga a su calendario) y los mejores momentos.
-// - Responsable con sesión iniciada (rol admin): se redirige al panel (Funcionalidades > Reuniones), donde
+// - Responsable con sesión iniciada (rol admin): se redirige al panel (salvo dentro del marco del panel, donde ve la vista de participante) (Funcionalidades > Reuniones), donde
 //   está toda la gestión: agenda, franjas, plantilla, respuestas, confirmar reuniones, título y texto.
 // Backend: /api/reunions/public/* (sesión de cuenta del equipo) y /api/reunions/admin/* (solo Responsables).
 // Todas las horas son hora de Madrid, tal cual (sin conversiones de zona).
@@ -21,6 +21,10 @@
   const K_IDENTIDAD = "eof_reuniones_id";
   const K_SESION = "eof_reuniones_token"; // sesión de colaborador iniciada desde esta página (solo esta pestaña)
   const RUTA = "/reuniones";
+  // Dentro del panel (Solicitar reunión) la página va en un <iframe>: ahí no se redirige al panel (si no, se
+  // abriría el panel dentro del panel, con su barra lateral) y se oculta todo lo que permita salirse del marco.
+  const EN_MARCO = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  if (EN_MARCO) document.documentElement.classList.add("en-marco");
 
   // ---------- fechas (todo en UTC "de pega": son horas de Madrid sin zona) ----------
   const pad = (n) => String(n).padStart(2, "0");
@@ -86,6 +90,8 @@
   };
   // La gestión (agenda, franjas, plantilla, confirmar reuniones, participantes, ajustes) vive ahora en el
   // panel: Funcionalidades > Reuniones. Un Responsable con sesión del panel va directo allí.
+  // En el marco del panel el Responsable ve la página como cualquier participante (marca sus franjas).
+  if (S.responsable && EN_MARCO) S.responsable = false;
   if (S.responsable) { location.replace("/admin/panel.html?ir=funcionalidades.reuniones"); return; }
   let ultimaSync = Date.now(), sinRed = false;
   try {
@@ -171,7 +177,7 @@
     try { t = localStorage.getItem("eof_token"); u = JSON.parse(localStorage.getItem("eof_user") || "null"); } catch { /* sin sesión */ }
     if (t && t !== TOKEN_PANEL && t !== TOKEN_RECHAZADO) {
       TOKEN_PANEL = t; USUARIO = u; TOKEN = t; S.conSesion = true;
-      if (u && u.rol === "admin") { location.replace("/admin/panel.html?ir=funcionalidades.reuniones"); return; }
+      if (u && u.rol === "admin" && !EN_MARCO) { location.replace("/admin/panel.html?ir=funcionalidades.reuniones"); return; }
       S.cargado = false; S.nombre = S.id ? S.nombre : ""; S.autoNombre = false;
       ocultaAcceso(); carga(false);
     } else if (!t && TOKEN_PANEL) {
@@ -938,6 +944,12 @@
     // En vivo: pulso cada 5 s (solo si la pestaña está visible); recarga completa únicamente cuando algo ha cambiado.
     setInterval(pulso, 5000);
     setInterval(pintaVivo, 1000);
+    // En el marco no se puede navegar fuera: se bloquea cualquier enlace que no abra pestaña nueva
+    // (la videollamada sí: lleva target="_blank").
+    if (EN_MARCO) document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (a && a.target !== "_blank" && !(a.getAttribute("href") || "").startsWith("#")) e.preventDefault();
+    }, true);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { sincronizaSesion(); pulso(); } });
     window.addEventListener("online", pulso);
   }

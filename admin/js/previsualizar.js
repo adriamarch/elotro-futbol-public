@@ -66,7 +66,7 @@
     if (dispositivo === "pc") {
       return '<div class="pv-barra-nav" style="height:' + d.barra + 'px">' +
         '<span class="pv-semaforo"><i></i><i></i><i></i></span>' +
-        '<span class="pv-url">' + SVG_CANDADO + 'elotrofutbol.media</span></div>';
+        '<span class="pv-url">' + SVG_CANDADO + 'elotrofutbol.eu</span></div>';
     }
     return '<div class="pv-barra-sup" style="height:' + d.barra + 'px">' +
       '<span class="pv-estado-hora" data-hora>' + hora() + '</span>' +

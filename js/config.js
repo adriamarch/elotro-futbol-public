@@ -1,5 +1,5 @@
 // Dominio propio del Worker, en vez del workers.dev subdomain de la
-// cuenta (elotrofutbol-api.adriamarch2010.workers.dev): ese subdominio se
+// cuenta (el subdominio workers.dev): ese subdominio se
 // ha desactivado solo más de una vez sin que nadie lo tocara, dejando la
 // API entera inalcanzable hasta reactivarlo a mano en el dashboard de
 // Cloudflare. api.elotrofutbol.media es una ruta ([[routes]] en
@@ -436,6 +436,316 @@ function urlNoticia(categoria, slug) {
   return `/futbol/${categoriaUrlSlug(categoria)}/${encodeURIComponent(slug)}`;
 }
 
+// ---------- Cuentas de Cloudinary CAÍDAS (respaldo visual) ----------
+// Si una cuenta de Cloudinary se desactiva (p. ej. por pasarse del plan gratis), TODAS sus
+// imágenes responden 401 y la web se llena de iconos rotos y huecos vacíos. Apuntando aquí su
+// cloud name, la web deja de pedirle imágenes (cero errores 401, páginas más rápidas) y pinta
+// en su lugar la imagen de respaldo del sitio. Además, cualquier imagen de Cloudinary que
+// falle (esté o no en esta lista) se sustituye automáticamente por el respaldo.
+// Cuando la cuenta vuelva a funcionar (o se migre), basta con quitarla de esta lista.
+const EOF_CLOUDS_CAIDAS = [];
+const EOF_IMG_RESPALDO = "/img/sin-imagen.svg";
+const EOF_IMG_RESPALDO_MINI = "/img/sin-imagen-mini.svg";   // para avatares y miniaturas (< 140 px)
+function imgRespaldo(ancho) { return ancho && ancho < 140 ? EOF_IMG_RESPALDO_MINI : EOF_IMG_RESPALDO; }
+
+// Proxy con caché propio (ver proxyImagenCloudinary en _worker.js): las imágenes se piden a
+// Cloudinary UNA vez por variante y después salen de la caché de Cloudflare. Así se gastan
+// muchísimos menos créditos/ancho de banda y, si Cloudinary se cae o se desactiva, lo que ya
+// estaba en caché sigue sirviéndose. Poner a false para pedir directamente a Cloudinary.
+const EOF_IMG_PROXY = true;
+const EOF_CLOUDINARY_HOST = "https://res.cloudinary.com/";
+
+// Autodetección: si una cuenta falla 3 veces SIN servir ni una imagen, se considera caída
+// durante 30 min en ese navegador (se vuelve a probar sola). No hace falta tocar nada.
+const EOF_CAIDA_AUTO_MS = 30 * 60 * 1000;
+const EOF_CAIDA_LS = "eof_cloud_caida";
+function cloudDeUrl(url) {
+  const m = /(?:res\.cloudinary\.com|\/_img)\/([^\/]+)\//.exec(url || "");
+  return m ? m[1] : "";
+}
+function cloudinaryCaidaAuto(cloud) {
+  try {
+    const o = JSON.parse(localStorage.getItem(EOF_CAIDA_LS) || "{}");
+    const t = o && o[cloud];
+    return !!t && Date.now() - t < EOF_CAIDA_AUTO_MS;
+  } catch (e) { return false; }
+}
+function marcarCloudinaryCaida(cloud) {
+  try {
+    const o = JSON.parse(localStorage.getItem(EOF_CAIDA_LS) || "{}") || {};
+    o[cloud] = Date.now();
+    localStorage.setItem(EOF_CAIDA_LS, JSON.stringify(o));
+  } catch (e) { /* sin localStorage: queda solo el respaldo por imagen */ }
+}
+
+function cloudinaryCaida(url) {
+  if (!url || typeof url !== "string") return false;
+  const c = cloudDeUrl(url);
+  if (!c) return false;
+  return EOF_CLOUDS_CAIDAS.indexOf(c) !== -1 || cloudinaryCaidaAuto(c);
+}
+
+// Reescribe una URL de entrega de Cloudinary para que pase por el proxy con caché.
+function cloudinaryViaProxy(url) {
+  if (!EOF_IMG_PROXY || typeof url !== "string") return url;
+  if (url.indexOf(EOF_CLOUDINARY_HOST) !== 0 || url.indexOf("/image/upload/") === -1) return url;
+  return "/_img/" + url.slice(EOF_CLOUDINARY_HOST.length);
+}
+
+(function respaldoImagenesCloudinary() {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  if (window.__eofRespaldoImg) return;
+  window.__eofRespaldoImg = true;
+  const ESTADO_CLOUD = {};
+  document.addEventListener("load", function (ev) {
+    const im = ev.target;
+    if (!im || im.tagName !== "IMG") return;
+    const c = cloudDeUrl(im.currentSrc || im.src || "");
+    if (c && !im.dataset.eofRespaldo) (ESTADO_CLOUD[c] = ESTADO_CLOUD[c] || { ok: 0, fallo: 0 }).ok++;
+  }, true);
+  try {
+    const st = document.createElement("style");
+    st.textContent =
+      "img.img-respaldo{object-fit:cover;background:#0b2342}" +
+      "img.img-respaldo-oculta{display:none!important}";
+    document.head.appendChild(st);
+  } catch (e) { /* sin estilos: solo se pierde el acabado */ }
+  // Los errores de carga no burbujean: se escuchan en fase de captura.
+  document.addEventListener("error", function (ev) {
+    const img = ev.target;
+    if (!img || img.tagName !== "IMG") return;
+    const src = img.currentSrc || img.src || "";
+    // Foto de R2 cuya versión transformada falla: se reintenta UNA vez con el original.
+    const originalR2 = urlOriginalDeR2(src);
+    // Si la URL llevaba marca de agua y falla, primero se prueba con menos marca (sin el texto del
+    // autor y luego sin nada) antes de caer al original sin marcar.
+    if (originalR2 && !img.dataset.eofR2Crudo && typeof r2DegradarMarca === "function") {
+      const menos = r2DegradarMarca(src);
+      if (menos && menos !== src) {
+        const picM = img.closest && img.closest("picture");
+        if (picM) picM.querySelectorAll("source").forEach(function (so) { so.remove(); });
+        img.removeAttribute("srcset");
+        img.removeAttribute("sizes");
+        img.src = menos;
+        return;
+      }
+    }
+    if (originalR2 && !img.dataset.eofR2Crudo) {
+      img.dataset.eofR2Crudo = "1";
+      const picR2 = img.closest && img.closest("picture");
+      if (picR2) picR2.querySelectorAll("source").forEach(function (so) { so.remove(); });
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+      img.src = originalR2;
+      return;
+    }
+    if (!/res\.cloudinary\.com\/|\/_img\//.test(src)) return;   // solo imágenes de Cloudinary
+    if (img.dataset.eofRespaldo) return;                  // ya sustituida (evita bucles)
+    img.dataset.eofRespaldo = "1";
+    const cl = cloudDeUrl(src), est = (ESTADO_CLOUD[cl] = ESTADO_CLOUD[cl] || { ok: 0, fallo: 0 });
+    est.fallo++;
+    if (cl && est.ok === 0 && est.fallo >= 3) marcarCloudinaryCaida(cl);
+    // Dentro del cuerpo de una noticia una foto suelta repetida queda fea: se oculta.
+    if (img.closest && img.closest("#contenidoArticulo")) {
+      img.classList.add("img-respaldo-oculta");
+      const fig = img.closest("figure");
+      if (fig) fig.style.display = "none";
+      return;
+    }
+    const pic = img.closest && img.closest("picture");
+    if (pic) pic.querySelectorAll("source").forEach(function (so) { so.remove(); });
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.onerror = null;
+    img.classList.add("img-respaldo");
+    let anchoImg = 0;
+    try { anchoImg = img.getBoundingClientRect().width; } catch (e) { /* sin medida: respaldo grande */ }
+    img.src = imgRespaldo(anchoImg);
+  }, true);
+})();
+
+// ---------- Fotos y vídeos guardados en R2 (dominio propio) ----------
+// Las subidas nuevas van a R2 (ver subirAR2 en worker/src/index.js) y se sirven desde
+// EOF_R2_HOST. R2 no transforma imágenes, así que el redimensionado/recorte/formato se pide a
+// Cloudflare Image Transformations con /cdn-cgi/image/<opciones>/<url original> (mismo dominio
+// que el sitio; hay que tener activado "Transformations" en la zona elotrofutbol.eu Y permitir como origen
+// de las fotos media.elotrofutbol.media: Cloudflare solo transforma imágenes de la MISMA zona
+// salvo que se añadan en Images > Transformations > Sources).
+// Si esa URL falla (transformaciones sin activar, límite del plan, página en un dominio de
+// pruebas...), el listener de errores de más abajo vuelve solo a la foto original, así que nunca
+// queda un hueco roto. Poner EOF_R2_TRANSFORMAR a false para servir siempre el original.
+// FASE 2: las fotos de R2 llevan la marca del sitio (PNG fijo) y la del autor (texto) dibujadas por
+// Cloudflare con `draw=` en la propia URL /cdn-cgi/image/ (ver EOF_R2_MARCA más abajo). El original
+// guardado en R2 nunca se modifica.
+const EOF_R2_HOST = "https://media.elotrofutbol.media/";
+// Otros dominios públicos del MISMO bucket que también son R2. Las fotos guardadas en la base
+// de datos llevan la URL absoluta con la que se subieron: si algún día se conecta
+// media.elotrofutbol.eu al bucket (misma zona que el sitio => /cdn-cgi/image/ funciona sin
+// permisos extra) y R2_PUBLIC_URL del Worker pasa a ese dominio, las fotos antiguas
+// (.media) y las nuevas (.eu) se siguen reconociendo como R2 sin tocar la base de datos.
+const EOF_R2_HOSTS_EXTRA = ["https://media.elotrofutbol.eu/"];
+const EOF_R2_TRANSFORMAR = true;
+// Host (con barra final) de R2 con el que empieza la URL, o "" si no es de R2.
+function r2HostDe(url) {
+  if (typeof url !== "string") return "";
+  if (url.indexOf(EOF_R2_HOST) === 0) return EOF_R2_HOST;
+  for (const h of EOF_R2_HOSTS_EXTRA) if (url.indexOf(h) === 0) return h;
+  return "";
+}
+// Posición de "/<host de R2>" dentro de `texto` a partir de `desde` (la más cercana), o -1.
+function r2PosHost(texto, desde) {
+  let mejor = -1;
+  for (const h of [EOF_R2_HOST, ...EOF_R2_HOSTS_EXTRA]) {
+    const j = texto.indexOf("/" + h, desde);
+    if (j !== -1 && (mejor === -1 || j < mejor)) mejor = j;
+  }
+  return mejor;
+}
+function esUrlR2(url) {
+  return r2HostDe(url) !== "";
+}
+// Solo se transforman formatos de foto fijos: los GIF (se perdería la animación) y los vídeos se
+// sirven tal cual.
+function esImagenR2Transformable(url) {
+  return esUrlR2(url) && /\.(?:jpe?g|png|webp|avif|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(url);
+}
+function r2Transformada(url, opciones) {
+  if (!EOF_R2_TRANSFORMAR || !esImagenR2Transformable(url)) return url;
+  return "/cdn-cgi/image/" + opciones + "/" + url;
+}
+// Equivalente de realce (EOF_REALCE_FX) con los ajustes de Cloudflare.
+const EOF_R2_REALCE_FX = "sharpen=1,contrast=1.06,saturation=1.12";
+// Desenvuelve una URL /cdn-cgi/image/<opciones>/<original> y devuelve el original ("" si no lo es).
+function urlOriginalDeR2(src) {
+  const k = typeof src === "string" ? src.indexOf("/cdn-cgi/image/") : -1;
+  if (k === -1) return "";
+  const resto = src.slice(k + "/cdn-cgi/image/".length);
+  const j = r2PosHost(resto, 0);
+  return j === -1 ? "" : resto.slice(j + 1);
+}
+
+// Fotograma de portada de un vídeo de R2 (Cloudinary lo sacaba con "so_0"). Lo genera Cloudflare
+// Media Transformations (/cdn-cgi/media/...; se activa junto a Image Transformations en la zona).
+// Acepta MP4 H.264: con otros formatos (webm, mov raro) la URL falla y el <img>/<video> se queda
+// sin portada, como en la fase 1. Ancho permitido por Cloudflare: 10-2000 px.
+function r2PosterVideo(url, ancho, segundo) {
+  if (!esUrlR2(url) || !/\.(?:mp4|m4v|mov|webm|mkv|3gp)(?:[?#]|$)/i.test(url)) return "";
+  const w = Math.max(10, Math.min(2000, Math.round(ancho || 800)));
+  const t = Number.isFinite(segundo) && segundo >= 0 ? Math.min(600, Math.round(segundo)) : 1;
+  return "/cdn-cgi/media/mode=frame,time=" + t + "s,width=" + w + ",format=jpg/" + url;
+}
+
+// ---------- Marca de agua de las fotos de R2 (Cloudflare Images, `draw`) ----------
+// Equivale a EOF_MARCA_AGUA (Cloudinary) pero con las capas de Cloudflare:
+//  - SITIO: PNG fijo (img/marca-agua-sitio.png) arriba a la derecha, al 19 % del ancho de la foto.
+//  - AUTOR: texto "© Nombre" abajo a la izquierda (fuente fonts/marca-autor.ttf), con una copia
+//    negra desplazada 2 px detrás para que se lea sobre cielo o camisetas claras.
+// Las rutas son relativas al dominio del sitio (mismo host que /cdn-cgi/image/). Las posiciones
+// de Cloudflare van en píxeles y el tamaño del texto también, así que se calculan con el ancho
+// pedido a la foto (el PNG sí va en % del ancho: "19p").
+// Apagar todo: activa:false. Apagar solo el texto: autor.activa:false (queda la marca del sitio).
+// OJO: estas funciones solo se usan cuando el llamador pide la marca (marcar === true): ver
+// cloudinaryOptimizada / cloudinaryMiniatura más abajo.
+const EOF_R2_MARCA = {
+  activa: true,
+  logo: "/img/marca-agua-sitio.png",
+  fuente: "/fonts/marca-autor.ttf",
+  anchoMin: 400,        // px: por debajo de este ancho no se marca (avatares y miniaturas)
+  anchoRef: 2400,       // ancho que se supone cuando no se conoce (descargas a tamaño casi original)
+  logoAncho: 19,        // % del ancho de la foto
+  margen: 0.02,         // separación al borde = 2 % del ancho (mín. 6 px)
+  opacidad: 0.92,
+  autor: {
+    activa: true,
+    // Letra = 2,27 % del ancho (como el rótulo de Cloudinary para nombres cortos); los nombres
+    // largos se reducen para no pasar del 26 % del ancho. Mínimo 11 px para que se lea.
+    tamanoRel: 0.0227,
+    topeAncho: 0.26,
+    tamanoMin: 11,
+    maxCaracteres: 40,
+  },
+};
+
+// Valor de una opción de Cloudflare entre comillas simples: se codifica todo lo que separa
+// opciones (, ( ) = ' " / ? # %) además de espacios y acentos.
+function r2EscaparValor(t) {
+  return encodeURIComponent(String(t)).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+
+// Texto del crédito listo para pintar ("© Nombre") o "" si no hay autor / está apagado.
+function r2TextoAutor(credito) {
+  const a = EOF_R2_MARCA.autor;
+  if (!a || !a.activa) return "";
+  let t = String(credito || "").replace(/^\s*©\s*/, "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  if (t.length > a.maxCaracteres) t = t.slice(0, a.maxCaracteres - 1).trim() + "…";
+  return "© " + t;
+}
+
+// Opción `draw=((...),(...))` o "" si no toca marcar. `ancho` = ancho (px) al que se sirve la
+// foto; 0/undefined = se supone EOF_R2_MARCA.anchoRef.
+function marcaAguaR2(ancho, credito) {
+  const m = EOF_R2_MARCA;
+  if (!m.activa) return "";
+  if (ancho && ancho < m.anchoMin) return "";
+  const W = ancho || m.anchoRef;
+  const margen = Math.max(6, Math.round(W * m.margen));
+  const capas = [
+    `(url='${m.logo}',width=${m.logoAncho}p,fit=scale-down,top=${margen},right=${margen},opacity=${m.opacidad})`,
+  ];
+  const texto = r2TextoAutor(credito);
+  if (texto) {
+    const a = m.autor;
+    const tam = Math.max(a.tamanoMin, Math.round(Math.min(a.tamanoRel, a.topeAncho / ((texto.length + 1) * 0.55)) * W));
+    const fuente = `font=(url='${m.fuente}')`;
+    const t = r2EscaparValor(texto);
+    const sombra = Math.max(1, Math.round(tam / 14));
+    capas.push(`(text='${t}',${fuente},color=rgba(0,0,0,0.55),size=${tam},bottom=${Math.max(0, margen - sombra)},left=${margen + sombra})`);
+    capas.push(`(text='${t}',${fuente},color=white,size=${tam},bottom=${margen},left=${margen})`);
+  }
+  return `draw=(${capas.join(",")})`;
+}
+
+// Si una URL con marca falla, se prueba primero SIN el texto del autor (queda la marca del sitio) y
+// después sin ninguna marca; el último recurso es el original (ver el listener de errores).
+// Devuelve la URL degradada o "" si no hay nada más que quitar.
+function r2DegradarMarca(src) {
+  const k = typeof src === "string" ? src.indexOf("/cdn-cgi/image/") : -1;
+  if (k === -1) return "";
+  const ini = k + "/cdn-cgi/image/".length;
+  const j = r2PosHost(src, ini);
+  if (j === -1) return "";
+  const opciones = src.slice(ini, j);
+  const d = opciones.indexOf("draw=(");
+  if (d === -1) return "";
+  // Se recorre el paréntesis de `draw=(` contando niveles (las comillas protegen su contenido).
+  let nivel = 0, comilla = false, fin = -1;
+  const capas = [];
+  let capaIni = -1;
+  for (let i = d + 5; i < opciones.length; i++) {
+    const c = opciones[i];
+    if (c === "'") comilla = !comilla;
+    if (comilla) continue;
+    if (c === "(") {
+      nivel++;
+      if (nivel === 2) capaIni = i;
+    } else if (c === ")") {
+      if (nivel === 2) capas.push(opciones.slice(capaIni, i + 1));
+      nivel--;
+      if (nivel === 0) { fin = i; break; }
+    }
+  }
+  if (fin === -1) return "";
+  const antes = opciones.slice(0, d).replace(/,$/, "");
+  const despues = opciones.slice(fin + 1).replace(/^,/, "");
+  const sinTexto = capas.filter((c) => c.indexOf("(text=") !== 0);
+  const nuevas = sinTexto.length && sinTexto.length < capas.length
+    ? "draw=(" + sinTexto.join(",") + ")"
+    : "";
+  const resto = [antes, nuevas, despues].filter(Boolean).join(",");
+  return src.slice(0, ini) + resto + src.slice(j);
+}
+
 // ---------- Marca de agua automática (arriba a la derecha, dentro de la propia foto) ----------
 // Se pide a Cloudinary como capa (overlay) en la URL de ENTREGA: el archivo original
 // guardado NO se modifica y no hay que hacer nada al subir una foto, todas las fotos públicas
@@ -521,15 +831,24 @@ function marcaAguaComponente(ancho, credito) {
 // Se aplica solo si la URL es realmente de Cloudinary (contiene
 // "/upload/"): los escudos locales (img/escudos/...) y el logo del
 // sitio no pasan por aquí, así que se devuelven tal cual.
-function cloudinaryOptimizada(url, anchoMax, credito) {
+//
+// MARCA DE AGUA: NO se aplica por defecto. Solo se pinta si el llamador pasa marcar === true,
+// y eso solo lo hacen las galerías de contenido de "Subir contenido" (galeria.html y
+// galeria-general.html). Noticias, portada, avatares, autor, minuto a minuto, etc. salen sin marca.
+function cloudinaryOptimizada(url, anchoMax, credito, marcar) {
   if (!url || typeof url !== "string") return url;
+  if (cloudinaryCaida(url)) return imgRespaldo(anchoMax);
+  if (esUrlR2(url)) {
+    const marcaR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(anchoMax, credito) : "";
+    return r2Transformada(url, "format=auto,quality=85,fit=scale-down" + (anchoMax ? `,width=${anchoMax}` : "") + (marcaR2 ? "," + marcaR2 : ""));
+  }
   const marca = "/upload/";
   const i = url.indexOf(marca);
   if (i === -1) return url;
   let transformacion = `f_auto,q_auto,c_limit,dpr_auto${anchoMax ? `,w_${anchoMax}` : ""}`;
-  const marcaAgua = marcaAguaComponente(anchoMax, credito);
+  const marcaAgua = marcar === true ? marcaAguaComponente(anchoMax, credito) : "";
   if (marcaAgua) transformacion += "/" + marcaAgua;
-  return url.slice(0, i + marca.length) + transformacion + "/" + url.slice(i + marca.length);
+  return cloudinaryViaProxy(url.slice(0, i + marca.length) + transformacion + "/" + url.slice(i + marca.length));
 }
 
 // ---------- Miniaturas nítidas y ligeras para galerías ----------
@@ -565,8 +884,18 @@ function realceActivo() {
 }
 
 // "realce" es opcional: si no se indica, se usa la preferencia del dispositivo.
-function cloudinaryMiniatura(url, ancho, recortar, realce, credito) {
+// "marcar" (opcional, por defecto false): true = pintar la marca de agua (solo galerías de
+// "Subir contenido"; ver el comentario de cloudinaryOptimizada).
+function cloudinaryMiniatura(url, ancho, recortar, realce, credito, marcar) {
   if (!url || typeof url !== "string") return url;
+  if (cloudinaryCaida(url)) return imgRespaldo(ancho);
+  if (esUrlR2(url)) {
+    // fit=crop recorta sin ampliar (como c_lfill); gravity=auto elige la zona interesante (g_auto).
+    const formaR2 = recortar === false ? "fit=scale-down" : `fit=crop,gravity=auto,height=${Math.round(ancho * 1.25)}`;
+    const onR2 = realce === undefined ? realceActivo() : !!realce;
+    const marcaMiniR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(ancho, credito) : "";
+    return r2Transformada(url, `${formaR2},width=${ancho},format=auto,quality=82${onR2 ? "," + EOF_R2_REALCE_FX : ""}${marcaMiniR2 ? "," + marcaMiniR2 : ""}`);
+  }
   const marca = "/upload/";
   const i = url.indexOf(marca);
   if (i === -1) return url;
@@ -575,15 +904,18 @@ function cloudinaryMiniatura(url, ancho, recortar, realce, credito) {
   let t = on
     ? `${forma},w_${ancho}/${EOF_REALCE_FX}/f_auto,q_auto:good,fl_progressive`
     : `${forma},w_${ancho},f_auto,q_auto:good,fl_progressive`;
-  const marcaAgua = marcaAguaComponente(ancho, credito);
+  const marcaAgua = marcar === true ? marcaAguaComponente(ancho, credito) : "";
   if (marcaAgua) t += "/" + marcaAgua;
-  return url.slice(0, i + marca.length) + t + "/" + url.slice(i + marca.length);
+  return cloudinaryViaProxy(url.slice(0, i + marca.length) + t + "/" + url.slice(i + marca.length));
 }
 
-function cloudinarySrcset(url, recortar, realce, credito) {
-  if (!url || typeof url !== "string" || url.indexOf("/upload/") === -1) return "";
+function cloudinarySrcset(url, recortar, realce, credito, marcar) {
+  if (!url || typeof url !== "string") return "";
+  if (esUrlR2(url) && !esImagenR2Transformable(url)) return "";
+  if (!esUrlR2(url) && url.indexOf("/upload/") === -1) return "";
+  if (cloudinaryCaida(url)) return "";
   return MINIATURA_ANCHOS
-    .map((w) => `${cloudinaryMiniatura(url, w, recortar, realce, credito)} ${w}w`)
+    .map((w) => `${cloudinaryMiniatura(url, w, recortar, realce, credito, marcar)} ${w}w`)
     .join(", ");
 }
 
@@ -1867,4 +2199,98 @@ function copiarEnlaceCompartir(btn) {
   // Al restaurar la página desde la caché de ida y vuelta (bfcache) no hay visibilitychange fiable.
   window.addEventListener("pageshow", function (e) { if (e && e.persisted) { ocultaDesde = ocultaDesde || (Date.now() - OCULTA_MIN_MS); alVolver(); } });
   window.addEventListener("pagehide", function () { ocultaDesde = Date.now(); });
+})();
+
+// ---------- Fotos de perfil (avatares) que no cargan ----------
+// Los avatares de muchos sitios (cabecera, panel, listados de usuarios, avisos...) se pintan como
+// FONDO CSS (background-image), y un fondo roto no lanza ningún error: se veía un círculo vacío.
+// Aquí se comprueba cada avatar de fondo una vez (por URL) y, si la foto no carga (cuenta de
+// Cloudinary desactivada, enlace caído...), se cambia por una silueta de persona. Los avatares
+// <img> que fallan también pasan a la silueta. Funciona en la web pública y en el panel.
+(function respaldoAvatares() {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  if (window.__eofAvatarRespaldo) return;
+  window.__eofAvatarRespaldo = true;
+
+  const SILUETA = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#9aa8bd"/>' +
+    '<circle cx="32" cy="24" r="11" fill="#fff" fill-opacity=".92"/>' +
+    '<path d="M10 64c0-14 10-22 22-22s22 8 22 22z" fill="#fff" fill-opacity=".92"/></svg>'
+  );
+  // Clases de avatar (user-avatar, avatar-usuario, an-av, avisos-cab-avatar, ini-avatar, reco-avatar...).
+  const RE_AVATAR = /(?:^|[\s_-])(?:avatar|avat|av)(?:$|[\s_-])|avatar/i;
+  const esAvatar = (el) => !!el && typeof el.className === "string" && RE_AVATAR.test(el.className);
+
+  const estado = new Map(); // url -> "ok" | "mal" | [callbacks pendientes]
+  function comprobar(url, alMal) {
+    const e = estado.get(url);
+    if (e === "ok") return;
+    if (e === "mal") { alMal(); return; }
+    if (Array.isArray(e)) { e.push(alMal); return; }
+    const lista = [alMal];
+    estado.set(url, lista);
+    const im = new Image();
+    im.onload = function () { estado.set(url, "ok"); };
+    im.onerror = function () { estado.set(url, "mal"); lista.forEach(function (f) { f(); }); };
+    im.src = url;
+  }
+
+  function urlDeFondo(el) {
+    const bg = el.style && el.style.backgroundImage;
+    const m = bg && /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(bg);
+    const u = m ? m[1] : "";
+    return /^(?:https?:)?\/\//i.test(u) || u.charAt(0) === "/" ? u : "";
+  }
+  function aSilueta(el) {
+    if (el.dataset.eofAvatarMal) return;
+    el.dataset.eofAvatarMal = "1";
+    el.style.backgroundImage = 'url("' + SILUETA + '")';
+    el.style.backgroundSize = "cover";
+    el.style.backgroundPosition = "center";
+    el.classList.remove("user-avatar-foto");
+  }
+  function revisar(raiz) {
+    let lista;
+    try { lista = (raiz || document).querySelectorAll('[style*="background-image"]'); } catch (e) { return; }
+    for (let i = 0; i < lista.length; i++) {
+      const el = lista[i];
+      if (!esAvatar(el) || el.dataset.eofAvatarMal) continue;
+      const u = urlDeFondo(el);
+      if (!u || el.dataset.eofAvatarUrl === u) continue;
+      el.dataset.eofAvatarUrl = u;
+      (function (el2, u2) { comprobar(u2, function () { if (el2.dataset.eofAvatarUrl === u2) aSilueta(el2); }); })(el, u);
+    }
+  }
+
+  let programado = false;
+  function programar() {
+    if (programado) return;
+    programado = true;
+    setTimeout(function () { programado = false; revisar(document); }, 250);
+  }
+  function iniciar() {
+    revisar(document);
+    try {
+      new MutationObserver(programar).observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["style"]
+      });
+    } catch (e) { /* sin observer: queda la comprobación inicial */ }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+
+  // Avatares <img> (no solo de Cloudinary: Google, Discord...) que fallan: silueta.
+  document.addEventListener("error", function (ev) {
+    const img = ev.target;
+    if (!img || img.tagName !== "IMG" || img.dataset.eofAvatarMal) return;
+    if (!esAvatar(img) && !esAvatar(img.parentElement)) return;
+    img.dataset.eofAvatarMal = "1";
+    const pic = img.closest && img.closest("picture");
+    if (pic) pic.querySelectorAll("source").forEach(function (so) { so.remove(); });
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.onerror = null;
+    img.classList.remove("img-respaldo");
+    img.src = SILUETA;
+  }, true);
 })();

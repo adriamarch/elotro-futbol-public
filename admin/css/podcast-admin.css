@@ -83,6 +83,8 @@
 .pca-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--pc-curva)}
 .pca-fila:hover .pca-thumb img{transform:scale(1.05)}
 .pca-sin svg{width:34px;height:34px;opacity:.8}
+/* la portada automática ya lleva el tipo y la marca escritos: la etiqueta superpuesta los tapaba */
+.pca-thumb.pca-auto .pca-tipo{display:none}
 .pca-play{
   position:absolute;right:8px;bottom:8px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
   background:rgba(12,27,46,.72);color:#fff;backdrop-filter:blur(4px);box-shadow:0 4px 10px rgba(0,0,0,.35);

@@ -958,5 +958,23 @@
     "competicion": "tercera_federacion",
     "grupo": "Grupo 14",
     "slug": "cd-santa-amalia"
+  },
+  {
+    "nombre": "UE Cornellà",
+    "competicion": "tercera_federacion",
+    "grupo": "Grupo 5",
+    "slug": "ue-cornella"
+  },
+  {
+    "nombre": "CF Vilanova i la Geltrú",
+    "competicion": "tercera_federacion",
+    "grupo": "Grupo 5",
+    "slug": "cf-vilanova-i-la-geltru"
+  },
+  {
+    "nombre": "CE L’Hospitalet",
+    "competicion": "tercera_federacion",
+    "grupo": "Grupo 5",
+    "slug": "ce-l-hospitalet"
   }
 ]

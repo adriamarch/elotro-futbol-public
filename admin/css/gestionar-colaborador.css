@@ -270,23 +270,17 @@
 .gc-caja .gc-dd-txt small{overflow-wrap:anywhere;}
 .gc-caja .gc-dd-btn .gc-dd-txt b{white-space:nowrap;}
 
-/* Navegadores con anclaje CSS: la lista sale del recorte del modal, se pega al botón y,
-   si no cabe debajo, se voltea hacia arriba sola. */
-@supports (anchor-name:--gc-dd){
-  .gc-caja .gc-dd-btn{anchor-name:--gc-dd;}
-  .gc-caja .gc-dd-lista{
-    position:fixed;position-anchor:--gc-dd;
-    top:calc(anchor(bottom) + 6px);left:anchor(left);right:auto;
-    width:anchor-size(width);
-    position-try-fallbacks:flip-block;
-    position-try-order:most-height;
-    max-height:min(260px,42dvh);
-  }
+/* La lista se abre EN EL FLUJO del modal (empuja el contenido hacia abajo), sin position:fixed ni anclaje CSS.
+   Antes dependía del anclaje (solo Chrome reciente): en móvil u otros navegadores quedaba recortada, tapada por el
+   pie fijo o directamente no aparecía. En el flujo no hay recortes, ni z-index, ni hueco reservado que calcular. */
+.gc-caja .gc-dd-lista{
+  position:static;inset:auto;width:auto;
+  margin:6px 0 0;
+  scroll-margin-bottom:112px;                      /* al abrirla, el scroll la deja por encima del pie fijo */
 }
-/* Sin anclaje (Firefox, Safari antiguo): se reserva hueco bajo la lista al abrirla para que no se recorte */
-@supports not (anchor-name:--gc-dd){
-  .gc-caja .gc-panel:has(.gc-dd-btn[aria-expanded="true"]){padding-bottom:min(240px,38dvh);}
-}
+.gc-caja .gc-dd-lista[hidden]{display:none;}
+.gc-caja .gc-dd-btn,.gc-caja .gc-dd-op,.gc-caja .gc-tab,.gc-caja .ce-switch,.gc-caja .gc-exc-atajo{touch-action:manipulation;}
+.gc-caja #gcMsg{scroll-margin-bottom:112px;}
 
 /* ---------- 3 · Móvil y táctil ---------- */
 @media (max-width:720px){
@@ -311,4 +305,70 @@
 @media (prefers-reduced-motion:reduce){
   .gc-caja .gc-dd-lista{animation:none;}
   .gc-caja .ce-campo select,.gc-caja .gc-dd-btn,.gc-caja .gc-dd-op{transition:none;}
+}
+
+/* =====================================================================
+   v3 · «Gestionar» más cuidado + selector de NIVEL en tarjetas
+   El nivel ya no es un <select> (se veía roto según navegador/tema): son tarjetas con radios reales,
+   accesibles con teclado (flechas) y sin listas flotantes que se recorten.
+   ===================================================================== */
+
+/* ---------- Selector de nivel ---------- */
+.gc-caja .gc-niv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 4px;}
+.gc-caja .gc-niv-op{position:relative;display:block;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.gc-caja .gc-niv-op input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.gc-caja .gc-niv-card{
+  position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;
+  border:1.5px solid var(--gc-linea);border-radius:16px;background:var(--gc-sup-2);
+  transition:border-color .15s,background-color .15s,box-shadow .15s,transform .15s;
+}
+.gc-caja .gc-niv-op:hover .gc-niv-card{border-color:color-mix(in srgb,var(--ce-azul) 45%,var(--borde,#dde3f0));transform:translateY(-1px);}
+.gc-caja .gc-niv-emo{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--ce-azul) 8%,var(--gc-sup));font-size:1.2rem;line-height:1;}
+.gc-caja .gc-niv-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto;}
+.gc-caja .gc-niv-txt b{font-size:.9rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere;}
+.gc-caja .gc-niv-txt small{font-size:.76rem;color:var(--ce-suave);line-height:1.25;overflow-wrap:anywhere;}
+.gc-caja .gc-niv-ok{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--gc-linea);background:var(--gc-sup);color:transparent;transition:background-color .15s,border-color .15s,color .15s,transform .15s;}
+.gc-caja .gc-niv-ok svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+.gc-caja .gc-niv-op input:checked + .gc-niv-card{
+  border-color:var(--ce-azul);background:color-mix(in srgb,var(--ce-azul) 10%,var(--gc-sup));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ce-azul) 18%,transparent),0 12px 22px -16px rgba(29,111,209,.8);
+}
+.gc-caja .gc-niv-op input:checked + .gc-niv-card .gc-niv-ok{background:var(--ce-azul);border-color:var(--ce-azul);color:#fff;transform:scale(1.05);}
+.gc-caja .gc-niv-op input:checked + .gc-niv-card .gc-niv-emo{background:var(--gc-sup);}
+.gc-caja .gc-niv-op input:focus-visible + .gc-niv-card{outline:2px solid var(--ce-azul);outline-offset:2px;}
+.gc-caja .gc-niv-dis{cursor:not-allowed;}
+.gc-caja .gc-niv-dis input{cursor:not-allowed;}
+.gc-caja .gc-niv-dis .gc-niv-card{opacity:.55;transform:none!important;}
+.gc-caja .gc-niv-dis input:checked + .gc-niv-card{opacity:.9;}
+@media (max-width:520px){
+  .gc-caja .gc-niv{grid-template-columns:1fr;}
+  .gc-caja .gc-niv-card{min-height:58px;}
+}
+[data-theme="dark"] .gc-caja .gc-niv-card{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.10);}
+[data-theme="dark"] .gc-caja .gc-niv-emo{background:rgba(255,255,255,.06);}
+[data-theme="dark"] .gc-caja .gc-niv-ok{background:#121823;border-color:rgba(255,255,255,.18);}
+[data-theme="dark"] .gc-caja .gc-niv-op input:checked + .gc-niv-card{background:rgba(76,155,240,.15);border-color:#4c9bf0;box-shadow:0 0 0 3px rgba(76,155,240,.22);}
+[data-theme="dark"] .gc-caja .gc-niv-op input:checked + .gc-niv-card .gc-niv-ok{background:#4c9bf0;border-color:#4c9bf0;}
+[data-theme="dark"] .gc-caja .gc-niv-op input:checked + .gc-niv-card .gc-niv-emo{background:rgba(255,255,255,.1);}
+
+/* ---------- Pulido general del modal ---------- */
+.gc-caja .gc-cuerpo{background:linear-gradient(180deg,var(--gc-sup-2),color-mix(in srgb,var(--gc-sup-2) 70%,var(--gc-sup)));}
+.gc-caja .ce-sec{transition:box-shadow .2s,border-color .2s;}
+.gc-caja .ce-sec:hover{border-color:color-mix(in srgb,var(--ce-azul) 22%,var(--gc-linea));box-shadow:0 1px 2px rgba(12,27,46,.05),0 16px 32px -24px rgba(12,27,46,.55);}
+.gc-caja .ce-sec h4 span{background:linear-gradient(135deg,var(--ce-azul),color-mix(in srgb,var(--ce-azul) 60%,#7ab4ff));color:#fff;}
+.gc-caja .ce-sec h4 span svg{stroke:#fff;}
+.gc-caja .gc-hist{margin-top:14px;padding:10px 14px;border:1px dashed var(--gc-linea);border-radius:14px;background:var(--gc-sup-2);}
+.gc-caja .gc-hist[open]{border-style:solid;}
+.gc-caja .gc-hist summary{display:flex;align-items:center;justify-content:space-between;list-style:none;}
+.gc-caja .gc-hist summary::-webkit-details-marker{display:none;}
+.gc-caja .gc-hist summary::after{content:"";width:16px;height:16px;background:currentColor;opacity:.7;transition:transform .2s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;}
+.gc-caja .gc-hist[open] summary::after{transform:rotate(180deg);}
+.gc-caja .ce-pie .ce-btn-pri{border-radius:999px;padding-inline:26px;box-shadow:0 12px 22px -14px rgba(29,111,209,.95);transition:transform .15s,box-shadow .15s,filter .15s;}
+.gc-caja .ce-pie .ce-btn-pri:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05);}
+.gc-caja .ce-pie .ce-btn-pri:disabled{opacity:.65;cursor:progress;}
+[data-theme="dark"] .gc-caja .gc-cuerpo{background:linear-gradient(180deg,#161c2a,#181f2e);}
+[data-theme="dark"] .gc-caja .gc-hist{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.1);}
+[data-theme="dark"] .gc-caja .ce-sec:hover{border-color:rgba(76,155,240,.3);box-shadow:none;}
+@media (prefers-reduced-motion:reduce){
+  .gc-caja .gc-niv-card,.gc-caja .gc-niv-ok,.gc-caja .ce-sec,.gc-caja .gc-hist summary::after,.gc-caja .ce-pie .ce-btn-pri{transition:none;}
 }

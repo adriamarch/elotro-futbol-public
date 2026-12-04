@@ -165,3 +165,204 @@ html.mapad-fs-on,html.mapad-fs-on body{overflow:hidden}
   /* la lista de estadios (cientos de filas) solo pinta lo que se ve */
   .mapad-item{content-visibility:auto;contain-intrinsic-size:auto 52px}
 }
+
+
+/* =====================================================================================================
+   v2 · Pulido visual y responsive
+   (va al final a propósito: mismo selector, gana el último; sobrio.css sigue mandando donde usa !important)
+   ===================================================================================================== */
+
+/* ---------- pulido ---------- */
+.mapad-stat-valor,.mapad-stat-texto{font-variant-numeric:tabular-nums}
+.mapad-stat-texto{overflow-wrap:anywhere}
+.mapad-stats>div{min-width:0}
+.mapad-prog div{height:10px;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+.mapad-ayuda{padding:10px 14px;border-left:3px solid var(--celeste);border-radius:0 10px 10px 0;background:var(--fondo-alt);color:var(--texto)}
+.mapad-opciones label{min-height:40px}
+.mapad-opciones label:has(input:focus-visible),.mapad-filtro:focus-visible,.mapad-btn:focus-visible,.mapad-link:focus-visible,.mapad-escudo:focus-visible{outline:2px solid var(--celeste);outline-offset:2px}
+.mapad-zoom button:focus-visible{outline:2px solid #fff;outline-offset:2px;border-color:var(--celeste)}
+.mapad-zoom button:active:not(:disabled){transform:scale(.94)}
+.mapad-filtros{flex-wrap:wrap}
+.mapad-filtro{min-height:36px}
+.mapad-lista{scrollbar-width:thin;scrollbar-color:var(--celeste) transparent;overscroll-behavior:contain}
+.mapad-lista::-webkit-scrollbar{width:8px}
+.mapad-lista::-webkit-scrollbar-thumb{background:var(--celeste);border-radius:99px;border:2px solid var(--tarjeta)}
+.mapad-item:hover:not(:has(input:checked)){background:var(--fondo-alt)}
+.mapad-tip{max-width:min(240px,calc(100vw - 32px))}
+.mapad-link{min-height:36px}
+
+/* ---------- pantalla completa: ocupa toda la pantalla real (barras del navegador móvil incluidas) ---------- */
+.mapad-lienzo.mapad-fs{height:100vh;height:100dvh;padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
+
+/* ---------- portátiles / tablets en horizontal ---------- */
+@media (min-width:861px) and (max-width:1180px){
+  .mapad-layout{grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:18px}
+  .mapad-stat-valor{font-size:1.9rem}
+}
+
+/* ---------- tablets en vertical y móviles grandes: una columna ---------- */
+@media (max-width:860px){
+  .mapad-layout{gap:16px}
+  .mapad-lienzo{border-radius:16px}
+  .mapad-hero{border-radius:18px}
+  .mapad-equipo{padding:12px 14px;gap:10px}
+  .mapad-equipo .select-filtro{flex:1 1 220px;max-width:none}
+  .mapad-stat-valor{font-size:2rem}
+  .mapad-lista{max-height:min(320px,52vh)}
+  .mapad-zoom{justify-content:center;gap:8px}
+  .mapad-zoom button{width:44px;height:44px}
+}
+
+/* ---------- móviles ---------- */
+@media (max-width:560px){
+  .mapad-hero{margin:6px 0 16px;border-radius:16px}
+  .mapad-intro{font-size:14px}
+  .mapad-pasos{display:grid;grid-template-columns:1fr;gap:6px;margin-top:14px}
+  .mapad-pasos li{width:100%;font-size:12.5px}
+  .mapad-equipo label{flex:1 1 calc(100% - 66px)}
+  .mapad-equipo .select-filtro{flex:1 1 100%}
+  .mapad-stats{gap:8px}
+  .mapad-stats>div{padding:12px 12px}
+  .mapad-stat-valor{font-size:1.75rem}
+  .mapad-stat-etq{font-size:.68rem}
+  .mapad-opciones{gap:8px}
+  .mapad-opciones label{flex:1 1 auto;justify-content:center}
+  .mapad-acciones{gap:8px}
+  .mapad-btn{flex:1 1 100%}
+  .mapad-leyenda{justify-content:space-between;gap:4px 10px}
+  .mapad-filtros .mapad-filtro{flex:1 1 auto;text-align:center}
+}
+
+/* ---------- móviles pequeños ---------- */
+@media (max-width:380px){
+  .mapad-stat-valor{font-size:1.55rem}
+  .mapad-zoom{gap:6px;padding:8px}
+  .mapad-zoom button{width:42px;height:42px}
+  .mapad-leyenda{font-size:10.5px}
+}
+
+/* ---------- móvil en horizontal: más sitio para el mapa en pantalla completa ---------- */
+@media (max-height:520px) and (orientation:landscape){
+  .mapad-hero{padding:16px 20px}
+  .mapad-pasos{display:none}
+  .mapad-lienzo.mapad-fs .mapad-zoom{padding:4px 8px}
+  .mapad-lienzo.mapad-fs .mapad-zoom button{width:38px;height:38px}
+  .mapad-lienzo.mapad-fs .mapad-leyenda{display:none}
+}
+
+
+/* =====================================================================================================
+   v3 · Rediseño de la página y de las funciones nuevas
+   ===================================================================================================== */
+
+/* ---------- arreglo: las filas ocultas por el buscador/filtro se ocultaban solo en la vista plana ---------- */
+.mapad-item[hidden]{display:none!important}
+
+/* ---------- indicador de pasos (reacciona a lo que haces: data-paso en #mapadApp) ---------- */
+.mapad-pasos li{transition:background .2s,border-color .2s,opacity .2s}
+.mapad-pasos b{position:relative;transition:background .2s}
+.mapad-pasos li{opacity:.62}
+.wrap:has(#mapadApp[data-paso="1"]) .mapad-pasos li:nth-child(1),
+.wrap:has(#mapadApp[data-paso="2"]) .mapad-pasos li:nth-child(2),
+.wrap:has(#mapadApp[data-paso="3"]) .mapad-pasos li:nth-child(3){opacity:1;background:#ffffff33;border-color:#ffffff80}
+.wrap:has(#mapadApp[data-paso="2"]) .mapad-pasos li:nth-child(1),
+.wrap:has(#mapadApp[data-paso="3"]) .mapad-pasos li:nth-child(-n+2){opacity:.9}
+.wrap:has(#mapadApp[data-paso="2"]) .mapad-pasos li:nth-child(1) b,
+.wrap:has(#mapadApp[data-paso="3"]) .mapad-pasos li:nth-child(-n+2) b{background:#2fb44a;color:transparent}
+.wrap:has(#mapadApp[data-paso="2"]) .mapad-pasos li:nth-child(1) b:after,
+.wrap:has(#mapadApp[data-paso="3"]) .mapad-pasos li:nth-child(-n+2) b:after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 13px var(--font-text)}
+
+/* ---------- sin equipo: la barra del equipo pide atención y el panel espera ---------- */
+#mapadApp[data-paso="1"] .mapad-equipo{border-color:var(--celeste);box-shadow:0 0 0 4px rgba(91,184,232,.22),var(--sombra-sm)}
+#mapadApp[data-paso="1"] .mapad-panel .mapad-stats,
+#mapadApp[data-paso="1"] .mapad-panel .mapad-prog{opacity:.5;filter:saturate(.6)}
+.mapad-stats,.mapad-prog{transition:opacity .25s,filter .25s}
+
+/* ---------- barra del equipo ---------- */
+.mapad-equipo{transition:border-color .2s,box-shadow .2s}
+.mapad-equipo .select-filtro{min-height:44px}
+
+/* ---------- estadísticas ---------- */
+.mapad-stats>div{position:relative;overflow:hidden}
+.mapad-stats>div:before{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:currentColor;opacity:.05;pointer-events:none}
+.mapad-stats>div:nth-child(1){color:var(--rojo)}
+.mapad-stats>div:nth-child(2){color:var(--celeste)}
+.mapad-stats>div:nth-child(3){color:var(--marino)}
+.mapad-stats>div:nth-child(4){color:var(--rojo);border-top-color:var(--rojo-oscuro,var(--rojo))}
+.mapad-stats>div>span{color:inherit}
+.mapad-stats .mapad-stat-valor,.mapad-stats .mapad-stat-texto{color:var(--marino-texto)}
+.mapad-stats .mapad-stat-etq{color:var(--texto-suave)}
+.mapad-equiv{margin:-4px 0 0;font-size:.8rem;line-height:1.4;color:var(--texto-suave)}
+.mapad-equiv:empty{display:none}
+.mapad-nivel{display:inline-block;align-self:flex-start;margin:-6px 0 0;padding:5px 12px;border:1px solid var(--borde);border-radius:99px;background:var(--fondo-alt);color:var(--marino-texto);font:600 .78rem/1.3 var(--font-text)}
+.mapad-nivel:empty{display:none}
+
+/* ---------- ordenar ---------- */
+.mapad-orden{display:flex;align-items:center;gap:10px}
+.mapad-orden label{flex:none;font:600 .82rem var(--font-text);color:var(--texto-suave);text-transform:uppercase;letter-spacing:.04em}
+.mapad-orden .select-filtro{flex:1 1 auto;min-width:0;min-height:40px}
+
+/* ---------- marcar / quitar en lote ---------- */
+.mapad-lote{display:flex;flex-wrap:wrap;gap:8px}
+.mapad-lote[hidden]{display:none}
+.mapad-chip{flex:1 1 auto;min-height:40px;padding:0 14px;border:1px solid var(--rojo);border-radius:10px;background:var(--rojo);color:#fff;font:600 .85rem var(--font-text);cursor:pointer;transition:filter .15s,background .15s}
+.mapad-chip:hover{filter:brightness(1.08)}
+.mapad-chip:focus-visible{outline:2px solid var(--celeste);outline-offset:2px}
+.mapad-chip-sec{background:var(--tarjeta);color:var(--marino-texto);border-color:var(--borde)}
+.mapad-chip-sec:hover{filter:none;border-color:var(--celeste);background:var(--fondo-alt)}
+
+/* ---------- lista ---------- */
+.mapad-lista{border-radius:12px}
+.mapad-item label{min-height:54px}
+.mapad-item-km{margin-left:auto;padding-left:8px;flex:none;font:600 .74rem var(--font-text);color:var(--texto-suave);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mapad-item-km:empty{display:none}
+.mapad-item-txt{flex:1 1 auto}
+.mapad-loc{display:grid;flex:none;place-items:center;width:34px;height:34px;margin-right:8px;padding:0;border:1px solid var(--borde);border-radius:50%;background:var(--tarjeta);color:var(--texto-suave);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.mapad-loc svg{width:17px;height:17px}
+.mapad-loc:hover,.mapad-loc:focus-visible{color:var(--celeste);border-color:var(--celeste);background:var(--fondo-alt);outline:none}
+.mapad-loc:focus-visible{box-shadow:0 0 0 3px rgba(91,184,232,.4)}
+.mapad-sinres{margin:0;padding:18px 14px;border:1px dashed var(--borde);border-radius:12px;text-align:center;color:var(--texto-suave);font-size:.9rem}
+.mapad-sinres[hidden]{display:none}
+
+/* ---------- deshacer / quitar todos ---------- */
+.mapad-linkbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mapad-linkbar .mapad-link{align-self:auto}
+
+/* ---------- atajos (solo con teclado) ---------- */
+.mapad-atajos{margin:0;font-size:.74rem;line-height:2;color:var(--texto-suave)}
+.mapad-atajos kbd{display:inline-block;min-width:22px;margin:0 2px;padding:0 6px;border:1px solid var(--borde);border-bottom-width:2px;border-radius:6px;background:var(--fondo-alt);color:var(--marino-texto);font:600 .72rem/1.6 var(--font-text);text-align:center}
+@media (hover:none),(pointer:coarse){.mapad-atajos{display:none}}
+
+/* ---------- aviso con "Deshacer" ---------- */
+.mapad-snack{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:100002;display:flex;align-items:center;gap:14px;max-width:min(440px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:12px;background:#0c1b2e;color:#fff;box-shadow:0 16px 34px -12px #000c;font:500 .9rem/1.3 var(--font-text);transform:translateX(-50%);animation:mapadSnackIn .22s ease-out}
+.mapad-snack[hidden]{display:none}
+.mapad-snack button{flex:none;min-height:36px;padding:0 14px;border:1px solid #ffffff55;border-radius:9px;background:#ffffff1f;color:#fff;font:700 .85rem var(--font-text);cursor:pointer}
+.mapad-snack button:hover{background:#ffffff38}
+.mapad-snack button:focus-visible{outline:2px solid var(--celeste);outline-offset:2px}
+@keyframes mapadSnackIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---------- estadio localizado desde la lista ---------- */
+.mapad-lienzo .mapad-punto.mapad-flash .mapad-ring{stroke:#ffd54a!important;stroke-width:calc(3px*var(--k,1));opacity:1;animation:mapadFlash 1s ease-out 3!important}
+@keyframes mapadFlash{0%{transform:scale(.6);opacity:1}100%{transform:scale(3.4);opacity:0}}
+
+/* ---------- el mapa se queda a la vista mientras recorres el panel (solo escritorio con pantalla alta) ---------- */
+@media (min-width:861px) and (min-height:700px){
+  .mapad-lienzo:not(.mapad-fs){position:sticky;top:96px}
+}
+
+/* ---------- barra de controles: botones agrupados ---------- */
+.mapad-zoom button{transition:background .15s,border-color .15s,transform .1s}
+.mapad-zoom #mapadZoomReset{margin-right:4px}
+.mapad-zoom .sat-vista{margin-left:4px}
+
+/* ---------- accesibilidad ---------- */
+@media (prefers-reduced-motion:reduce){
+  .mapad-snack{animation:none}
+  .mapad-lienzo .mapad-punto.mapad-flash .mapad-ring{animation:none!important;opacity:.9}
+}
+@media (max-width:560px){
+  .mapad-snack{left:12px;right:12px;max-width:none;transform:none;animation:none;justify-content:space-between}
+  .mapad-item-km{display:none}
+  .mapad-orden{flex-wrap:wrap}
+  .mapad-orden label{flex:1 1 100%}
+}

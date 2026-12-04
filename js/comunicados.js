@@ -1,5 +1,5 @@
 /* Comunicados oficiales de ELOTROFÚTBOLTV (/comunicados y /comunicados/<slug>)
-   Lee /api/comunicados (listado) y /api/comunicados/<slug> (detalle). El texto es PLANO: se pinta siempre
+   Lee /api/comunicados (listado) y /api/comunicados/<slug> (detalle). El texto es PLANO (con **negrita** y *cursiva* opcionales): se pinta siempre
    con nodos de texto (nunca como HTML). Los párrafos se separan por línea en blanco; un bloque cuyas líneas
    empiezan por "- " o "• " se pinta como lista; las URL http(s) se convierten en enlaces. */
 (function () {
@@ -134,7 +134,7 @@
     var cuerpo = h("div", "cm-tarjeta-cuerpo");
     cuerpo.appendChild(filaMeta(c, false));
     cuerpo.appendChild(h("h2", "cm-tarjeta-tit", c.titulo));
-    if (c.resumen) cuerpo.appendChild(h("p", "cm-tarjeta-res", c.resumen));
+    if (c.resumen) cuerpo.appendChild(h("p", "cm-tarjeta-res", sinFormato(c.resumen)));
     var leer = h("span", "cm-leer", "Leer comunicado");
     leer.insertAdjacentHTML("beforeend", IC.flecha);
     cuerpo.appendChild(leer);
@@ -151,7 +151,7 @@
     meta.appendChild(conIcono("cm-fecha cm-fecha-claro", IC.cal, fecha(c.fecha)));
     a.appendChild(meta);
     a.appendChild(h("h2", "cm-destacado-tit", c.titulo));
-    if (c.resumen) a.appendChild(h("p", "cm-destacado-res", c.resumen));
+    if (c.resumen) a.appendChild(h("p", "cm-destacado-res", sinFormato(c.resumen)));
     var leer = h("span", "cm-destacado-btn", "Leer comunicado");
     leer.insertAdjacentHTML("beforeend", IC.flecha);
     a.appendChild(leer);
@@ -242,7 +242,7 @@
     function pintar() {
       var lista = items.filter(function (c) {
         if (filtro !== "todos" && tipoOk(c) !== filtro) return false;
-        if (consulta && quitar(c.titulo + " " + (c.resumen || "")).indexOf(consulta) < 0) return false;
+        if (consulta && quitar(c.titulo + " " + sinFormato(c.resumen)).indexOf(consulta) < 0) return false;
         return true;
       });
       zona.textContent = "";
@@ -285,6 +285,24 @@
     }
     if (ultimo < texto.length) el.appendChild(document.createTextNode(texto.slice(ultimo)));
   }
+  /* Formato en línea: ***negrita y cursiva***, **negrita**, *cursiva*. Se pinta siempre con nodos (strong/em), nunca como HTML.
+     Un asterisco pegado a un espacio no abre formato, así que "* elemento" (lista) y "2 * 3" siguen siendo texto normal. */
+  var RE_FORMATO = /\*\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*\*|\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*|\*([^\s*](?:[^*]*?[^\s*])?)\*/g;
+  function conFormato(el, texto) {
+    var re = new RegExp(RE_FORMATO.source, "g"), ultimo = 0, m;
+    texto = String(texto || "");
+    while ((m = re.exec(texto))) {
+      if (m.index > ultimo) conEnlaces(el, texto.slice(ultimo, m.index));
+      var dentro = m[1] || m[2] || m[3], n;
+      if (m[1]) { n = document.createElement("strong"); var e1 = document.createElement("em"); conEnlaces(e1, dentro); n.appendChild(e1); }
+      else { n = document.createElement(m[2] ? "strong" : "em"); conEnlaces(n, dentro); }
+      el.appendChild(n);
+      ultimo = m.index + m[0].length;
+    }
+    if (ultimo < texto.length) conEnlaces(el, texto.slice(ultimo));
+  }
+  /* Texto sin marcas de formato (listados, tarjetas y descripción SEO) */
+  function sinFormato(t) { return String(t || "").replace(new RegExp(RE_FORMATO.source, "g"), function (_, a, b, c) { return a || b || c; }); }
   function pintarCuerpo(contenido) {
     var cuerpo = h("div", "cm-cuerpo");
     String(contenido || "").split(/\n{2,}/).forEach(function (bloque) {
@@ -294,38 +312,57 @@
       var esLista = lineas.every(function (l) { return /^\s*[-•*]\s+\S/.test(l); });
       if (esLista) {
         var ul = h("ul", "cm-lista-txt");
-        lineas.forEach(function (l) { var li = h("li"); conEnlaces(li, l.replace(/^\s*[-•*]\s+/, "")); ul.appendChild(li); });
+        lineas.forEach(function (l) { var li = h("li"); conFormato(li, l.replace(/^\s*[-•*]\s+/, "")); ul.appendChild(li); });
         cuerpo.appendChild(ul);
         return;
       }
       var p = h("p");
       lineas.forEach(function (l, i) {
         if (i) p.appendChild(document.createElement("br"));
-        conEnlaces(p, l);
+        conFormato(p, l);
       });
       cuerpo.appendChild(p);
     });
     return cuerpo;
   }
 
-  /* ---------- barra de progreso de lectura ---------- */
+  /* ---------- barra de progreso de lectura ----------
+     Fluida: las medidas del artículo se cachean (nada de getBoundingClientRect en cada scroll), el scroll solo
+     fija el objetivo y un bucle de rAF acerca el valor mostrado con suavizado hasta llegar. Solo anima transform. */
   function progresoLectura(art) {
     var barra = h("div", "cm-progreso");
     barra.setAttribute("aria-hidden", "true");
     var rel = h("span"); barra.appendChild(rel);
     document.body.appendChild(barra);
-    var pendiente = false;
-    function medir() {
-      pendiente = false;
-      var r = art.getBoundingClientRect();
-      var total = r.height - window.innerHeight * 0.6;
-      var p = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
-      rel.style.transform = "scaleX(" + p.toFixed(3) + ")";
+    var inicio = 0, total = 0, objetivo = 0, actual = 0, raf = 0;
+    function medidas() {
+      inicio = art.getBoundingClientRect().top + window.pageYOffset;
+      total = art.offsetHeight - window.innerHeight * 0.6;
     }
-    function pedirMedida() { if (!pendiente) { pendiente = true; requestAnimationFrame(medir); } }
-    window.addEventListener("scroll", pedirMedida, { passive: true });
-    window.addEventListener("resize", pedirMedida);
-    medir();
+    function calcular() {
+      objetivo = total > 0 ? Math.min(1, Math.max(0, (window.pageYOffset - inicio) / total)) : 1;
+    }
+    function pintar() {
+      raf = 0;
+      var d = objetivo - actual;
+      if (reducir || Math.abs(d) < 0.0006) actual = objetivo;
+      else actual += d * 0.22;
+      rel.style.transform = "scaleX(" + actual.toFixed(4) + ")";
+      if (actual !== objetivo) raf = requestAnimationFrame(pintar);
+    }
+    function pedir() { if (!raf) raf = requestAnimationFrame(pintar); }
+    function alScroll() { calcular(); pedir(); }
+    function alCambiarTamano() { medidas(); calcular(); pedir(); }
+    window.addEventListener("scroll", alScroll, { passive: true });
+    window.addEventListener("resize", alCambiarTamano);
+    window.addEventListener("load", alCambiarTamano);
+    if (window.ResizeObserver) new ResizeObserver(alCambiarTamano).observe(art);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; actual = objetivo; }
+      else alCambiarTamano();
+    });
+    medidas(); calcular(); actual = objetivo;
+    rel.style.transform = "scaleX(" + actual.toFixed(4) + ")";
   }
 
   /* ---------- detalle ---------- */
@@ -340,7 +377,7 @@
     var c = datos.item;
     fijarSeoBasico({
       titulo: c.titulo + " — Comunicados de ELOTROFÚTBOLTV",
-      descripcion: c.resumen || (c.contenido || "").replace(/\s+/g, " ").slice(0, 155),
+      descripcion: sinFormato(c.resumen || (c.contenido || "").replace(/\s+/g, " ").slice(0, 155)),
       urlPath: "/comunicados/" + encodeURIComponent(c.slug),
       tipo: "article",
       migas: [{ nombre: "Comunicados", url: "/comunicados" }, { nombre: c.titulo }]
@@ -368,10 +405,10 @@
     art.appendChild(cab);
 
     var cajaTxt = h("div", "cm-art-cuerpo");
-    if (c.resumen) cajaTxt.appendChild(h("p", "cm-art-res", c.resumen));
+    if (c.resumen) { var pr = h("p", "cm-art-res"); conFormato(pr, c.resumen); cajaTxt.appendChild(pr); }
     cajaTxt.appendChild(pintarCuerpo(c.contenido));
 
-    var pie = h("footer", "cm-pie");
+    var pie = h("div", "cm-pie");  /* div, no footer: footer{} global (style.css/app-movil.css) mete padding enorme */
     var sello = h("div", "cm-sello");
     var ico = h("span", "cm-sello-ico"); ico.innerHTML = IC.firma; sello.appendChild(ico);
     var quien = h("div", "cm-sello-txt");
@@ -389,47 +426,21 @@
     det.appendChild(art);
     det.appendChild(compartir(c));
     root.appendChild(det);
+    if (typeof revelarBotonCompartirNativo === "function") revelarBotonCompartirNativo();
     progresoLectura(art);
     otros(c, det);
   }
 
-  /* ---------- compartir ---------- */
-  function boton(cls, svg, txt) {
-    var b = h(cls.indexOf("<") === 0 ? "span" : "button", "cm-btn");
-    b.innerHTML = svg;
-    var tx = document.createTextNode(txt);
-    b.appendChild(tx);
-    b._tx = tx;
-    return b;
-  }
+  /* ---------- compartir (mismo bloque que el final de las noticias, de config.js) ---------- */
   function compartir(c) {
     var url = location.origin + "/comunicados/" + encodeURIComponent(c.slug);
-    var caja = h("div", "cm-compartir");
-    caja.appendChild(h("span", "cm-compartir-tit", "Compartir"));
-    var copiar = boton("button", IC.enlace, "Copiar enlace");
-    copiar.type = "button";
-    copiar.onclick = function () {
-      var listo = function () { copiar._tx.nodeValue = "Enlace copiado ✓"; copiar.classList.add("ok"); setTimeout(function () { copiar._tx.nodeValue = "Copiar enlace"; copiar.classList.remove("ok"); }, 2000); };
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () { prompt("Copia el enlace:", url); });
-      else prompt("Copia el enlace:", url);
-    };
-    caja.appendChild(copiar);
-    if (navigator.share) {
-      var nat = boton("button", IC.compartir, "Compartir…");
-      nat.type = "button";
-      nat.onclick = function () { navigator.share({ title: c.titulo, url: url }).catch(function () { /* cancelado */ }); };
-      caja.appendChild(nat);
-    }
-    var x = h("a", "cm-btn"); x.innerHTML = IC.x; x.appendChild(document.createTextNode("X"));
-    x.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(c.titulo) + "&url=" + encodeURIComponent(url);
-    x.target = "_blank"; x.rel = "noopener noreferrer";
-    var wa = h("a", "cm-btn"); wa.innerHTML = IC.whatsapp; wa.appendChild(document.createTextNode("WhatsApp"));
-    wa.href = "https://wa.me/?text=" + encodeURIComponent(c.titulo + " " + url);
-    wa.target = "_blank"; wa.rel = "noopener noreferrer";
-    var imp = boton("button", IC.imprimir, "Imprimir");
-    imp.type = "button";
-    imp.onclick = function () { window.print(); };
-    caja.appendChild(x); caja.appendChild(wa); caja.appendChild(imp);
+    var caja = h("div", "cm-compartir-bloque");
+    caja.innerHTML = compartirPaginaHTML({
+      titulo: "¿Te ha gustado?",
+      texto: "Si te ha gustado este comunicado, ¡compártelo!",
+      url: url,
+      tituloCompartido: c.titulo
+    });
     return caja;
   }
 

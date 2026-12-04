@@ -18,7 +18,11 @@
      .func-btn        botones de acción de las tarjetas
    ===================================================================== */
 
-#panel-funcionalidades{
+/* #bloqueEncuestaArticulo: la tarjeta de encuesta (.func-encuesta, .func-chip, .func-btn...) también se
+   pinta dentro del editor de la noticia, fuera de #panel-funcionalidades. Sin estas variables allí, la
+   tarjeta salía sin esquinas, sin franja, con chips/botones sin fondo e iconos como cuadrados macizos. */
+#panel-funcionalidades,
+#bloqueEncuestaArticulo{
   --f-azul:#2563eb;   --f-azul-bg:rgba(37,99,235,.11);
   --f-rojo:#d1132e;   --f-rojo-bg:rgba(209,19,46,.10);
   --f-verde:#16a34a;  --f-verde-bg:rgba(22,163,74,.12);
