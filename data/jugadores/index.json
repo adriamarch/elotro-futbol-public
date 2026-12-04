@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-03",
+ "actualizado": "2026-12-04",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -16,7 +16,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 34
+   "jugadores": 33
   },
   {
    "club": "AD Mérida",
@@ -24,7 +24,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 26
   },
   {
    "club": "Águilas FC",
@@ -32,7 +32,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 26
   },
   {
    "club": "Albacete Balompié",
@@ -40,7 +40,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 36
+   "jugadores": 38
   },
   {
    "club": "Algeciras CF",
@@ -48,7 +48,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 24
+   "jugadores": 25
   },
   {
    "club": "Antequera CF",
@@ -56,7 +56,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 28
   },
   {
    "club": "Arenas Club",
@@ -88,7 +88,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 30
   },
   {
    "club": "Atlético Osasuna B",
@@ -104,7 +104,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 26
+   "jugadores": 27
   },
   {
    "club": "Bergantiños",
@@ -120,7 +120,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 32
+   "jugadores": 33
   },
   {
    "club": "Burgos CF",
@@ -136,7 +136,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 34
   },
   {
    "club": "CD Arnedo",
@@ -160,7 +160,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 37
   },
   {
    "club": "CD Coria",
@@ -184,7 +184,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 37
+   "jugadores": 36
   },
   {
    "club": "CD Extremadura",
@@ -200,7 +200,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 31
+   "jugadores": 32
   },
   {
    "club": "CD Lugo",
@@ -208,7 +208,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 25
+   "jugadores": 26
   },
   {
    "club": "CD Mirandés",
@@ -216,7 +216,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 31
   },
   {
    "club": "CD Tenerife",
@@ -224,7 +224,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 26
+   "jugadores": 29
   },
   {
    "club": "CD Teruel",
@@ -232,7 +232,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 22
+   "jugadores": 21
   },
   {
    "club": "CD Tudelano",
@@ -248,7 +248,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 25
+   "jugadores": 26
   },
   {
    "club": "CE Manresa",
@@ -264,7 +264,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 35
   },
   {
    "club": "Celta Fortuna",
@@ -288,7 +288,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 30
   },
   {
    "club": "Club Marino de Luanco",
@@ -312,7 +312,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 31
+   "jugadores": 30
   },
   {
    "club": "Coruxo",
@@ -328,7 +328,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 24
+   "jugadores": 23
   },
   {
    "club": "Cultural Leonesa",
@@ -336,7 +336,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 31
+   "jugadores": 33
   },
   {
    "club": "Deportivo Alavés B",
@@ -352,7 +352,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 27
   },
   {
    "club": "FC Barcelona Atlètic",
@@ -368,7 +368,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 26
   },
   {
    "club": "Gimnàstic de Tarragona",
@@ -384,7 +384,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 35
   },
   {
    "club": "Girona FC B",
@@ -400,7 +400,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 29
   },
   {
    "club": "Hércules CF",
@@ -456,7 +456,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 25
+   "jugadores": 27
   },
   {
    "club": "Rayo Cantabria",
@@ -472,7 +472,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 30
+   "jugadores": 31
   },
   {
    "club": "RCD Espanyol B",
@@ -488,7 +488,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 30
+   "jugadores": 36
   },
   {
    "club": "Real Avilés Industrial",
@@ -496,7 +496,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 28
   },
   {
    "club": "Real Jaén CF",
@@ -504,7 +504,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 29
   },
   {
    "club": "Real Madrid Castilla",
@@ -512,7 +512,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 37
+   "jugadores": 36
   },
   {
    "club": "Real Murcia CF",
@@ -520,7 +520,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 28
   },
   {
    "club": "Real Oviedo",
@@ -528,7 +528,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 32
+   "jugadores": 33
   },
   {
    "club": "Real Oviedo Vetusta",
@@ -552,7 +552,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 31
   },
   {
    "club": "Real Unión Club",
@@ -560,7 +560,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 28
+   "jugadores": 30
   },
   {
    "club": "Real Valladolid CF",
@@ -568,7 +568,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 39
   },
   {
    "club": "Real Zaragoza",
@@ -584,7 +584,7 @@
    "competicion": "segunda_federacion",
    "grupo": "Grupo 4",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 30
   },
   {
    "club": "Reus FC Reddis",
@@ -648,7 +648,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 30
   },
   {
    "club": "SD Logroñés",
@@ -672,7 +672,7 @@
    "competicion": "segunda_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 23
+   "jugadores": 24
   },
   {
    "club": "Terrassa",
@@ -688,7 +688,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 30
+   "jugadores": 32
   },
   {
    "club": "UD Barbastro",
@@ -704,7 +704,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 25
+   "jugadores": 24
   },
   {
    "club": "UD Las Palmas",
@@ -712,7 +712,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 38
+   "jugadores": 37
   },
   {
    "club": "UD Llanera",
@@ -728,7 +728,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 28
   },
   {
    "club": "UD Logroñés B",
@@ -768,7 +768,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 31
   },
   {
    "club": "Utebo FC",
@@ -792,7 +792,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 27
+   "jugadores": 28
   },
   {
    "club": "Zamora CF",
