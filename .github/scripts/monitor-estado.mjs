@@ -4,8 +4,8 @@
  * Comprueba desde fuera (GitHub Actions) la web, la API y la base de datos, y mantiene
  * data/estado/incidencias.json, que lee public/js/estado-historico.js.
  *
- *   web  -> GET https://elotrofutbol.media/            (503 + página de mantenimiento = mantenimiento)
- *   api  -> GET https://api.elotrofutbol.media/api/health (responde, aunque sea con 503 JSON)
+ *   web  -> GET https://elotrofutbol.eu/            (503 + página de mantenimiento = mantenimiento)
+ *   api  -> GET https://api.elotrofutbol.eu/api/health (responde, aunque sea con 503 JSON)
  *   db   -> campo "database" del JSON de /api/health (true = ok, false = incidencia)
  *
  * Reglas:
@@ -32,8 +32,8 @@ const RETENCION_MS = 120 * 86400000;
 const INTENTOS = 3;
 
 const cfg = () => ({
-  webUrl: process.env.MONITOR_WEB_URL || "https://elotrofutbol.media/",
-  apiUrl: process.env.MONITOR_API_URL || "https://api.elotrofutbol.media/api/health",
+  webUrl: process.env.MONITOR_WEB_URL || "https://elotrofutbol.eu/",
+  apiUrl: process.env.MONITOR_API_URL || "https://api.elotrofutbol.eu/api/health",
   archivo: process.env.MONITOR_ARCHIVO || "data/estado/incidencias.json",
   esperaMs: Number(process.env.MONITOR_ESPERA_MS ?? 20000),
   timeoutMs: Number(process.env.MONITOR_TIMEOUT_MS ?? 20000),
@@ -47,7 +47,7 @@ const recortar = (s, n = 120) => String(s).replace(/\s+/g, " ").trim().slice(0, 
 async function sondear(url, timeoutMs) {
   try {
     const r = await fetch(url, {
-      headers: { "User-Agent": "ElOtroFutbol-Monitor/1.0 (+https://elotrofutbol.media/estado)", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "ElOtroFutbol-Monitor/1.0 (+https://elotrofutbol.eu/estado)", "Cache-Control": "no-cache" },
       signal: AbortSignal.timeout(timeoutMs),
       redirect: "follow",
     });

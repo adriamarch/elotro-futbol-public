@@ -25,14 +25,14 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.elotrofutbol.media" crossorigin>
+<link rel="preconnect" href="https://api.elotrofutbol.eu" crossorigin>
 <link rel="preconnect" href="https://res.cloudinary.com">
 <title id="pageTitle">Galería de contenido — ELOTROFÚTBOLTV</title>
 <meta name="description" content="Fotos del partido, organizadas por equipo.">
-<meta property="og:image" content="https://elotrofutbol.media/img/og-default.png">
+<meta property="og:image" content="https://elotrofutbol.eu/img/og-default.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://elotrofutbol.media/img/og-default.png">
-<link rel="canonical" id="canonicalGaleria" href="https://elotrofutbol.media/galeria">
+<meta name="twitter:image" content="https://elotrofutbol.eu/img/og-default.png">
+<link rel="canonical" id="canonicalGaleria" href="https://elotrofutbol.eu/galeria">
 <link rel="icon" href="/favicon.ico?v=39af2432" sizes="any">
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
@@ -501,7 +501,7 @@ function pintarCabecera(p) {
   const titulo = `Galería de contenido: ${p.equipo_local} ${p.goles_local ?? ""}-${p.goles_visitante ?? ""} ${p.equipo_visitante} — ELOTROFÚTBOLTV`;
   document.getElementById("pageTitle").textContent = titulo;
   { const seoH1 = document.getElementById("seoH1"); if (seoH1) seoH1.textContent = `Fotos del partido ${p.equipo_local} - ${p.equipo_visitante}`; }
-  document.getElementById("canonicalGaleria").href = `https://elotrofutbol.media/galeria/${p.slug}`;
+  document.getElementById("canonicalGaleria").href = `https://elotrofutbol.eu/galeria/${p.slug}`;
   if (typeof fijarSeoBasico === "function") {
     fijarSeoBasico({
       titulo,
@@ -516,7 +516,7 @@ function pintarCabecera(p) {
     cajaCompartir.innerHTML = compartirPaginaHTML({
       titulo: "¿Te gustan las fotos?",
       texto: "Comparte la galería de este partido.",
-      url: `https://elotrofutbol.media/galeria/${p.slug}`,
+      url: `https://elotrofutbol.eu/galeria/${p.slug}`,
       tituloCompartido: titulo.replace(/ — ELOTROFÚTBOLTV$/, ""),
     });
     if (typeof revelarBotonCompartirNativo === "function") revelarBotonCompartirNativo();

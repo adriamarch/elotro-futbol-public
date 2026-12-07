@@ -775,7 +775,7 @@
     var d = 40, ox = 20, oy = by + (barra - d) / 2;
     if (imgs[1]) { x.save(); x.beginPath(); x.arc(ox + d / 2, oy + d / 2, d / 2, 0, Math.PI * 2); x.clip(); contener(x, imgs[1], ox, oy, d); x.restore(); }
     x.textBaseline = "middle"; x.fillStyle = "#ffffff"; x.font = "700 22px " + T; x.fillText("ELOTROFÚTBOLTV", ox + d + 14, by + barra / 2 - 9);
-    x.font = "500 15px " + X; x.fillStyle = "rgba(255,255,255,0.75)"; x.fillText("elotrofutbol.media", ox + d + 14, by + barra / 2 + 12);
+    x.font = "500 15px " + X; x.fillStyle = "rgba(255,255,255,0.75)"; x.fillText("elotrofutbol.eu", ox + d + 14, by + barra / 2 + 12);
     return c;
   }
   function nombreArchivo() {

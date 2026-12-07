@@ -19,11 +19,10 @@
     "not_found_handling": "404-page"
   },
   "routes": [
-    {
-      "pattern": "elotrofutbol.media",
-      "zone_name": "elotrofutbol.media",
-      "custom_domain": true
-    }
+    { "pattern": "elotrofutbol.eu", "custom_domain": true },
+    { "pattern": "www.elotrofutbol.eu", "custom_domain": true },
+    // Dominio antiguo: solo para que el worker lo redirija (301) a elotrofutbol.eu.
+    { "pattern": "elotrofutbol.media", "custom_domain": true }
   ],
   // MAINTENANCE_MODE: interruptor de mantenimiento del SITIO. "true"
   // activa la pantalla de public/mantenimiento.html; "false" (o

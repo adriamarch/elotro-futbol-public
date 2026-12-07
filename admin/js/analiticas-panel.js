@@ -182,11 +182,11 @@ async function apiFetchAnaliticasRed(url, opciones = {}){
 
     // OJO: antes esto era un fetch(url, ...) con "url" como ruta
     // relativa (p.ej. "/api/admin/analiticas/resumen?dias=28"), que el
-    // navegador resolvía contra ESTE mismo dominio (elotrofutbol.media,
+    // navegador resolvía contra ESTE mismo dominio (elotrofutbol.eu,
     // el sitio estático) en vez de contra la API -- de ahí que devolviera
     // siempre 404 (la página 404 del propio sitio, no un error de la
     // API). window.eofApiFetch (definido en js/config.js, cargado en el
-    // <head>) resuelve la URL base correcta (api.elotrofutbol.media, con
+    // <head>) resuelve la URL base correcta (api.elotrofutbol.eu, con
     // failover a la secundaria de Railway) y aquí solo hace falta añadir
     // la cabecera de autenticación, igual que hace apiFetch() en
     // public/admin/js/admin.js.

@@ -9,7 +9,10 @@
   var PREFIJO = "eof_preview_articulo:";
   var K_DISP = "eof_preview_dispositivo";
   var K_ORI = "eof_preview_orientacion";
-  var K_ZOOM = "eof_preview_zoom";
+  var K_ZOOM = "eof_preview_zoom2";
+  // Niveles de zoom fijos (además de "ajustar" = que quepa entero y "ancho" = que llene el ancho y se baje con scroll).
+  var PASOS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  var MAX_ANCHO = 2;
 
   var pid = new URLSearchParams(location.search).get("pid") || "";
   var escenario = document.getElementById("pvEscenario");
@@ -19,6 +22,8 @@
   var btnGirar = document.getElementById("pvGirar");
   var btnZoom = document.getElementById("pvZoom");
   var btnZoomTxt = document.getElementById("pvZoomTxt");
+  var btnMas = document.getElementById("pvZoomMas");
+  var btnMenos = document.getElementById("pvZoomMenos");
 
   // pad = grosor del marco negro alrededor de la pantalla; barra = alto de la barra de estado/navegador.
   var DISP = {
@@ -34,7 +39,13 @@
   var dispositivo = leer(K_DISP, "iphone");
   if (!DISP[dispositivo]) dispositivo = "iphone";
   var horizontal = leer(K_ORI, "v") === "h";
-  var zoomAjustar = leer(K_ZOOM, "ajustar") !== "real";
+  var zoom = leerZoom();
+  function leerZoom() {
+    var v = leer(K_ZOOM, "ancho");
+    if (v === "ajustar" || v === "ancho") return v;
+    var n = parseFloat(v);
+    return n >= 0.3 && n <= 4 ? n : "ancho";
+  }
   var directo = false;
   var escala = 1;
   var temporizadorVivo = null;
@@ -66,7 +77,7 @@
     if (dispositivo === "pc") {
       return '<div class="pv-barra-nav" style="height:' + d.barra + 'px">' +
         '<span class="pv-semaforo"><i></i><i></i><i></i></span>' +
-        '<span class="pv-url">' + SVG_CANDADO + 'elotrofutbol.media</span></div>';
+        '<span class="pv-url">' + SVG_CANDADO + 'elotrofutbol.eu</span></div>';
     }
     return '<div class="pv-barra-sup" style="height:' + d.barra + 'px">' +
       '<span class="pv-estado-hora" data-hora>' + hora() + '</span>' +
@@ -156,7 +167,8 @@
       b.setAttribute("aria-selected", b.getAttribute("data-disp") === dispositivo ? "true" : "false");
     });
     btnGirar.hidden = !(DISP[dispositivo].girar) || directo;
-    btnZoomTxt.textContent = zoomAjustar ? "Ajustar" : "100 %";
+    btnZoomTxt.textContent = zoom === "ajustar" ? "Ajustar" : zoom === "ancho" ? "Ancho" : Math.round(zoom * 100) + " %";
+    btnZoom.title = "Cambiar entre «Ancho» (llena el ancho, se baja con scroll) y «Ajustar» (se ve entero) (tecla F)";
   }
 
   function ajustar() {
@@ -165,10 +177,15 @@
     var disp = document.getElementById("pvDisp");
     var m = medidas();
     var s = 1;
-    if (zoomAjustar) {
-      var aw = escenario.clientWidth - 64, ah = escenario.clientHeight - 74;
-      s = Math.min(1, aw / m.ow, ah / m.oh);
-      s = Math.max(0.2, s);
+    var aw = escenario.clientWidth - 40, ah = escenario.clientHeight - 48;
+    if (zoom === "ajustar") {
+      // Que quepa entero; si sobra sitio se agranda (hasta 2x) en vez de quedarse pequeño.
+      s = Math.max(0.2, Math.min(2, aw / m.ow, ah / m.oh));
+    } else if (zoom === "ancho") {
+      // Llena el ancho disponible (letra grande); el alto se recorre con el scroll del escenario.
+      s = Math.max(0.2, Math.min(MAX_ANCHO, aw / m.ow));
+    } else {
+      s = zoom;
     }
     escala = s;
     caja.style.width = Math.round(m.ow * s) + "px";
@@ -229,11 +246,19 @@
     guardar(K_ORI, horizontal ? "h" : "v");
     render();
   }
-  function alternarZoom() {
-    zoomAjustar = !zoomAjustar;
-    guardar(K_ZOOM, zoomAjustar ? "ajustar" : "real");
+  function fijarZoom(z) {
+    zoom = z;
+    guardar(K_ZOOM, String(z));
     actualizarControles();
     ajustar();
+  }
+  function alternarZoom() { fijarZoom(zoom === "ancho" ? "ajustar" : "ancho"); }
+  function cambiarZoom(dir) {
+    var actual = typeof zoom === "number" ? zoom : escala;
+    var sig = null, i;
+    if (dir > 0) { for (i = 0; i < PASOS.length; i++) if (PASOS[i] > actual + 0.01) { sig = PASOS[i]; break; } }
+    else { for (i = PASOS.length - 1; i >= 0; i--) if (PASOS[i] < actual - 0.01) { sig = PASOS[i]; break; } }
+    if (sig !== null) fijarZoom(sig);
   }
   function recargar() { render(); }
 
@@ -242,6 +267,8 @@
   });
   btnGirar.addEventListener("click", girar);
   btnZoom.addEventListener("click", alternarZoom);
+  btnMas.addEventListener("click", function () { cambiarZoom(1); });
+  btnMenos.addEventListener("click", function () { cambiarZoom(-1); });
   document.getElementById("pvRecargar").addEventListener("click", recargar);
   document.getElementById("pvCerrar").addEventListener("click", function () {
     window.close();
@@ -258,6 +285,9 @@
     else if (k === "4") elegir("pc");
     else if (k === "r") girar();
     else if (k === "f") alternarZoom();
+    else if (k === "+" || k === "=") cambiarZoom(1);
+    else if (k === "-" || k === "_") cambiarZoom(-1);
+    else if (k === "0") fijarZoom("ancho");
   });
 
   var temporizadorRedim = null;

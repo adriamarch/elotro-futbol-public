@@ -22,7 +22,7 @@
 // worker (Cloudflare Pages lo ejecuta en cada fetch, incluidos los
 // internos) y coincidía con la regla del 301, que redirigía de vuelta a
 // la URL bonita -> que reentraba en la reescritura de arriba -> bucle
-// ("elotrofutbol.media te ha redirigido demasiadas veces").
+// ("elotrofutbol.eu te ha redirigido demasiadas veces").
 //
 // La solución no es "arreglar" ese 301: es no tenerlo. Cada noticia ya
 // decide su propio formato de enlace, para siempre, en el momento de
@@ -205,7 +205,7 @@ function paginaMantenimientoSitio(horaHasta) {
 // refuerzo, no una sustitución de esa lógica de cliente.
 // ============================================================
 
-const SEO_DOMINIO_WORKER = "https://elotrofutbol.media";
+const SEO_DOMINIO_WORKER = "https://elotrofutbol.eu";
 const SEO_NOMBRE_SITIO = "ELOTROFÚTBOLTV";
 // Debe coincidir con SEO_IDIOMAS de public/js/seo.js.
 const SEO_IDIOMAS_WORKER = {
@@ -365,7 +365,7 @@ function seoFocoCentroCloudinary(foco, dims, ancho, alto) {
 const OG_DIMS_MEM = new Map();
 const OG_DIMS_TTL_S = 7 * 24 * 3600;
 function claveCacheMedidas(origenAbs) {
-  return new Request(`https://cache.elotrofutbol.media/__ogdims/${encodeURIComponent(origenAbs)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__ogdims/${encodeURIComponent(origenAbs)}`);
 }
 async function medidasFotoCloudinary(origenAbs) {
   const marca = "/upload/";
@@ -1070,12 +1070,12 @@ function inyectarSeoEnHtml(html, bloqueSeo) {
 }
 
 // Dado un slug, intenta traer el artículo desde la API pública (mismo
-// endpoint que usa el cliente, api.elotrofutbol.media) con un timeout
+// endpoint que usa el cliente, api.elotrofutbol.eu) con un timeout
 // corto: si la API tarda o falla, se sirve el HTML sin tocar (fallback
 // automático a seo.js en cliente, que sigue estando intacto) en vez de
 // retrasar o romper la respuesta al lector real.
 async function obtenerArticuloParaSeo(slug, timeoutMs = 3000) {
-  const principal = await obtenerArticuloDesdeApi("https://api.elotrofutbol.media", slug, timeoutMs);
+  const principal = await obtenerArticuloDesdeApi("https://api.elotrofutbol.eu", slug, timeoutMs);
   // null = la app respondió con su 404 JSON (no existe): se respeta.
   if (principal === null || (principal && !principal.errorTransitorio)) return principal;
   // Principal caída o con error: la API secundaria (Railway) está
@@ -1159,7 +1159,7 @@ const PROG_MEM = new Map(); // slug -> { prog, t } (por isolate; la Cache API cu
 const PROG_MEM_MAX = 200;
 
 function claveCacheProgramada(slug) {
-  return new Request(`https://cache.elotrofutbol.media/__prog/${encodeURIComponent(slug)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__prog/${encodeURIComponent(slug)}`);
 }
 
 // Hora programada (SQLite UTC "YYYY-MM-DD HH:MM:SS") -> ms. NaN si no se entiende.
@@ -1262,7 +1262,7 @@ function claveImagenSocial(origenAbs, foco) {
   return `${origenAbs}|${seoFocoClave(foco)}|v6`;
 }
 function claveCacheImagenSocial(clave) {
-  return new Request(`https://cache.elotrofutbol.media/__ogimg/${encodeURIComponent(clave)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__ogimg/${encodeURIComponent(clave)}`);
 }
 
 // Lista ordenada de candidatas (sin repetir). Solo Cloudinary admite recortes.
@@ -1581,7 +1581,7 @@ const ART_MEM_MAX = 60;
 const ART_REFRESCANDO = new Set(); // evita que 50 visitas simultáneas lancen 50 refrescos
 
 function claveCacheArticulo(slug) {
-  return new Request(`https://cache.elotrofutbol.media/__art/${encodeURIComponent(slug)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__art/${encodeURIComponent(slug)}`);
 }
 
 async function leerArticuloCache(slug) {
@@ -2207,7 +2207,7 @@ async function servir404Real(env, baseUrlComoTexto) {
 // de un isolate frío espera la API, con tope de 700 ms. Si algo falla, la
 // portada se sirve exactamente igual que antes.
 // ============================================================
-const HERO_EDGE_API = "https://api.elotrofutbol.media/api/articles?destacado=1&limit=5";
+const HERO_EDGE_API = "https://api.elotrofutbol.eu/api/articles?destacado=1&limit=5";
 const HERO_EDGE_FRESCO_MS = 30000;
 const HERO_EDGE_MAX_EDAD_MS = 10 * 60 * 1000;
 const HERO_EDGE_ANCHOS = [360, 540, 720, 900, 1200];
@@ -2358,7 +2358,7 @@ async function obtenerUltimasNoticiasParaBot() {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 1500); // accesorio: no debe retrasar la tarjeta
   try {
-    const resp = await fetch("https://api.elotrofutbol.media/api/articles?limit=15", {
+    const resp = await fetch("https://api.elotrofutbol.eu/api/articles?limit=15", {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -2416,7 +2416,7 @@ async function obtenerPartidosPortadaParaBot() {
     const controlador = new AbortController();
     const timeoutId = setTimeout(() => controlador.abort(), 1500);
     try {
-      const resp = await fetch(`https://api.elotrofutbol.media/api/results?${consulta}`, {
+      const resp = await fetch(`https://api.elotrofutbol.eu/api/results?${consulta}`, {
         signal: controlador.signal,
         headers: { "Accept": "application/json" },
       });
@@ -2563,7 +2563,7 @@ async function obtenerNoticiasCategoriaParaBot(cat, club) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 3000);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media/api/articles?${consulta}&limit=40`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/articles?${consulta}&limit=40`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -2666,7 +2666,7 @@ async function obtenerJsonApiParaBot(ruta) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 3000);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media${ruta}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu${ruta}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -3311,8 +3311,8 @@ function inyectarPlantillaParaBot(html, competicion, datos, historico = false) {
 // SITEMAPS Y RSS EN EL DOMINIO DEL SITIO
 //
 // robots.txt anuncia /sitemap-noticias.xml, /sitemap-news.xml,
-// /sitemap-clubes.xml y /rss.xml en elotrofutbol.media, pero esos
-// documentos los genera la API (api.elotrofutbol.media). Solo
+// /sitemap-clubes.xml y /rss.xml en elotrofutbol.eu, pero esos
+// documentos los genera la API (api.elotrofutbol.eu). Solo
 // /sitemap-noticias.xml tenía ruta propia en el worker de la API; los
 // demás devolvían 404 en el dominio del sitio (Google exige que un
 // sitemap viva en el mismo host que robots.txt). Aquí se piden a la API
@@ -3350,7 +3350,7 @@ const FEED_MEM = new Map(); // path -> { cuerpo, t }
 const FEED_REFRESCANDO = new Set();
 
 function claveCacheFeed(path) {
-  return new Request(`https://cache.elotrofutbol.media/__feed${path}`);
+  return new Request(`https://cache.elotrofutbol.eu/__feed${path}`);
 }
 
 async function leerFeedCache(path) {
@@ -3388,7 +3388,7 @@ async function pedirFeedAApi(path, cfg, timeoutMs) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), timeoutMs);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media${path}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu${path}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/xml, text/xml, */*" },
     });
@@ -3483,7 +3483,7 @@ const FORMULARIO_PREVIEW_FIJO = {
 };
 
 async function obtenerFormularioPublicoParaPreview(slug) {
-  for (const base of ["https://api.elotrofutbol.media"]) {
+  for (const base of ["https://api.elotrofutbol.eu"]) {
     const controlador = new AbortController();
     const timeoutId = setTimeout(() => controlador.abort(), 2500);
     try {
@@ -3534,7 +3534,7 @@ async function servirFormularioConPreview(request, env, url) {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return respuesta;
   if (respuesta.status !== 200 || !(respuesta.headers.get("Content-Type") || "").includes("text/html")) return respuesta;
   try {
-    const origen = "https://elotrofutbol.media";
+    const origen = "https://elotrofutbol.eu";
     const fijo = FORMULARIO_PREVIEW_FIJO[slug];
     let datos = fijo || null;
     if (!datos) {
@@ -3581,7 +3581,7 @@ async function obtenerNoticiaRapidaParaPreview(id) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 2500);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media/api/noticias-rapidas/${id}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/noticias-rapidas/${id}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -3603,7 +3603,7 @@ async function servirNoticiaRapidaConPreview(request, env, url, ctx) {
   try {
     const nr = await obtenerNoticiaRapidaParaPreview(id);
     if (!nr) return respuesta;
-    const origen = "https://elotrofutbol.media";
+    const origen = "https://elotrofutbol.eu";
     const titulo = resumirTextoSeo(nr.titulo, 110) || "Noticia rápida";
     const descripcion = resumirTextoSeo(nr.subtitulo, 200) || "Noticia rápida del fútbol no profesional en ELOTROFÚTBOLTV.";
     const img = nr.imagen_url
@@ -3706,7 +3706,7 @@ const CSP_SCRIPT_ANUNCIOS = [
 ];
 const CSP_SCRIPT_BASE = ["https://challenges.cloudflare.com", "https://accounts.google.com", "https://alcdn.msauth.net"];
 const CSP_CONNECT_BASE = [
-  "https://api.elotrofutbol.media", "https://elotro-futbol-api-production.up.railway.app",
+  "https://api.elotrofutbol.eu", "https://elotro-futbol-api-production.up.railway.app",
   "https://accounts.google.com", "https://login.microsoftonline.com",
   "https://fonts.googleapis.com", "https://fonts.gstatic.com",
 ];
@@ -3786,11 +3786,19 @@ const manejadorPrincipal = {
       });
     }
 
-    // www -> dominio sin www (301): una sola versión indexable. Lo ideal es además una
-    // Redirect Rule en Cloudflare; esto solo actúa si el tráfico de www llega al worker.
-    if (url.hostname === "www.elotrofutbol.media") {
-      url.hostname = "elotrofutbol.media";
-      return Response.redirect(url.toString(), 301);
+    // Dominio canónico: elotrofutbol.eu (sin www). Cualquier otro host que llegue al
+    // worker (www.elotrofutbol.eu y el dominio antiguo .media, con o sin www) se
+    // redirige aquí, conservando ruta y query, para que haya una sola versión indexable.
+    // 301 en GET/HEAD; 308 en el resto para no perder el método ni el cuerpo.
+    if (
+      url.hostname === "www.elotrofutbol.eu" ||
+      url.hostname === "elotrofutbol.media" ||
+      url.hostname === "www.elotrofutbol.media"
+    ) {
+      url.hostname = "elotrofutbol.eu";
+      url.port = "";
+      const permanente = request.method === "GET" || request.method === "HEAD" ? 301 : 308;
+      return Response.redirect(url.toString(), permanente);
     }
 
     // ============================================================
@@ -3866,7 +3874,7 @@ const manejadorPrincipal = {
     // archivo directamente (ver tabla en la documentación de
     // "html_handling"). Ese 307 automático de Cloudflare, sumado a nuestra
     // reescritura interna, es lo que producía el bucle infinito
-    // ("elotrofutbol.media te ha redirigido demasiadas veces"), incluso
+    // ("elotrofutbol.eu te ha redirigido demasiadas veces"), incluso
     // ya sin ningún 301 propio en este archivo. Pidiendo directamente la
     // ruta canónica "/noticia" evitamos que Cloudflare tenga que redirigir
     // nada, ni siquiera internamente.
@@ -4194,7 +4202,7 @@ const manejadorPrincipal = {
     // siempre llegaba al navegador para la portada, JAMÁS la excepción.
     // widgets.html embebe la portada en vivo dentro de un <iframe> como
     // vista previa de los widgets (ver más abajo, frame-src ya incluye
-    // "elotrofutbol.media"), pero frame-src solo gobierna lo que la página
+    // "elotrofutbol.eu"), pero frame-src solo gobierna lo que la página
     // que EMBEBE tiene permitido cargar en su iframe -- quien decide si esa
     // página puede SER embebida es su propia cabecera frame-ancestors. Con
     // "none" en la portada, el navegador bloqueaba el framing igualmente
@@ -4274,7 +4282,7 @@ const manejadorPrincipal = {
     // en public/_headers para permitir que esta página se auto-embeba en
     // un <iframe> (su vista previa en vivo de los widgets) nunca llegaba
     // a aplicarse: el navegador seguía recibiendo la CSP por defecto sin
-    // "elotrofutbol.media" en frame-src y bloqueaba el iframe. La única
+    // "elotrofutbol.eu" en frame-src y bloqueaba el iframe. La única
     // forma fiable de fijar cabeceras aquí es construir la Response a
     // mano, como se hace ya arriba con /mantenimiento.html.
     //
@@ -4285,15 +4293,15 @@ const manejadorPrincipal = {
     // al navegador tras seguir la redirección, así que esta rama nunca
     // se ejecutaba y la respuesta acababa saliendo directamente de
     // env.ASSETS.fetch() con el _headers "global" (el que NO tiene
-    // api.elotrofutbol.media en frame-src). Por eso hay que cubrir las
+    // api.elotrofutbol.eu en frame-src). Por eso hay que cubrir las
     // dos variantes de la ruta.
     //
     // OJO 2: widgets.html ya no auto-embebe el sitio: la vista previa
     // carga /widgets/* desde el worker de la API (ORIGEN_WIDGETS =
-    // "https://api.elotrofutbol.media" en widgets.html), que SÍ sirve
+    // "https://api.elotrofutbol.eu" en widgets.html), que SÍ sirve
     // HTML embebible. Por eso frame-src tiene que incluir
-    // "api.elotrofutbol.media"; sin él el navegador bloquea las cuatro
-    // vistas previas con ERR_BLOCKED_BY_CSP. "elotrofutbol.media" se
+    // "api.elotrofutbol.eu"; sin él el navegador bloquea las cuatro
+    // vistas previas con ERR_BLOCKED_BY_CSP. "elotrofutbol.eu" se
     // mantiene por compatibilidad con la vista previa anterior.
     if ((path === "/widgets.html" || path === "/widgets") && request.method === "GET") {
       const respuesta = await env.ASSETS.fetch(request);
@@ -4307,7 +4315,7 @@ const manejadorPrincipal = {
       nuevas.delete("Content-Security-Policy");
       nuevas.set(
         "Content-Security-Policy",
-        construirCSP({ frameSrcExtra: ["https://elotrofutbol.media", "https://api.elotrofutbol.media"] })
+        construirCSP({ frameSrcExtra: ["https://elotrofutbol.eu", "https://api.elotrofutbol.eu"] })
       );
       return new Response(respuesta.body, { status: respuesta.status, headers: nuevas });
     }

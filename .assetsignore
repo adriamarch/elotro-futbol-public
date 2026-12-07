@@ -1,6 +1,6 @@
 # Archivos que NO deben subirse como assets públicos del sitio.
 # (wrangler.jsonc usa "directory": "." así que, sin esto, todo lo que hay
-# en esta carpeta se serviría en https://elotrofutbol.media/<archivo>.)
+# en esta carpeta se serviría en https://elotrofutbol.eu/<archivo>.)
 #
 # Código del Worker y configuración de despliegue
 _worker.js

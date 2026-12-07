@@ -5,7 +5,7 @@
 (function (raiz) {
   "use strict";
 
-  const URL_FUENTE = "https://www.google.com/preferences/source?q=elotrofutbol.media";
+  const URL_FUENTE = "https://www.google.com/preferences/source?q=elotrofutbol.eu";
   const CLAVE = "eof_gn_oculto_hasta";
   const DIAS_OCULTA = 30;
   const PERMITE_CERRAR = true;

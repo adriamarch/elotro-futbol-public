@@ -13628,7 +13628,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
         errMsg.style.display = "block";
       }
       if (ultimoSlugGaleria) {
-        const urlGaleria = `https://elotrofutbol.media/galeria/${ultimoSlugGaleria}`;
+        const urlGaleria = `https://elotrofutbol.eu/galeria/${ultimoSlugGaleria}`;
         linkGaleriaSubida.innerHTML = tarjetaLinkGaleriaHTML(urlGaleria);
         linkGaleriaSubida.style.display = "flex";
       } else {
@@ -16955,7 +16955,7 @@ La primera vez que inicies sesión, el sistema te solicitará añadir un correo 
 
 ¡Muchas gracias por tu colaboración! 👌
 
-https://elotrofutbol.media/admin/login`;
+https://elotrofutbol.eu/admin/login`;
 }
 
 document.getElementById("btnEnviarMensajePasswordGenerada")?.addEventListener("click", async () => {
@@ -21217,7 +21217,7 @@ document.getElementById("btnHistorialSiguiente")?.addEventListener("click", () =
 // publicada (o de cualquiera de la lista) y ofrece copiarlo o, en el caso
 // de X, abrir directamente el compositor con el texto prellenado (única
 // red cuya API de intents lo permite sin pasar por su App Review).
-const SITIO_PUBLICO_URL = "https://elotrofutbol.media";
+const SITIO_PUBLICO_URL = "https://elotrofutbol.eu";
 
 function quitarEtiquetasHtml(html) {
   const tmp = document.createElement("div");

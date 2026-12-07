@@ -371,7 +371,7 @@
   // enlace y hashtags. Reutiliza las clases del modal de compartir del panel (admin.css).
   const CABECERA_RED = { comunicado: "📣 COMUNICADO OFICIAL", aviso: "⚠️ AVISO", rectificacion: "✏️ RECTIFICACIÓN", novedad: "🆕 NOVEDAD" };
   const HASHTAG_TIPO = { comunicado: "#Comunicado", aviso: "#Aviso", rectificacion: "#Rectificacion", novedad: "#Novedad" };
-  const SITIO = (typeof SITIO_PUBLICO_URL === "string" && SITIO_PUBLICO_URL) || "https://elotrofutbol.media";
+  const SITIO = (typeof SITIO_PUBLICO_URL === "string" && SITIO_PUBLICO_URL) || "https://elotrofutbol.eu";
   const ICO_COPIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 
   function textosRedes(it) {

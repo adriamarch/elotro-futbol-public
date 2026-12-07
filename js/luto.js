@@ -301,7 +301,7 @@
       /* Mismo motor que el resto de la web (dominio de la API + failover) si config.js ya cargó. */
       var pedir = typeof window.eofApiFetch === "function"
         ? window.eofApiFetch("/api/luto")
-        : fetch("https://api.elotrofutbol.media/api/luto", { headers: { Accept: "application/json" } });
+        : fetch("https://api.elotrofutbol.eu/api/luto", { headers: { Accept: "application/json" } });
       pedir
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {

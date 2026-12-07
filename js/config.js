@@ -2,10 +2,10 @@
 // cuenta (elotrofutbol-api.adriamarch2010.workers.dev): ese subdominio se
 // ha desactivado solo más de una vez sin que nadie lo tocara, dejando la
 // API entera inalcanzable hasta reactivarlo a mano en el dashboard de
-// Cloudflare. api.elotrofutbol.media es una ruta ([[routes]] en
+// Cloudflare. api.elotrofutbol.eu es una ruta ([[routes]] en
 // worker/wrangler.toml) sobre un dominio que gestionamos nosotros, así
 // que no depende de esa configuración de cuenta.
-const API_URL = "https://api.elotrofutbol.media";
+const API_URL = "https://api.elotrofutbol.eu";
 
 // URL de la API secundaria (Railway), usada como respaldo por apiFetch()
 // cuando la primaria no responde. Se puede sobrescribir definiendo
