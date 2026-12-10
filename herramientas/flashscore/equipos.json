@@ -452,13 +452,13 @@
   },
   {
     "fs_id": "djPpJ4we",
-    "fs_slug": "arenas-getxo",
-    "fs_nombre": "Arenas Getxo",
+    "fs_slug": "arenas-club",
+    "fs_nombre": "Arenas Club de Getxo",
     "club": "Arenas Club",
     "slug": "arenas-club",
     "competicion": "primera_federacion",
     "grupo": "Grupo 1",
-    "puntuacion": 0.85,
+    "puntuacion": 1.0,
     "manual": false
   },
   {
@@ -1055,7 +1055,7 @@
   {
     "fs_id": "SKbpVP5K",
     "fs_slug": "fc-barcelona",
-    "fs_nombre": "FC Barcelona",
+    "fs_nombre": "Barcelona",
     "club": "FC Barcelona Atlètic",
     "slug": "fc-barcelona-atletic",
     "competicion": "segunda_federacion",
@@ -1714,5 +1714,49 @@
     "puntuacion": 0.85,
     "manual": false,
     "sin_plantilla": true
+  },
+  {
+    "fs_id": "hxt57t2q",
+    "fs_slug": "alaves",
+    "fs_nombre": "Alavés",
+    "club": "Deportivo Alavés B",
+    "slug": "deportivo-alaves-b",
+    "competicion": "segunda_federacion",
+    "grupo": "Grupo 1",
+    "puntuacion": 0.85,
+    "manual": false
+  },
+  {
+    "fs_id": "ETdxjU8a",
+    "fs_slug": "ca-osasuna",
+    "fs_nombre": "Osasuna",
+    "club": "Atlético Osasuna B",
+    "slug": "atletico-osasuna-b",
+    "competicion": "segunda_federacion",
+    "grupo": "Grupo 2",
+    "puntuacion": 0.85,
+    "manual": false
+  },
+  {
+    "fs_id": "4jl02tPF",
+    "fs_slug": "elche-cf",
+    "fs_nombre": "Elche",
+    "club": "Elche Ilicitano",
+    "slug": "elche-ilicitano",
+    "competicion": "segunda_federacion",
+    "grupo": "Grupo 3",
+    "puntuacion": 0.85,
+    "manual": false
+  },
+  {
+    "fs_id": "h8oAv4Ts",
+    "fs_slug": "sevilla",
+    "fs_nombre": "Sevilla",
+    "club": "Sevilla Atlético",
+    "slug": "sevilla-atletico",
+    "competicion": "segunda_federacion",
+    "grupo": "Grupo 4",
+    "puntuacion": 0.85,
+    "manual": false
   }
 ]
