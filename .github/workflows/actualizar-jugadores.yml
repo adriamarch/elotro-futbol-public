@@ -156,7 +156,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/jugadores data/estadisticas herramientas/flashscore/equipos.json
           git commit -m "Datos de jugadores (Flashscore) $TEMPORADA"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Desplegar sitio
