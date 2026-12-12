@@ -426,7 +426,8 @@
     "competicion": "primera_federacion",
     "grupo": "Grupo 1",
     "puntuacion": 0.85,
-    "manual": false
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "EXTWwqkE",
@@ -668,7 +669,8 @@
     "competicion": "primera_federacion",
     "grupo": "Grupo 2",
     "puntuacion": 0.85,
-    "manual": false
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "jaarqpLQ",
@@ -679,7 +681,8 @@
     "competicion": "primera_federacion",
     "grupo": "Grupo 2",
     "puntuacion": 0.85,
-    "manual": false
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "YJUSRLy1",
@@ -1061,7 +1064,8 @@
     "competicion": "segunda_federacion",
     "grupo": "Grupo 2",
     "puntuacion": 0.85,
-    "manual": false
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "rBb3kKjb",
@@ -1084,7 +1088,8 @@
     "competicion": "segunda_federacion",
     "grupo": "Grupo 2",
     "puntuacion": 0.85,
-    "manual": true
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "MH92Xof7",
@@ -1250,7 +1255,8 @@
     "competicion": "segunda_federacion",
     "grupo": "Grupo 3",
     "puntuacion": 0.85,
-    "manual": false
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "4j5MkFyq",
@@ -1474,7 +1480,8 @@
     "competicion": "segunda_federacion",
     "grupo": "Grupo 4",
     "puntuacion": 0.85,
-    "manual": true
+    "manual": true,
+    "sin_plantilla": true
   },
   {
     "fs_id": "t8KlMm2l",
@@ -1714,38 +1721,5 @@
     "puntuacion": 0.85,
     "manual": false,
     "sin_plantilla": true
-  },
-  {
-    "fs_id": "hxt57t2q",
-    "fs_slug": "alaves",
-    "fs_nombre": "Alavés",
-    "club": "Deportivo Alavés B",
-    "slug": "deportivo-alaves-b",
-    "competicion": "segunda_federacion",
-    "grupo": "Grupo 1",
-    "puntuacion": 0.85,
-    "manual": false
-  },
-  {
-    "fs_id": "ETdxjU8a",
-    "fs_slug": "ca-osasuna",
-    "fs_nombre": "Osasuna",
-    "club": "Atlético Osasuna B",
-    "slug": "atletico-osasuna-b",
-    "competicion": "segunda_federacion",
-    "grupo": "Grupo 2",
-    "puntuacion": 0.85,
-    "manual": false
-  },
-  {
-    "fs_id": "h8oAv4Ts",
-    "fs_slug": "sevilla",
-    "fs_nombre": "Sevilla",
-    "club": "Sevilla Atlético",
-    "slug": "sevilla-atletico",
-    "competicion": "segunda_federacion",
-    "grupo": "Grupo 4",
-    "puntuacion": 0.85,
-    "manual": false
   }
 ]

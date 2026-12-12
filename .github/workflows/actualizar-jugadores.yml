@@ -61,7 +61,7 @@ jobs:
       TEMPORADA: ${{ github.event.inputs.temporada }}
       HAY_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
       SOLO: ${{ github.event.inputs.solo }}
-      DESCUBRIR: ${{ github.event.inputs.descubrir || 'true' }}
+      DESCUBRIR: ${{ github.event.inputs.descubrir || 'false' }}
       REVISAR_SIN: ${{ github.event.inputs.revisar_sin_plantilla }}
       FS_USER_AGENT: ${{ secrets.FS_USER_AGENT }}
     steps:
