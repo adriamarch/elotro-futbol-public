@@ -208,8 +208,9 @@ function paginaMantenimientoSitio(horaHasta) {
 const SEO_DOMINIO_WORKER = "https://elotrofutbol.eu";
 // Dominio principal del sitio y los nombres que redirigen a él (ver el bloque de redirección en fetch()).
 const HOST_PRINCIPAL = "elotrofutbol.eu";
+// Ya NO se redirige elotrofutbol.media (ni www.elotrofutbol.media) al principal: el sitio se sirve tal cual en ese dominio.
 const HOSTS_A_REDIRIGIR_AL_PRINCIPAL = new Set([
-  "www.elotrofutbol.eu", "elotrofutbol.media", "www.elotrofutbol.media",
+  "www.elotrofutbol.eu",
 ]);
 const SEO_NOMBRE_SITIO = "ELOTROFÚTBOLTV";
 // Debe coincidir con SEO_IDIOMAS de public/js/seo.js.
@@ -256,7 +257,7 @@ const SEO_HOSTS_R2_EXTRA = ["https://media.elotrofutbol.eu/"];
 function seoEsUrlR2(url) {
   return typeof url === "string"
     && (url.indexOf(SEO_HOST_R2) === 0 || SEO_HOSTS_R2_EXTRA.some((h) => url.indexOf(h) === 0))
-    && /\.(?:jpe?g|png|webp|avif|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(url);
+    && /\.(?:jpe?g|png|webp|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(url);
 }
 // "gravity" de Cloudflare: "0.62x0.3" (centro del recorte, fracciones 0-1) o "auto" (saliencia).
 function seoGravedadR2(foco, dims, ancho, alto) {
@@ -267,6 +268,9 @@ function seoUrlRecorteR2(origenAbs, ancho, alto, gravedad, calidad) {
   return `${SEO_DOMINIO_WORKER}/cdn-cgi/image/width=${ancho},height=${alto},fit=crop,gravity=${gravedad},format=jpeg,quality=${calidad}/${origenAbs}`;
 }
 
+// Formatos que X, Facebook, WhatsApp, etc. no pintan en la tarjeta de un enlace.
+const SEO_RE_FORMATO_NO_SOCIAL = /^data:|\.(?:avif|heic|heif|tiff?|bmp|svg)(?:[?#]|$)/i;
+
 function seoImagenSocialWorker(url, ancho, alto, foco, dims) {
   if (!url || typeof url !== "string") return { url: url || "", ancho: 0, alto: 0 };
   if (seoEsUrlR2(url)) {
@@ -275,7 +279,11 @@ function seoImagenSocialWorker(url, ancho, alto, foco, dims) {
   }
   const marca = "/upload/";
   const i = url.indexOf(marca);
-  if (i === -1 || !/res\.cloudinary\.com/.test(url)) return { url, ancho: 0, alto: 0 };
+  if (i === -1 || !/res\.cloudinary\.com/.test(url)) {
+    // Sin transformación posible: nunca anunciar un formato que las redes no pintan.
+    if (SEO_RE_FORMATO_NO_SOCIAL.test(url)) return { url: seoUrlAbsolutaWorker("img/og-default.png"), ancho: 1200, alto: 630 };
+    return { url, ancho: 0, alto: 0 };
+  }
   // Recorte alrededor del FOCO que el redactor eligió para la portada (el mismo
   // que respeta la web: "62% 30%"). Sin foco elegido (vacío o el centro por
   // defecto "50% 50%") se mantiene g_auto, como siempre.
@@ -1289,7 +1297,7 @@ function claveImagenSocial(origenAbs, foco) {
   // Foco CANÓNICO: "62 30", "62% 30%" y {x:62,y:30} son el mismo recorte y
   // comparten tarjeta; cambiar el foco en el panel cambia la clave y regenera.
   // v6: invalida lo cacheado con g_auto (cortaba caras) y con recortes aproximados.
-  return `${origenAbs}|${seoFocoClave(foco)}|v6`;
+  return `${origenAbs}|${seoFocoClave(foco)}|v7`;
 }
 function claveCacheImagenSocial(clave) {
   return new Request(`https://cache.elotrofutbol.media/__ogimg/${encodeURIComponent(clave)}`);
@@ -1341,17 +1349,23 @@ async function comprobarImagenSocial(url, maxMs) {
     });
     if (!r.ok) return (r.status >= 500 || r.status === 429 || r.status === 408) ? "transitorio" : "permanente";
     const tipo = (r.headers.get("Content-Type") || "").toLowerCase();
-    if (!tipo.startsWith("image/")) return "permanente";
-    // Si la respuesta ya dice cuánto pesa no hace falta bajarla entera (ahorra
-    // varios cientos de ms con fotos grandes): se cancela el cuerpo.
+    if (!/^image\/(?:jpe?g|png|gif|webp)\b/.test(tipo)) return "permanente";
+    // Se miran los primeros bytes: hay AVIF/HEIC guardados como .jpg y servidos como image/jpeg.
+    // Si la respuesta ya dice cuánto pesa no hace falta bajarla entera.
     const declarado = Number(r.headers.get("Content-Length"));
-    let bytes;
-    if (declarado > 0) {
-      bytes = declarado;
-      try { await r.body.cancel(); } catch { /* nada */ }
-    } else {
-      bytes = (await r.arrayBuffer()).byteLength;
+    const lector = r.body.getReader();
+    const cabecera = [];
+    let bytes = 0;
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      for (let k = 0; k < value.length && cabecera.length < 12; k++) cabecera.push(value[k]);
+      bytes += value.length;
+      if (cabecera.length >= 12 && (declarado > 0 || bytes > OG_IMG_MAX_BYTES)) break;
     }
+    lector.cancel().catch(() => {});
+    if (String.fromCharCode(...cabecera.slice(4, 8)) === "ftyp") return "permanente";
+    if (declarado > 0) bytes = declarado;
     if (bytes < OG_IMG_MIN_BYTES || bytes > OG_IMG_MAX_BYTES) return "permanente";
     return "ok";
   } catch {
@@ -1449,7 +1463,7 @@ async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
   // Nada verificable. Si fue por timeouts/5xx (Cloudinary lento o caído) lo más
   // probable es que la original SÍ cargue: se anuncia sin verificar. Si fue
   // permanente (404, no es imagen, pesa demasiado), se usa el logo.
-  if (hubo503) {
+  if (hubo503 && !SEO_RE_FORMATO_NO_SOCIAL.test(origenAbs)) {
     const original = candidatas[candidatas.length - 1];
     return { res: { url: original.url, ancho: 0, alto: 0, via: "original-sin-verificar" }, ttl: OG_IMG_KO_TTL_MS };
   }
@@ -3853,7 +3867,7 @@ function construirCSP({ anuncios = true, permitirEval = anuncios, wikipedia = fa
 // Páginas que NO cargan js/ads.js ni ninguna red de anuncios: política sin
 // 'unsafe-eval' ni orígenes de publicidad/CDN de terceros. (Las de cuenta —
 // acceso, cuenta, recuperar/verificar— ya tienen la suya más abajo.)
-const RUTAS_SIN_ANUNCIOS = /^\/(acreditacion|condiciones-acreditacion|formulario|minuto-a-minuto|politica-cookies|politica-privacidad|aviso-legal|newsletter_preview|panel-analiticas)(\.html)?\/?$/;
+const RUTAS_SIN_ANUNCIOS = /^\/(acreditacion|formulario|minuto-a-minuto|politica-cookies|politica-privacidad|aviso-legal|newsletter_preview|panel-analiticas)(\.html)?\/?$/;
 
 function aplicarCSPSinAnuncios(respuesta, url, metodo) {
   try {
@@ -3913,8 +3927,8 @@ const manejadorPrincipal = {
 
     // www -> dominio sin www (301): una sola versión indexable. Lo ideal es además una
     // Redirect Rule en Cloudflare; esto solo actúa si el tráfico de www llega al worker.
-    // DOMINIO PRINCIPAL = elotrofutbol.eu. Cualquier otro nombre del sitio (www.elotrofutbol.eu y el
-    // dominio antiguo elotrofutbol.media, con o sin www) se redirige al principal conservando ruta
+    // DOMINIO PRINCIPAL = elotrofutbol.eu. www.elotrofutbol.eu se redirige al principal (elotrofutbol.media
+    // ya no se redirige) conservando ruta
     // y parámetros: 301 para GET/HEAD (así Google traspasa el posicionamiento) y 308 para el resto
     // (no cambia POST a GET). /cdn-cgi/ no se toca: es de Cloudflare, no del sitio.
     if (HOSTS_A_REDIRIGIR_AL_PRINCIPAL.has(url.hostname) && !path.startsWith("/cdn-cgi/")) {

@@ -1,0 +1,58 @@
+/* Barra de acciones del editor de noticias (#formArticle .nn-barra).
+   No fija "display" en los botones ocultables: eso lo deciden el style inline y el JS. */
+#formArticle .nn-barra{gap:8px;padding:12px;border-radius:16px;}
+
+#formArticle .nn-barra > button{
+  --bn-fondo:var(--tarjeta);--bn-texto:var(--marino-texto);--bn-borde:var(--borde);
+  min-height:44px;margin:0;padding:0 16px;border-radius:10px;
+  border:1px solid var(--bn-borde);background:var(--bn-fondo);color:var(--bn-texto);
+  font:600 .875rem/1.2 var(--font-text);letter-spacing:0;text-transform:none;text-align:center;
+  box-shadow:none;transform:none;filter:none;cursor:pointer;
+  transition:background-color .15s,border-color .15s,color .15s;
+}
+#formArticle .nn-barra > button:hover:not(:disabled){
+  background:color-mix(in srgb,var(--bn-texto) 7%,var(--bn-fondo));
+  border-color:color-mix(in srgb,var(--bn-texto) 35%,var(--bn-borde));
+  color:var(--bn-texto);box-shadow:none;transform:none;filter:none;
+}
+#formArticle .nn-barra > button:active:not(:disabled){transform:scale(.98);}
+#formArticle .nn-barra > button:focus-visible{outline:2px solid var(--celeste);outline-offset:2px;}
+#formArticle .nn-barra > button:disabled{opacity:.5;cursor:not-allowed;}
+
+/* Principal: la única con color */
+#formArticle .nn-barra > #btnGuardar{
+  --bn-fondo:var(--rojo);--bn-texto:#fff;--bn-borde:var(--rojo);
+  padding:0 24px;margin-right:8px;font-weight:700;font-size:.92rem;
+}
+#formArticle .nn-barra > #btnGuardar:hover:not(:disabled){background:var(--rojo-oscuro);border-color:var(--rojo-oscuro);}
+
+/* Cancelar: apartado a la derecha y sin caja */
+#formArticle .nn-barra > #btnCancelar{--bn-fondo:transparent;--bn-borde:transparent;--bn-texto:var(--texto-suave);margin-left:auto;}
+#formArticle .nn-barra > #btnCancelar:hover:not(:disabled){--bn-texto:var(--rojo);background:color-mix(in srgb,var(--rojo) 10%,transparent);border-color:transparent;}
+[data-theme="dark"] #formArticle .nn-barra > #btnCancelar:hover:not(:disabled){--bn-texto:#ff7285;}
+
+/* Iconos (siguen el color del texto y sobreviven a los cambios de texto del JS) */
+#formArticle .nn-barra > :is(#btnGuardar,#btnPrevisualizar,#btnHistorialVersiones,#btnCancelar)::before{
+  content:"";display:inline-block;flex:none;width:17px;height:17px;margin-right:8px;vertical-align:-3px;
+  background:currentColor;-webkit-mask:var(--bn-ico) center/contain no-repeat;mask:var(--bn-ico) center/contain no-repeat;
+}
+#btnGuardar{--bn-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13M22 2l-7 20-4-9-9-4z'/%3E%3C/svg%3E");}
+#btnPrevisualizar{--bn-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");}
+#btnHistorialVersiones{--bn-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2'/%3E%3C/svg%3E");}
+#btnCancelar{--bn-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");}
+
+/* Copiar campos grok: mismo estilo que el resto; conserva el aviso de copiado/error */
+#formArticle .nn-barra > #btnCopiarGrok{align-items:center;justify-content:center;gap:8px;}
+#formArticle .nn-barra > #btnCopiarGrok::after{content:none;}
+#formArticle .nn-barra > #btnCopiarGrok .cg-icono{width:17px;height:17px;}
+#formArticle .nn-barra > #btnCopiarGrok:is(.cg-ok,.cg-error){--bn-fondo:#15803d;--bn-borde:#15803d;--bn-texto:#fff;background:var(--bn-fondo);}
+#formArticle .nn-barra > #btnCopiarGrok.cg-error{--bn-fondo:#b42318;--bn-borde:#b42318;}
+
+@media (max-width:720px){
+  #formArticle .nn-barra > button{flex:1 1 calc(50% - 4px);width:auto;min-height:46px;padding:6px 10px;}
+  #formArticle .nn-barra > :is(#btnGuardar,#btnCancelar){flex-basis:100%;margin:0;}
+}
+@media (prefers-reduced-motion:reduce){
+  #formArticle .nn-barra > button{transition:none;}
+  #formArticle .nn-barra > button:active:not(:disabled){transform:none;}
+}

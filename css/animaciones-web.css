@@ -70,19 +70,9 @@ html.eof-web .partido.partido-en-vivo .marcador-en-vivo{
   html.eof-web .partido:active{transform:scale(.99)}
 }
 
-/* ---------- Foco de luz que sigue al ratón (solo con ratón) ---------- */
+/* ---------- Foco de luz que sigue al ratón: ahora lo gestiona js/foco-luz.js (en todas las páginas) ---------- */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   html.eof-web .card{position:relative}
-  html.eof-web :is(.card,.mini-card,.fila-noticia)::after{
-    content:"";position:absolute;inset:0;z-index:2;
-    border-radius:inherit;pointer-events:none;
-    opacity:0;transition:opacity .35s;
-    background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(209,19,46,.09),transparent 65%);
-  }
-  html[data-theme=dark].eof-web :is(.card,.mini-card,.fila-noticia)::after{
-    background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.09),transparent 65%);
-  }
-  html.eof-web :is(.card,.mini-card,.fila-noticia):hover::after{opacity:1}
 }
 
 /* ---------- Accesibilidad / impresión ---------- */

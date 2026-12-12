@@ -262,6 +262,7 @@
       modal = document.createElement("div");
       modal.className = "modal-overlay ce-modal gc-modal";
       modal.id = "modalCargosEquipo";
+      modal.addEventListener("pointerdown", (e) => { pulsadoEnFondo = e.target === modal; });
       modal.addEventListener("click", alClickModal);
       modal.addEventListener("change", alCambioModal);
       modal.addEventListener("submit", alEnviarModal);
@@ -278,6 +279,30 @@
     cargarNivel(personaId);
     // Asegura datos frescos de grupos y áreas por si otro Responsable los cambió.
     Promise.all([GT() && GT().cargar(true), AS() && AS().cargar()]).then(() => { if (modal && modal.classList.contains("abierto")) pintarDinamicos(); });
+  }
+  // ¿Hay equipo, categorías o nivel tocados sin guardar? (misma comparación que guardarEquipo)
+  function hayCambiosSinGuardar() {
+    if (!modal || !eq || !eq.pickerEq || !eq.pickerCat) return false;
+    try {
+      const mismo = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+      const cambiaEq = !mismo(eq.pickerEq.obtenerSeleccion(), eq.equipos0) || !mismo(eq.pickerCat.obtenerSeleccion(), eq.cats0);
+      const sel = modal.querySelector('input[name="gcNivel"]:checked');
+      const notaEl = modal.querySelector("#gcNivelNota");
+      const nivel = sel ? parseInt(sel.value, 10) : eq.nivel0;
+      return cambiaEq || (!eq.esAdmin && (nivel !== eq.nivel0 || !!(notaEl && notaEl.value.trim())));
+    } catch { return false; }
+  }
+  let confirmandoCierre = false;
+  // Cerrar a mano (✕, fuera de la caja o Escape): si hay cambios sin guardar se pregunta antes de perderlos.
+  async function intentarCerrar() {
+    if (!modal || confirmandoCierre) return;
+    if (!ocupado && hayCambiosSinGuardar() && window.EOF && window.EOF.confirmar) {
+      confirmandoCierre = true;
+      let ok = false;
+      try { ok = await window.EOF.confirmar("Tienes cambios sin guardar en equipo, categoría o nivel. Si cierras ahora se perderán.", { textoConfirmar: "Cerrar sin guardar", textoCancelar: "Seguir editando" }); } finally { confirmandoCierre = false; }
+      if (!ok) return;
+    }
+    cerrar();
   }
   function cerrar() {
     if (!modal) return;
@@ -984,8 +1009,7 @@
         if (notaEl) notaEl.value = "";
       }
     } catch (err) { error = (err && err.message) || "No se ha podido guardar"; }
-    await recargar();
-    ocupado = false;
+    try { await recargar(); } finally { ocupado = false; }
     if (personaId !== id || !modal) return;
     if (error) { aviso(error, "err"); pintarDinamicos(true); return; }
     toast("Cambios guardados correctamente.", "exito");
@@ -1064,8 +1088,7 @@
   async function hacer(fn, opciones) {
     if (ocupado) return;
     ocupado = true; pintarDinamicos(true);
-    try { await fn(); } catch (err) { toast((err && err.message) || "No se ha podido guardar el cambio", "error"); }
-    ocupado = false;
+    try { await fn(); } catch (err) { toast((err && err.message) || "No se ha podido guardar el cambio", "error"); } finally { ocupado = false; }
     if (!modal || personaId == null) return;
     if (opciones && opciones.eq) pintarPanelEq();
     pintarDinamicos(true);
@@ -1076,8 +1099,9 @@
     await recargar();
   }
 
+  let pulsadoEnFondo = false;
   function alClickModal(e) {
-    if (e.target === modal) { cerrar(); return; }
+    if (e.target === modal) { const solo = pulsadoEnFondo; pulsadoEnFondo = false; if (solo) intentarCerrar(); return; }
     const sw = e.target.closest && e.target.closest(".ce-switch");
     if (sw && !sw.disabled) {
       const quitar = sw.dataset.ceQuitar === "1";
@@ -1116,7 +1140,7 @@
     if (g && !g.disabled) { accion(g.dataset.gc); return; }
     const b = e.target.closest && e.target.closest("[data-ce]");
     if (!b) return;
-    if (b.dataset.ce === "cerrar") cerrar();
+    if (b.dataset.ce === "cerrar") intentarCerrar();
     else if (b.dataset.ce === "funciones") { const id = personaId; cerrar(); if (GT()) GT().abrirFunciones(id); }
   }
 
@@ -1233,9 +1257,9 @@
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modal && modal.classList.contains("abierto")) {
-      if (document.querySelector("#modalAvisosUsuario.abierto,#modalPasswordGenerada.abierto")) return; // hay otro modal encima: Escape cierra ese
+      if (document.querySelector("#modalAvisosUsuario.abierto,#modalPasswordGenerada.abierto,.eof-modal-overlay")) return; // hay otro modal o una confirmación encima: Escape cierra ese
       if (cerrarDesplegables()) { e.stopPropagation(); e.preventDefault(); return; } // primero se cierra el desplegable abierto
-      e.stopPropagation(); cerrar();
+      e.stopPropagation(); intentarCerrar();
     }
   }, true);
   document.addEventListener("DOMContentLoaded", () => { pintarEquipo(); });

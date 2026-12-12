@@ -128,15 +128,17 @@
       <div class="acr-tarjeta acr-seccion" id="acrSecConfirmacion"><h2>Confirmación</h2></div>
 
       <div class="acr-tarjeta acr-campo" data-campo="confirmo">
-        <label class="acr-opcion" for="acrConfirmo">
-          <input type="checkbox" id="acrConfirmo">
-          <span><span id="acrCfgConfirmacion">Confirmo que los datos facilitados son correctos y entiendo que el envío de esta solicitud <strong>no garantiza la concesión de la acreditación</strong>.</span><span class="acr-req">*</span></span>
-        </label>
-        <p class="acr-condiciones">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-          <span>Al marcar la casilla y enviar, <strong>aceptas las <a href="/condiciones-acreditacion" target="_blank" rel="noopener">condiciones de acreditación</a></strong>: propiedad de tus contenidos, comportamiento y cancelación.</span>
-        </p>
-        <p class="acr-error-campo">Debes confirmar para enviar la solicitud.</p>
+        <div class="acr-cond-firma">
+          <button type="button" class="acr-btn-cond" id="acrBtnCond">
+            <span class="acr-bc-ico" aria-hidden="true">
+              <svg class="acr-bc-pluma" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-6 0-11 4-12 11l-2 5 5-2c7-1 11-6 11-12z"/><path d="M9 15l6-6"/></svg>
+              <svg class="acr-bc-check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+            <span class="acr-bc-txt"><b class="acr-bc-tit">Leer y firmar el contrato de acreditación</b><small class="acr-bc-sub">Lectura rápida · firmas con el dedo o el ratón</small></span>
+            <svg class="acr-bc-flecha" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <p class="acr-cond-estado" id="acrCondEstado" role="status" aria-live="polite">Pendiente de firma</p>
+        </div>
       </div>
 
       <div id="acrTurnstile" style="margin:0 0 .8rem"></div>
@@ -287,6 +289,7 @@
   let TOKEN_ACRED = "";      // sesión del panel, solo en memoria
   let USUARIO_ACRED = null;
   let accesoOk = false, comprobando = false, configCargada = false;
+  let firmaPrevia = null;   // firma hecha con «Leer y firmar» (se reutiliza al enviar si el nombre no cambia)
 
 // Valores por defecto; el panel (Solicitudes > Formularios > Acreditaciones) puede cambiarlos
 // y se cargan de /api/acreditaciones/config. Si esa petición falla se usan estos.
@@ -785,7 +788,7 @@ function recoger() {
     funciones: $("funciones").value.trim(),
     jornada_partido: valorJornada(),
     fecha_partido: fechaPartidoActual(),
-    confirmo: $("confirmo").checked,
+    confirmo: true, // firmar el contrato es la confirmación (el servidor sigue exigiéndolo)
     web: $("web").value,
   };
 }
@@ -802,7 +805,7 @@ function estadoCampos(d) {
     tipo_acreditacion: !!d.tipo_acreditacion,
     funciones: !!d.funciones,
     jornada_partido: !!d.jornada_partido,
-    confirmo: !!d.confirmo,
+    confirmo: !!firmaPrevia,
   };
 }
 function actualizarProgreso() {
@@ -835,7 +838,6 @@ function validar(d) {
     marcar("funciones", pObligatoria("funciones") && !d.funciones),
     marcar("jornada_partido", pObligatoria("jornada_partido") && !d.jornada_partido),
     marcar("fecha_partido", jornadaManual() && (!d.fecha_partido || d.fecha_partido < hoyLocalISO())),
-    marcar("confirmo", !d.confirmo),
   ];
   const errF = $("errFechaPartido");
   if (errF) errF.textContent = d.fecha_partido && d.fecha_partido < hoyLocalISO() ? "La fecha del partido no puede ser anterior a hoy." : "Indica la fecha del partido (es obligatoria).";
@@ -977,6 +979,7 @@ async function enviarSolicitud(datos, forzar) {
       throw new Error(texto + " (código: " + m + ")");
     }
     if (!res.ok) throw new Error(data.error || "No se ha podido enviar la solicitud.");
+    firmaPrevia = null; pintarCond();
     vista("gracias");
   } catch (err) {
     estado.textContent = err.message || "No se ha podido enviar la solicitud. Inténtalo de nuevo en unos minutos.";
@@ -985,6 +988,57 @@ async function enviarSolicitud(datos, forzar) {
     reponerBoton();
   }
 }
+
+// Contrato de acreditación (js/acreditacion-contrato.js + css/acreditacion-contrato.css): se carga la primera vez que hace falta,
+// así sirve igual en /acreditacion que en la pestaña del panel sin tocar sus HTML. Devuelve la firma o null si la persona lo cierra.
+let promesaContrato = null;
+function cargarContrato() {
+  if (window.EOFContrato) return Promise.resolve(true);
+  if (promesaContrato) return promesaContrato;
+  promesaContrato = new Promise((resolve) => {
+    const base = "/";
+    if (!document.querySelector('link[data-acn]')) {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + "css/acreditacion-contrato.css?v=15b7d22d"; l.setAttribute("data-acn", "1");
+      document.head.appendChild(l);
+    }
+    const sc = document.createElement("script"); sc.src = base + "js/acreditacion-contrato.js?v=294e83df";
+    sc.onload = () => resolve(!!window.EOFContrato);
+    sc.onerror = () => { promesaContrato = null; resolve(false); };
+    document.head.appendChild(sc);
+  });
+  return promesaContrato;
+}
+// Firma hecha con el botón «Leer y firmar las condiciones» (antes de enviar). Se reutiliza al enviar si el nombre no ha cambiado.
+const normNombre = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+function pintarCond() {
+  const b = $("btnCond"), e = $("condEstado");
+  if (!b || !e) return;
+  const ok = !!firmaPrevia;
+  b.classList.toggle("acr-firmado", ok);
+  b.disabled = ok; // ya firmado: no se puede volver a firmar (si cambia el nombre, la firma se anula y se reabre)
+  b.querySelector(".acr-bc-tit").textContent = ok ? "Contrato firmado" : "Leer y firmar el contrato de acreditación";
+  b.querySelector(".acr-bc-sub").textContent = ok ? "Ya lo has firmado: no hace falta volver a firmarlo" : "Lectura rápida · firmas con el dedo o el ratón";
+  e.classList.toggle("acr-ok", ok);
+  e.textContent = ok ? "✓ Contrato firmado por " + firmaPrevia.nombre : "Pendiente de firma";
+  actualizarProgreso();
+}
+async function pedirFirma(nombre) {
+  if (!(await cargarContrato())) return undefined;
+  return window.EOFContrato.firmar({ nombre });
+}
+
+$("btnCond").addEventListener("click", async () => {
+  if (firmaPrevia) return;
+  const estado = $("estado"); estado.textContent = ""; estado.className = "acr-estado";
+  const nombre = recoger().nombre;
+  const f = await pedirFirma(nombre);
+  if (f === undefined) { estado.textContent = "No se ha podido cargar el contrato de acreditación. Recarga la página (Ctrl+F5) e inténtalo de nuevo."; estado.classList.add("acr-error"); return; }
+  if (f) firmaPrevia = f;
+  pintarCond();
+});
+$("form").addEventListener("input", () => {
+  if (firmaPrevia && normNombre(recoger().nombre) !== normNombre(firmaPrevia.nombre)) { firmaPrevia = null; pintarCond(); }
+});
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1002,6 +1056,25 @@ $("form").addEventListener("submit", async (e) => {
     estado.classList.add("acr-error");
     return;
   }
+  // Sin firmar el contrato no se envía nada (el servidor lo vuelve a comprobar).
+  const boton = $("btnEnviar");
+  boton.disabled = true;
+  let firma;
+  try {
+    firma = firmaPrevia && normNombre(firmaPrevia.nombre) === normNombre(datos.nombre) ? firmaPrevia : await pedirFirma(datos.nombre);
+  } finally { boton.disabled = false; }
+  if (firma) { firmaPrevia = firma; pintarCond(); }
+  if (firma === undefined) {
+    estado.textContent = "No se ha podido cargar el contrato de acreditación. Recarga la página (Ctrl+F5) e inténtalo de nuevo.";
+    estado.classList.add("acr-error");
+    return;
+  }
+  if (!firma) {
+    estado.textContent = "Para enviar la solicitud tienes que leer y firmar las condiciones de acreditación.";
+    estado.classList.add("acr-error");
+    return;
+  }
+  datos.contrato = firma;
   await enviarSolicitud(datos, false);
 });
 

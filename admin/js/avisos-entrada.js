@@ -220,6 +220,30 @@
     calculando = false;
   }
 
+  // ---------- Notificaciones en vivo (tarjetas de arriba a la derecha, js/notis-vivo.js) ----------
+  // Una tarjeta por tipo de pendiente nuevo, con su color e icono; al pulsarla lleva a donde toca.
+  // Si la página no carga notis-vivo.js, se usa el aviso breve de siempre (EOF.toast).
+  function notificarEnVivo(id, nuevos, total, urgentes) {
+    const nom = NOMBRES_AVISO[id] || ["aviso", "avisos"];
+    const titulo = plural(nuevos, nom[0], nom[1]);
+    const detalle = total > nuevos ? `Ahora hay ${total} en total` : "";
+    try {
+      if (window.EOF && typeof EOF.notiVivo === "function") {
+        EOF.notiVivo({
+          tipo: urgentes > 0 && id === "sincubrir" ? "urgente" : id,
+          clave: id,
+          titulo,
+          texto: urgentes > 0 ? `${plural(urgentes, "en juego sin nadie", "en juego sin nadie")}` : "Nuevo pendiente en el panel",
+          detalle,
+          urgente: urgentes > 0,
+          ir: () => irA(id),
+        });
+        return;
+      }
+      if (window.EOF && EOF.toast) EOF.toast(`Nuevo pendiente: ${titulo}.`, "info", 6000);
+    } catch { /* sin aviso */ }
+  }
+
   // ---------- Refresco en vivo de lo de Resultados ----------
   // Cada 2 min (pestaña visible) y cada vez que la lista de Resultados del panel se recarga se recalculan
   // «sin cubrir» y «anulados», se actualiza el contador de la cabecera y la tarjeta si está abierta. Si
@@ -247,12 +271,8 @@
       if (!cambio) return;
       const nuevosAnulados = (an1 ? an1.n : 0) - (an0 ? an0.n : 0);
       const nuevosSin = (sc1 ? sc1.n : 0) - (sc0 ? sc0.n : 0);
-      if (nuevosAnulados > 0 || nuevosSin > 0) {
-        const partes = [];
-        if (nuevosSin > 0) partes.push(plural(nuevosSin, "partido sin cubrir", "partidos sin cubrir"));
-        if (nuevosAnulados > 0) partes.push(plural(nuevosAnulados, "partido anulado por reprogramar", "partidos anulados por reprogramar"));
-        try { if (window.EOF && EOF.toast) EOF.toast(`Nuevo pendiente: ${partes.join(" · ")}.`, "info", 6000); } catch { /* sin toast */ }
-      }
+      if (nuevosSin > 0) notificarEnVivo("sincubrir", nuevosSin, sc1 ? sc1.n : nuevosSin, sc1 ? sc1.urgente : 0);
+      if (nuevosAnulados > 0) notificarEnVivo("anulados", nuevosAnulados, an1 ? an1.n : nuevosAnulados, 0);
     } catch { /* un fallo de red no molesta: se reintenta en el siguiente ciclo */ }
     finally { refrescando = false; }   // antes quedaba DESPUÉS de los «return» y el refresco se bloqueaba para siempre
   }
@@ -290,11 +310,9 @@
       ultimaUrgentes = urg;
       if (!cambio) return;
       if (!items.length) return;
-      const partes = items.filter((f) => f.n > (previos.get(f.id) || 0)).map((f) => {
-        const nom = NOMBRES_AVISO[f.id] || ["aviso", "avisos"];
-        return plural(f.n - (previos.get(f.id) || 0), nom[0], nom[1]);
+      items.filter((f) => f.n > (previos.get(f.id) || 0)).forEach((f) => {
+        notificarEnVivo(f.id, f.n - (previos.get(f.id) || 0), f.n, f.urgente || 0);
       });
-      if (partes.length) { try { if (window.EOF && EOF.toast) EOF.toast(`Nuevo pendiente: ${partes.join(" · ")}.`, "info", 6000); } catch { /* sin toast */ } }
     } catch { /* un fallo de red no molesta: se reintenta en el siguiente ciclo */ }
     finally { refrescandoTodo = false; }
     return true;

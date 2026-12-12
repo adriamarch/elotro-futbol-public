@@ -5,7 +5,7 @@
  *  2) Marcadores: cuenta de 0 al valor y "pop" cuando cambia un gol en directo.
  *  3) Subrayado de títulos de sección que se dibuja.
  *  4) Barra de progreso de scroll.
- *  5) Foco de luz que sigue al ratón sobre tarjetas (solo con ratón).
+ *  5) (Foco de luz que sigue al ratón: ahora en foco-luz.js, común a todas las páginas.)
  * Se recuerdan las claves ya animadas para no repetir la animación cuando la
  * página se repinta (filtros, refrescos en vivo). Con "reducir movimiento" no
  * hace nada. Para excluir una zona: añade data-sin-anim a su contenedor.
@@ -191,25 +191,7 @@
   window.addEventListener("resize", function () { total = -1; alScroll(); }, { passive: true });
   alScroll();
 
-  /* ---------- 5) Foco de luz que sigue al ratón ---------- */
-  if (window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    var tickPuntero = false, ultimo = null;
-    document.addEventListener("pointermove", function (ev) {
-      if (ev.pointerType && ev.pointerType !== "mouse") return;
-      ultimo = ev;
-      if (tickPuntero) return;
-      tickPuntero = true;
-      requestAnimationFrame(function () {
-        tickPuntero = false;
-        var t = ultimo && ultimo.target && ultimo.target.closest
-          ? ultimo.target.closest(".card,.mini-card,.fila-noticia") : null;
-        if (!t) return;
-        var r = t.getBoundingClientRect();
-        t.style.setProperty("--mx", (ultimo.clientX - r.left) + "px");
-        t.style.setProperty("--my", (ultimo.clientY - r.top) + "px");
-      });
-    }, { passive: true });
-  }
+  /* ---------- 5) Foco de luz que sigue al ratón: lo gestiona foco-luz.js ---------- */
 
   /* ---------- Escaneo ---------- */
   var pendiente = false;

@@ -248,18 +248,12 @@
         texto: "Aquí ves todo lo que has subido: puedes revisarlo, editar título y descripción o eliminarlo."
       },
       {
-        id: "contenido-galeria", capitulo: "contenido", esencial: true, roles: ["fotografo"],
-        tab: "contenido", subtab: "galeriaPartido", selector: "#subtabGaleriaPartido",
-        titulo: "Galería de partido",
-        texto: "El paso clave: elige un partido y marca qué fotos tuyas forman su galería. Así el redactor podrá usarlas al escribir la noticia, con <strong>tu crédito de autor</strong>."
-      },
-      {
         id: "contenido-redactor", capitulo: "contenido", esencial: true, roles: ["admin", "redactor"],
         tab: "contenido", subtab: "subir", selector: "#subtabsContenido",
         titulo: "Fotos y vídeos",
         texto: function (c) {
           return c.esAdmin
-            ? "En <strong>Contenido</strong> subes fotos y vídeos para usarlos en tus noticias sin pasar por el editor. <strong>Ver contenido subido</strong> reúne todo lo del equipo y <strong>Galería de partido</strong> sirve para vincular fotos a cada partido."
+            ? "En <strong>Contenido</strong> subes fotos y vídeos para usarlos en tus noticias sin pasar por el editor. <strong>Ver contenido subido</strong> reúne todo lo del equipo."
             : "En <strong>Contenido</strong> subes fotos y vídeos para usarlos en tus noticias sin pasar por el editor. <strong>Mi contenido subido</strong> muestra solo lo que has subido tú, y lo puedes editar.";
         }
       },

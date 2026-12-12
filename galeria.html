@@ -15,7 +15,7 @@
 <base href="/">
 <script src="js/tema.js?v=65626bb2"></script>
 <script src="/js/luto.js?v=d35f2c3c" defer></script>
-<script src="js/preferencias.js?v=96ca6fca"></script>
+<script src="js/preferencias.js?v=7a5d996d"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
@@ -41,7 +41,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <link rel="dns-prefetch" href="https://res.cloudinary.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=732a9b2d">
+<link rel="stylesheet" href="css/style.css?v=ca493325">
 <link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
@@ -149,21 +149,25 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
     position:relative;overflow:hidden;cursor:pointer;background:var(--gris-claro);
     border-radius:14px;box-shadow:0 1px 4px rgba(12,27,46,.10);
     display:block;margin:0;aspect-ratio:4/5;min-width:0;
-    animation:apareceGalItem .4s ease both;
     transition:box-shadow .2s ease,transform .2s ease;
   }
+  /* Solo se anima la primera pantalla: animar cada tarjeta que se va añadiendo al hacer scroll
+     creaba una capa de GPU por foto sin que nadie viera el efecto. */
+  .gal-item:nth-child(-n+12){animation:apareceGalItem .4s ease both;}
   @keyframes apareceGalItem{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
   .gal-item:hover{z-index:3;box-shadow:0 14px 34px rgba(12,27,46,.24);transform:translateY(-2px);}
   [data-theme="dark"] .gal-item{box-shadow:0 1px 4px rgba(0,0,0,.35);}
   [data-theme="dark"] .gal-item:hover{box-shadow:0 14px 34px rgba(0,0,0,.55);}
   .gal-item img, .gal-item video{
     position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
-    transition:transform .5s cubic-bezier(.2,.8,.2,1),filter .35s ease;
+    transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s ease;
     background:var(--gris-claro);
   }
   .gal-item:hover img, .gal-item:hover video{transform:scale(1.035);}
-  .gal-item img{filter:blur(0);}
-  .gal-item img.cargando{filter:blur(14px);transform:scale(1.04);}
+  /* Sin filtros por foto: blur() sobre cada miniatura que carga obliga a rasterizar una capa por <img>.
+     Mientras carga (.cargando) la foto está transparente sobre el fondo de la tarjeta y entra con un fundido. */
+  .gal-mas{grid-column:1/-1;height:1px;}
+  .gal-item img.cargando{opacity:0;}
   .gal-item::after{
     content:"";position:absolute;left:0;right:0;bottom:0;height:46%;
     background:linear-gradient(to top, rgba(6,16,28,.72), rgba(6,16,28,0));
@@ -172,15 +176,15 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
   .gal-item:hover::after{opacity:1;}
   .gal-item .gal-badge-tipo{
     position:absolute;top:9px;left:9px;z-index:2;width:26px;height:26px;border-radius:50%;
-    background:rgba(6,16,28,.55);backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,.16);
+    background:rgba(6,16,28,.7);border:1px solid rgba(255,255,255,.16);
     display:flex;align-items:center;justify-content:center;
   }
   .gal-item .gal-badge-tipo svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2;}
   .gal-item .gal-play{
     position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;
-    width:50px;height:50px;border-radius:50%;background:rgba(6,16,28,.42);
+    width:50px;height:50px;border-radius:50%;background:rgba(6,16,28,.55);
     display:flex;align-items:center;justify-content:center;
-    border:1.5px solid rgba(255,255,255,.55);backdrop-filter:blur(4px);
+    border:1.5px solid rgba(255,255,255,.55);
     box-shadow:0 6px 18px rgba(0,0,0,.35);
     transition:background .2s ease, transform .2s ease, border-color .2s ease;
   }
@@ -199,8 +203,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
   }
   .gal-item-acciones{display:flex;gap:6px;flex-shrink:0;}
   .gal-item-accion{
-    appearance:none;border:1px solid rgba(255,255,255,.3);background:rgba(6,16,28,.55);
-    backdrop-filter:blur(3px);color:#fff;border-radius:8px;width:30px;height:30px;
+    appearance:none;border:1px solid rgba(255,255,255,.3);background:rgba(6,16,28,.7);
+    color:#fff;border-radius:8px;width:30px;height:30px;
     display:flex;align-items:center;justify-content:center;cursor:pointer;
     transition:background .15s ease,transform .15s ease,border-color .15s ease;
   }
@@ -286,6 +290,40 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
     .gal-nombre{font-size:.86rem;max-width:120px;}
   }
 
+
+  /* ---------- Paginación ---------- */
+  .gal-wrap{scroll-margin-top:64px;}
+  .gal-paginacion{display:flex;flex-direction:column;align-items:center;gap:12px;margin:38px 0 6px;}
+  .gal-paginacion[hidden]{display:none;}
+  .gal-pag-lista{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;}
+  .gal-pag-lista li{margin:0;padding:0;display:flex;}
+  .gal-pag-btn{
+    appearance:none;cursor:pointer;min-width:42px;height:42px;padding:0 13px;border-radius:12px;
+    border:1px solid var(--borde);background:var(--tarjeta);color:var(--texto-suave);
+    font-family:var(--font-text);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .15s ease,color .15s ease,border-color .15s ease,transform .15s ease,box-shadow .15s ease;
+  }
+  .gal-pag-btn svg{width:16px;height:16px;flex-shrink:0;}
+  .gal-pag-btn:hover:not(:disabled):not([aria-current]){color:var(--marino-texto);border-color:var(--celeste);transform:translateY(-1px);}
+  .gal-pag-btn[aria-current="page"]{
+    cursor:default;color:#fff;border-color:transparent;
+    background:linear-gradient(135deg,var(--marino),var(--marino2));box-shadow:0 4px 14px rgba(12,27,46,.28);
+  }
+  .gal-pag-btn:disabled{opacity:.38;cursor:default;}
+  .gal-pag-puntos{min-width:24px;justify-content:center;align-items:center;color:var(--texto-suave);user-select:none;}
+  .gal-pag-info{margin:0;font-size:.82rem;color:var(--texto-suave);text-align:center;font-variant-numeric:tabular-nums;}
+  .sala .gal-pag-btn{background:#ffffff0f;border-color:var(--sala-linea);color:var(--sala-suave);}
+  .sala .gal-pag-btn:hover:not(:disabled):not([aria-current]){color:#fff;background:#ffffff1f;border-color:#ffffff59;}
+  .sala .gal-pag-btn[aria-current="page"]{background:var(--rojo);color:#fff;box-shadow:0 4px 14px #d1132e66;}
+  .sala .gal-pag-puntos,.sala .gal-pag-info{color:var(--sala-suave);}
+  @media (max-width:560px){
+    .gal-pag-txt{display:none;}
+    .gal-pag-btn{min-width:38px;height:38px;padding:0 9px;border-radius:10px;}
+    .gal-pag-lista{gap:4px;}
+  }
+  @media (prefers-reduced-motion:reduce){.gal-pag-btn{transition:none;}.gal-pag-btn:hover:not(:disabled){transform:none;}}
+
   /* ---------- Más galerías (al final) ---------- */
   .gal-mas-galerias{
     max-width:900px;margin:10px auto 0;padding:0 18px 70px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
@@ -301,12 +339,12 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
   @media (max-width:560px){.gal-mas-galerias{grid-template-columns:1fr;}}
   @media (prefers-reduced-motion:reduce){.gal-fondo{transition:none;}.gal-mas-galerias a{transition:none;}.gal-mas-galerias a:hover{transform:none;}}
 </style>
-<link rel="stylesheet" href="css/galerias-sala.css?v=5851d24d">
+<link rel="stylesheet" href="css/galerias-sala.css?v=adf92b23">
 <link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
 <script src="js/app-movil.js?v=894e6296" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="css/proteccion-copia.css?v=bebad1ae">
-<link rel="stylesheet" href="css/animaciones-web.css?v=844fde5e">
+<link rel="stylesheet" href="css/animaciones-web.css?v=96e0f44d">
 <link rel="stylesheet" href="css/mejoras-globales.css?v=2cf9c6dc">
 </head>
 <body class="sala" data-page="galeria">
@@ -344,6 +382,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
   <div id="galContenido">
     <div class="gal-grid-skeleton" id="galSkeleton"></div>
   </div>
+  <nav class="gal-paginacion" id="galPaginacion" aria-label="Paginación de la galería" hidden></nav>
 </main>
 
 <nav class="gal-mas-galerias" aria-label="Más galerías">
@@ -353,18 +392,30 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 
 <div id="site-footer"></div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="gal-i-foto" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="m4 17 4.5-4.5a2 2 0 0 1 2.8 0L15 16"/><path d="m13.5 14.5 1-1a2 2 0 0 1 2.8 0L20 16.5"/></symbol>
+  <symbol id="gal-i-video" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="14" height="12" rx="2"/><path d="m16.5 10.5 5-3v9l-5-3Z"/></symbol>
+  <symbol id="gal-i-descargar" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="gal-i-compartir" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-3.9M8.6 13.5l6.8 3.9"/></symbol>
+</svg>
 <script src="js/ui-alertas.js?v=4339c846"></script>
-<script src="js/foco.js?v=a7d447d9"></script>
-<script src="js/config.js?v=666289c2"></script>
+<script src="js/foco.js?v=ebf7ecab"></script>
+<script src="js/config.js?v=b78b3277"></script>
+<script>
+/* Arranca ya la petición de la galería, en paralelo a la descarga/ejecución de clubs.js, layout.js, ads.js...
+   (antes salía al final de todos ellos). cargaGaleria() recoge esta promesa. */
+(function(){try{var s=new URLSearchParams(location.search).get("slug")||location.pathname.split("/galeria/")[1];
+if(s&&typeof apiFetch==="function")window.__galPromesa=apiFetch("/api/results/galeria/"+encodeURIComponent(s)).catch(function(){return null;});}catch(e){}})();
+</script>
 <script src="js/seo.js?v=6ba12bbb"></script>
 <script src="js/clubs.js?v=66edcfe5"></script>
 <script src="js/lector-auth.js?v=9a1c7f1f"></script>
-<script src="js/lecturas.js?v=852b6f30"></script>
+<script src="js/lecturas.js?v=e2c5de3f"></script>
 <script src="js/layout.js?v=acab4dd3"></script>
 <script src="js/cookies.js?v=e910b476"></script>
-<script src="js/ads.js?v=a9aad2eb"></script>
+<script src="js/ads.js?v=132a7b89-colapso1"></script>
 <script src="js/descarga-galeria.js?v=df31af02"></script>
-<script src="js/visor-media.js?v=392851c4"></script>
+<script src="js/visor-media.js?v=ceb650cf"></script>
 <script>
 function escapeHtml(str) {
   return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -378,6 +429,78 @@ let ORDEN_PESTANAS = [];
 let PESTANA_ACTIVA = null;
 let FILTRO_TIPO = "todo";
 let GAL_IO = null;
+// Paginación en cliente: la API ya devuelve todas las fotos, y en pantalla solo se pintan las de la página actual
+// (máx. GAL_POR_PAGINA tarjetas en el DOM, pese a que la galería tenga cientos). 60 = múltiplo de 2, 3, 4 y 5
+// columnas: todas las filas salen completas. Hasta GAL_UMBRAL_UNA_PAGINA fotos no se pagina (una 2ª página con 3 fotos sería absurda).
+const GAL_POR_PAGINA = 60;
+const GAL_UMBRAL_UNA_PAGINA = 72;
+let PAGINA_GAL = 1;
+function totalPaginasGal(n) { return n <= GAL_UMBRAL_UNA_PAGINA ? 1 : Math.ceil(n / GAL_POR_PAGINA); }
+function rangoPaginaGal(n, pagina) {
+  if (totalPaginasGal(n) === 1) return [0, n];
+  const ini = (pagina - 1) * GAL_POR_PAGINA;
+  return [ini, Math.min(n, ini + GAL_POR_PAGINA)];
+}
+function paginaDeIndiceGal(i) { return totalPaginasGal(mediaVisible().length) === 1 ? 1 : Math.floor(i / GAL_POR_PAGINA) + 1; }
+// La página va en el hash (#p3): se conserva al recargar o compartir el enlace. Solo vale "#p<número>" (el resto del hash no se toca).
+function paginaDesdeHashGal() { const m = /^#p(\d{1,4})$/.exec(location.hash); return m ? Math.max(1, parseInt(m[1], 10)) : 1; }
+function fijarHashPaginaGal(p, empujar) {
+  try {
+    const url = location.pathname + location.search + (p > 1 ? "#p" + p : "");
+    if (empujar) history.pushState({ galPag: p }, "", url); else history.replaceState(history.state, "", url);
+  } catch (e) { /* sin history: la página sigue funcionando, solo no se recuerda */ }
+}
+function irPaginaGal(p, empujar) {
+  if (p === PAGINA_GAL) return;
+  PAGINA_GAL = p;
+  fijarHashPaginaGal(p, empujar);
+  pintarGrid();
+  const marco = document.querySelector(".gal-wrap");
+  if (marco) marco.scrollIntoView({ block: "start" });   // scroll-margin-top deja sitio a la barra fija
+  const actual = document.querySelector("#galPaginacion [aria-current=\"page\"]");
+  if (actual) actual.focus({ preventScroll: true });
+}
+window.addEventListener("popstate", () => {
+  if (window.VisorMedia && VisorMedia.estaAbierto()) return;   // el visor gestiona su propia entrada de historial
+  const p = paginaDesdeHashGal();
+  if (p === PAGINA_GAL || !GRUPOS_GALERIA[PESTANA_ACTIVA]) return;
+  PAGINA_GAL = p;
+  pintarGrid();
+  const marco = document.querySelector(".gal-wrap");
+  if (marco) marco.scrollIntoView({ block: "start" });
+});
+
+function pintarPaginacion(n, totalPag, ini, fin) {
+  const nav = document.getElementById("galPaginacion");
+  if (!nav) return;
+  if (totalPag <= 1) { nav.hidden = true; nav.innerHTML = ""; return; }
+  const p = PAGINA_GAL;
+  const flecha = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const num = (k) => `<li><button type="button" class="gal-pag-btn" data-pag="${k}"${k === p ? ' aria-current="page"' : ""} aria-label="Página ${k}">${k}</button></li>`;
+  const set = new Set([1, totalPag, p - 1, p, p + 1]);
+  if (totalPag <= 7) for (let k = 1; k <= totalPag; k++) set.add(k);
+  else if (p <= 3) for (let k = 1; k <= 4; k++) set.add(k);          // ancho estable cerca de los extremos
+  else if (p >= totalPag - 2) for (let k = totalPag - 3; k <= totalPag; k++) set.add(k);
+  let lista = "", previa = 0;
+  for (const k of [...set].filter((k) => k >= 1 && k <= totalPag).sort((a, b) => a - b)) {
+    if (previa && k - previa === 2) lista += num(previa + 1);          // un hueco de una sola página: se muestra en vez de "…"
+    else if (previa && k - previa > 2) lista += `<li class="gal-pag-puntos" aria-hidden="true">…</li>`;
+    lista += num(k);
+    previa = k;
+  }
+  nav.innerHTML = `
+    <ul class="gal-pag-lista">
+      <li><button type="button" class="gal-pag-btn" data-pag="${p - 1}"${p === 1 ? " disabled" : ""} aria-label="Página anterior">${flecha("m15 18-6-6 6-6")}<span class="gal-pag-txt">Anterior</span></button></li>
+      ${lista}
+      <li><button type="button" class="gal-pag-btn" data-pag="${p + 1}"${p === totalPag ? " disabled" : ""} aria-label="Página siguiente"><span class="gal-pag-txt">Siguiente</span>${flecha("m9 18 6-6-6-6")}</button></li>
+    </ul>
+    <p class="gal-pag-info" aria-live="polite">Mostrando ${ini + 1}–${fin} de ${n} · Página ${p} de ${totalPag}</p>`;
+  nav.hidden = false;
+  nav.onclick = (e) => {
+    const b = e.target.closest("[data-pag]");
+    if (b && !b.disabled) irPaginaGal(Number(b.dataset.pag), true);
+  };
+}
 let GAL_PARTIDO = null;
 
 // Elementos de la pestaña activa que pasan el filtro Todo / Fotos / Vídeos.
@@ -406,6 +529,7 @@ function pintarFiltros() {
     const b = e.target.closest(".vm-filtro");
     if (!b || b.dataset.tipo === FILTRO_TIPO) return;
     FILTRO_TIPO = b.dataset.tipo;
+    PAGINA_GAL = 1; fijarHashPaginaGal(1, false);
     pintarFiltros();
     pintarGrid();
   };
@@ -434,7 +558,9 @@ async function cargaGaleria() {
     return;
   }
   try {
-    const res = await apiFetch(`/api/results/galeria/${encodeURIComponent(slugGaleria)}`);
+    let res = window.__galPromesa ? await window.__galPromesa : null;   // petición lanzada antes (ver tras config.js)
+    window.__galPromesa = null;
+    if (!res) res = await apiFetch(`/api/results/galeria/${encodeURIComponent(slugGaleria)}`);
     if (!res.ok) {
       cont.innerHTML = estadoVacioHTML("Galería no encontrada", "Puede que el enlace sea antiguo o que la galería ya no exista.");
       return;
@@ -462,8 +588,9 @@ function pintarFondoCabecera() {
   const fondo = document.createElement("div");
   fondo.className = "gal-fondo";
   fondo.setAttribute("aria-hidden", "true");
-  const url = cloudinaryMiniatura(portada.cloudinary_url, 900, false, undefined, "", true);   // galería de "Subir contenido": con marca de agua
+  const url = cloudinaryMiniatura(portada.cloudinary_url, 320, false, undefined, "", false);   // va difuminada detrás del marcador: 320 px y sin marca de agua bastan (y es una transformación menos)
   const img = new Image();
+  img.fetchPriority = "low";   // que no compita con las primeras miniaturas de la cuadrícula
   img.onload = () => { fondo.style.backgroundImage = `url("${url}")`; requestAnimationFrame(() => fondo.classList.add("lista")); };
   img.src = url;
   cab.prepend(fondo);
@@ -577,6 +704,7 @@ function pintarPestanas() {
   cont.innerHTML = `<div class="gal-grid" id="galGrid"></div>`;
 
   if (necesitaPestanas) pintarBarraPestanas();
+  PAGINA_GAL = paginaDesdeHashGal();
   pintarGrid();
 }
 
@@ -601,6 +729,7 @@ function pintarBarraPestanas() {
 function cambiarPestana(clave) {
   PESTANA_ACTIVA = clave;
   FILTRO_TIPO = "todo";
+  PAGINA_GAL = 1; fijarHashPaginaGal(1, false);
   pintarBarraPestanas();
   pintarGrid();
 }
@@ -613,17 +742,23 @@ function pintarGrid() {
     grid = document.getElementById("galGrid");
   }
   const fotos = mediaVisible();
-  const iconoFoto = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="m4 17 4.5-4.5a2 2 0 0 1 2.8 0L15 16"/><path d="m13.5 14.5 1-1a2 2 0 0 1 2.8 0L20 16.5"/></svg>`;
-  const iconoVideo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="14" height="12" rx="2"/><path d="m16.5 10.5 5-3v9l-5-3Z"/></svg>`;
-  const iconoDescargar = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>`;
-  const iconoCompartir = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-3.9M8.6 13.5l6.8 3.9"/></svg>`;
+  // Iconos desde un sprite (<symbol> al final del body): una tarjeta lleva un <use> en vez de un SVG con 4-5 nodos.
+  const icono = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gal-i-${id}"/></svg>`;
+  const iconoFoto = icono("foto"), iconoVideo = icono("video"), iconoDescargar = icono("descargar"), iconoCompartir = icono("compartir");
 
   if (!fotos.length) {
     grid.outerHTML = estadoVacioHTML("Todavía no hay fotos en esta pestaña", "Prueba a mirar en otra pestaña del partido.");
+    pintarPaginacion(0, 0, 0, 0);
     return;
   }
+  // Solo se pintan las fotos de la página actual; los índices (data-indice) siguen siendo globales,
+  // así que visor, descargar y compartir trabajan sobre todas las fotos sin cambios.
+  const totalPag = totalPaginasGal(fotos.length);
+  PAGINA_GAL = Math.min(Math.max(1, PAGINA_GAL), totalPag);
+  const [ini, fin] = rangoPaginaGal(fotos.length, PAGINA_GAL);
+  const fotosPagina = fotos.slice(ini, fin);
 
-  grid.innerHTML = fotos.map((f, i) => {
+  const htmlItemGal = (f, i, j) => {   // i = índice global, j = posición dentro de la página
     const esFoto = f.tipo === "foto";
     const poster = esFoto ? "" : VisorMedia.posterVideo(f.cloudinary_url, 900);
     const recortar = !tieneFocoManual(f);
@@ -632,21 +767,34 @@ function pintarGrid() {
     const sizes = miniaturaSizes("normal", recortar ? 1 : 1.5);
     const etiqueta = (esFoto ? "Abrir foto " : "Reproducir vídeo ") + (i + 1) + (f.titulo ? ": " + f.titulo : "");
     return `
-      <div class="gal-item${i % 9 === 0 && fotos.length - i - 1 < 6 ? " sin-doble" : ""}" data-indice="${i}" role="button" tabindex="0" aria-label="${escapeHtml(etiqueta)}">
+      <div class="gal-item${j % 9 === 0 && fotosPagina.length - j - 1 < 6 ? " sin-doble" : ""}" data-indice="${i}" role="button" tabindex="0" aria-label="${escapeHtml(etiqueta)}">
         <span class="gal-badge-tipo">${esFoto ? iconoFoto : iconoVideo}</span>
         ${thumb
           ? `<img data-src="${thumb}"${srcset ? ` data-srcset="${srcset}" data-sizes="${sizes}"` : ""}${esFoto ? ` data-raw="${escapeHtml(f.cloudinary_url || "")}"` : ""} alt="${escapeHtml(f.titulo || "")}" class="cargando foco-img" decoding="async"${f.portada_foco ? ` style="${EOF_FOCO.estilo(f.portada_foco)}"` : ""}>`
-          : `<video src="${f.cloudinary_url}#t=0.1" preload="metadata" muted playsinline></video>`}
+          : `<video data-src="${f.cloudinary_url}#t=0.1" preload="none" muted playsinline></video>`}
         ${esFoto ? "" : `<div class="gal-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><span class="gal-tipo-video">Vídeo</span>`}
+      </div>`;
+  };
+  // El overlay (crédito + descargar/compartir) solo se crea cuando el puntero o el foco llegan a la tarjeta:
+  // en una galería de cientos de fotos eran cientos de overlays y botones que casi nadie ve.
+  const htmlOverlayGal = (f, i) => `
         <div class="gal-item-overlay">
           <span class="gal-item-credito${f.autor_nombre ? "" : " sin-copy"}">${f.autor_nombre ? escapeHtml(f.autor_nombre) : (f.titulo ? escapeHtml(f.titulo) : "")}</span>
           <span class="gal-item-acciones">
             <button type="button" class="gal-item-accion" title="Descargar" data-accion="descargar" data-indice="${i}">${iconoDescargar}</button>
             <button type="button" class="gal-item-accion" title="Compartir" data-accion="compartir" data-indice="${i}">${iconoCompartir}</button>
           </span>
-        </div>
-      </div>`;
-  }).join("");
+        </div>`;
+  const asegurarOverlayGal = (e) => {
+    const item = e.target.closest && e.target.closest(".gal-item");
+    if (!item || item.querySelector(".gal-item-overlay")) return;
+    const i = Number(item.dataset.indice);
+    if (fotos[i]) item.insertAdjacentHTML("beforeend", htmlOverlayGal(fotos[i], i));
+  };
+  grid.onmouseover = asegurarOverlayGal;
+  grid.onfocusin = asegurarOverlayGal;
+  if (GAL_IO) { GAL_IO.disconnect(); GAL_IO = null; }   // grid nuevo: observador nuevo
+  grid.innerHTML = fotosPagina.map((f, j) => htmlItemGal(f, ini + j, j)).join("");
 
   grid.onkeydown = (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("gal-item")) {
@@ -667,43 +815,57 @@ function pintarGrid() {
     if (item) abrirLightbox(Number(item.dataset.indice));
   };
 
+  // Las primeras fotos (lo que se ve nada más entrar) se piden ya y con prioridad alta; el resto, al acercarse.
+  Array.from(grid.querySelectorAll("img[data-src]")).slice(0, 4).forEach((img, k) => cargarImgGal(img, k < 2));
   activarCargaPerezosaGal();
+  pintarPaginacion(fotos.length, totalPag, ini, fin);
 }
 
+function cargarImgGal(img, prioritaria) {
+  const src = img.dataset.src;
+  if (!src) return;
+  img.removeAttribute("data-src");
+  // Vídeo sin póster: solo se pide su cabecera (metadata) cuando la tarjeta está cerca de la pantalla.
+  if (img.tagName === "VIDEO") { img.preload = "metadata"; img.src = src; return; }
+  if (img.dataset.srcset) { img.sizes = img.dataset.sizes || ""; img.srcset = img.dataset.srcset; }
+  // Las que llegan por el observador ya están cerca de la pantalla: se piden sin esperar al lazy nativo.
+  if (prioritaria) { img.fetchPriority = "high"; img.loading = "eager"; }
+  img.src = src;
+  img.addEventListener("load", () => img.classList.remove("cargando"), { once: true });
+  // Si la miniatura optimizada no carga (corte pasajero, formato que Cloudinary
+  // no sabe transformar...), se prueban dos planes B antes de dejarla en error:
+  // una versión JPG pequeña y, por último, la foto original tal cual.
+  img.addEventListener("error", function reintentarMiniatura() {
+    const paso = Number(img.dataset.paso || 0);
+    const raw = img.dataset.raw || "";
+    if (paso < 2 && raw) {
+      img.dataset.paso = String(paso + 1);
+      img.removeAttribute("srcset"); img.removeAttribute("sizes");
+      img.addEventListener("error", reintentarMiniatura, { once: true });
+      img.src = paso === 0 ? raw.replace("/upload/", `/upload/c_limit,w_${GAL_ANCHO_THUMB},f_jpg,q_auto:good/`) : raw;
+      return;
+    }
+    img.classList.remove("cargando");
+    img.classList.add("error");
+  }, { once: true });
+}
+
+// Un único observador por cuadrícula: cada lote nuevo solo observa sus tarjetas nuevas
+// (antes se desconectaba y se volvían a observar TODAS las pendientes en cada lote).
 function activarCargaPerezosaGal() {
-  if (GAL_IO) GAL_IO.disconnect();
-  const imgs = document.querySelectorAll("#galGrid img[data-src]");
-  GAL_IO = new IntersectionObserver((entradas) => {
-    entradas.forEach((entrada) => {
-      if (!entrada.isIntersecting) return;
-      const img = entrada.target;
-      const src = img.dataset.src;
-      if (!src) return;
-      if (img.dataset.srcset) { img.sizes = img.dataset.sizes || ""; img.srcset = img.dataset.srcset; }
-      img.src = src;
-      img.loading = "lazy";
-      img.addEventListener("load", () => img.classList.remove("cargando"), { once: true });
-      // Si la miniatura optimizada no carga (corte pasajero, formato que Cloudinary
-      // no sabe transformar...), se prueban dos planes B antes de dejarla en error:
-      // una versión JPG pequeña y, por último, la foto original tal cual.
-      img.addEventListener("error", function reintentarMiniatura() {
-        const paso = Number(img.dataset.paso || 0);
-        const raw = img.dataset.raw || "";
-        if (paso < 2 && raw) {
-          img.dataset.paso = String(paso + 1);
-          img.removeAttribute("srcset"); img.removeAttribute("sizes");
-          img.addEventListener("error", reintentarMiniatura, { once: true });
-          img.src = paso === 0 ? raw.replace("/upload/", `/upload/c_limit,w_${GAL_ANCHO_THUMB},f_jpg,q_auto:good/`) : raw;
-          return;
-        }
-        img.classList.remove("cargando");
-        img.classList.add("error");
-      }, { once: true });
-      img.removeAttribute("data-src");
-      GAL_IO.unobserve(img);
-    });
-  }, { rootMargin: "600px 0px" });
-  imgs.forEach((img) => GAL_IO.observe(img));
+  if (!GAL_IO) {
+    GAL_IO = new IntersectionObserver((entradas) => {
+      entradas.forEach((entrada) => {
+        if (!entrada.isIntersecting) return;
+        GAL_IO.unobserve(entrada.target);
+        cargarImgGal(entrada.target, false);
+      });
+    }, { rootMargin: "600px 0px" });
+  }
+  document.querySelectorAll("#galGrid [data-src]:not([data-obs])").forEach((el) => {
+    el.dataset.obs = "1";
+    GAL_IO.observe(el);
+  });
 }
 
 function descargarMedia(indice) {
@@ -772,6 +934,8 @@ function abrirLightbox(indice) {
     // Al cerrar, la miniatura de la última foto vista queda a la vista.
     onCambio: (i) => { LIGHTBOX_ULTIMO = i; },
     onCerrar: () => {
+      const pagVisor = paginaDeIndiceGal(LIGHTBOX_ULTIMO);   // el visor recorre TODAS las fotos: si acabó en otra página, se va a ella
+      if (pagVisor !== PAGINA_GAL) { PAGINA_GAL = pagVisor; fijarHashPaginaGal(pagVisor, false); pintarGrid(); }
       const el = document.querySelector(`#galGrid .gal-item[data-indice="${LIGHTBOX_ULTIMO}"]`);
       if (el) { el.scrollIntoView({ block: "nearest" }); el.focus({ preventScroll: true }); }
     },
@@ -779,9 +943,12 @@ function abrirLightbox(indice) {
 }
 let LIGHTBOX_ULTIMO = 0;
 
-document.addEventListener("DOMContentLoaded", cargaGaleria);
+// El script está al final del <body>: el DOM de arriba ya existe, así que la petición a la API sale ya,
+// sin esperar a que terminen los scripts "defer" (que se ejecutan antes de DOMContentLoaded).
+cargaGaleria();
 </script>
 <script src="js/proteccion-copia.js?v=3a8bf3dd" defer></script>
-<script src="js/animaciones-web.js?v=e24adf73" defer></script>
+<script src="js/animaciones-web.js?v=af76e080" defer></script>
+<script src="js/foco-luz.js?v=0539f61b" defer></script>
 </body>
 </html>

@@ -118,7 +118,7 @@
   let tToast = null;
   function aviso(msg, error) {
     const t = $("#toast"); t.textContent = msg; t.className = "v" + (error ? " err" : "");
-    clearTimeout(tToast); tToast = setTimeout(() => { t.className = ""; }, error ? 4800 : 2800);
+    clearTimeout(tToast); tToast = setTimeout(() => { t.className = ""; }, error ? Math.min(9000, 3500 + msg.length * 60) : 2800);
   }
 
   // ---------- pantalla de acceso (cuenta de colaborador) ----------
@@ -221,6 +221,12 @@
     S.susp = new Set((d.suspesos || []).map((x) => x.pid + "|" + x.grup));
     S.activa = new Map((d.ocupats || []).map((x) => [x.pid, x.grup]));
     S.rev = d.rev || null;
+    // El servidor reconoce al participante por su cuenta: se recupera la identidad en un dispositivo nuevo.
+    if (d.yo && d.yo.pid && d.yo.secret && (!S.id || S.id.pid !== d.yo.pid)) {
+      S.id = { pid: d.yo.pid, secret: d.yo.secret };
+      if (d.yo.nom && !S.editandoNombre) { S.nombre = d.yo.nom; S.nombreGuardado = d.yo.nom; S.autoNombre = false; }
+      guardaId();
+    }
     S.votos = new Map();
     for (const v of d.vots || []) { if (!S.votos.has(v.clau)) S.votos.set(v.clau, []); S.votos.get(v.clau).push(v.pid); }
     if (S.id && !S.personas.has(S.id.pid) && S.cargado) { /* nos han borrado: se mantiene el nombre, se pierde la identidad */ S.id = null; S.originales = new Set(); guardaId(); }

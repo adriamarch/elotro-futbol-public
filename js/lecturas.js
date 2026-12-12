@@ -565,7 +565,7 @@
     const portada = window.EOF_FOCO && EOF_FOCO.portadaDeArticulo
       ? EOF_FOCO.portadaDeArticulo(a)
       : { url: a.imagen_url, foco: null };
-    const src = portada.url ? cloudinaryOptimizada(portada.url, 500) : "img/sin-imagen.svg";
+    const src = portada.url ? cloudinaryOptimizada(portada.url, 500) : "/img/sin-imagen-v2.svg";
     const imagen = window.EOF_FOCO && EOF_FOCO.img
       ? EOF_FOCO.img({ src, alt: a.titulo, foco: portada.foco })
       : `<img src="${escapeHtml(src)}" alt="${escapeHtml(a.titulo)}" loading="lazy">`;

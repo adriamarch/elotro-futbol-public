@@ -806,18 +806,6 @@ body[data-page=inicio] img.ctx-logo[src*=copa-federacion]{display:none!important
 body[data-page=inicio] .ctx-noticia .ctx-cat.ctx-cat-con-logo:has(img.ctx-logo[src*=copa-federacion]){padding-left:0}
 
 
-/* ---------- Logos de competición en los partidos de la portada ----------
-   LaLiga Hypermotion, Copa del Rey y Copa Federación llevan su logo delante del nombre de la competición
-   en «Partidos en vivo», «Próximos partidos» y «Últimos resultados» (partidos.js, solo en la portada). */
-body[data-page=inicio] .partido .estado-badge .partido-comp-logo{
-  display:inline-block;width:16px;height:16px;margin:0 5px 0 0;object-fit:contain;vertical-align:-3px;
-}
-[data-theme=dark] body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=copa-del-rey],
-[data-theme=dark] body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=hypermotion]{filter:invert(1) hue-rotate(180deg)}
-body[data-page=inicio] .partido .estado-badge .partido-comp-logo[src*=copa-federacion]{
-  width:auto;height:18px;padding:1px 4px;border-radius:5px;background:#fff;vertical-align:-4px;filter:none;
-}
-
 /* ---------- Escudos de LaLiga Hypermotion, Copa del Rey y Copa Federación en el título de cada bloque ----------
    Antes se veían diminutos (46px con relleno) y en oscuro se deformaban los colores con el filtro de inversión.
    Ahora van en un chip blanco algo más grande, con sus colores reales en claro y en oscuro. */

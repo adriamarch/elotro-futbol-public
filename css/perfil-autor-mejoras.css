@@ -116,3 +116,15 @@ body.con-banner-ultima-hora .pa-lateral{top:146px}
 .pa-destacados,.pa-galerias{display:flow-root}
 .pa-destacados .pa-lecturas{flex:none}
 .pa-destacados~#noticiasAutorWrap>.section-title,.pa-galerias~#noticiasAutorWrap>.section-title{clear:both}
+
+/* Avatar con iniciales (sin foto): ninguna hoja le daba caja, así que la letra se quedaba pegada arriba a la izquierda.
+   Se centra con grid, se escala con el tamaño del avatar y se protege de textos largos y de selección. */
+.pa-avatar-wrap>.pa-avatar.pa-avatar-iniciales{
+  display:grid;place-items:center;box-sizing:border-box;
+  border-radius:50%;overflow:hidden;
+  background:var(--rojo,#d1132e);color:#fff;
+  font-family:var(--font-tit,"Oswald",system-ui,sans-serif);font-weight:700;
+  font-size:calc(var(--pa-avatar,150px) * .4);line-height:1;letter-spacing:.02em;
+  text-transform:uppercase;text-align:center;white-space:nowrap;text-indent:0;
+  -webkit-user-select:none;user-select:none;
+}

@@ -81,7 +81,7 @@
   var NOMBRES = { "/": "Portada", "/index.html": "Portada", "/calendario": "Calendario", "/clasificacion": "Clasificaciones", "/estadisticas": "Estadísticas",
     "/podcast": "Podcast", "/comunicados": "Comunicados", "/noticias-rapidas": "Noticias rápidas", "/guardadas": "Guardadas", "/resumenes": "Resúmenes", "/categoria": "Categoría", "/galerias": "Galerías" };
   if (!("caches" in window)) return;
-  caches.open("eof-paginas-v1").then(function (c) { return c.keys(); }).then(function (claves) {
+  caches.open("eof-paginas-v2").then(function (c) { return c.keys(); }).then(function (claves) {
     var vistos = {}, items = [];
     claves.reverse().forEach(function (k) {
       var u = new URL(k.url);
@@ -105,5 +105,6 @@
   }).catch(function () {});
 })();
 </script>
+<script src="js/foco-luz.js?v=0539f61b" defer></script>
 </body>
 </html>

@@ -444,8 +444,8 @@ function urlNoticia(categoria, slug) {
 // falle (esté o no en esta lista) se sustituye automáticamente por el respaldo.
 // Cuando la cuenta vuelva a funcionar (o se migre), basta con quitarla de esta lista.
 const EOF_CLOUDS_CAIDAS = [];
-const EOF_IMG_RESPALDO = "/img/sin-imagen.svg";
-const EOF_IMG_RESPALDO_MINI = "/img/sin-imagen-mini.svg";   // para avatares y miniaturas (< 140 px)
+const EOF_IMG_RESPALDO = "/img/sin-imagen-v2.svg";
+const EOF_IMG_RESPALDO_MINI = "/img/sin-imagen-mini-v2.svg";   // para avatares y miniaturas (< 140 px)
 function imgRespaldo(ancho) { return ancho && ancho < 140 ? EOF_IMG_RESPALDO_MINI : EOF_IMG_RESPALDO; }
 
 // Proxy con caché propio (ver proxyImagenCloudinary en _worker.js): las imágenes se piden a
@@ -506,7 +506,7 @@ function cloudinaryViaProxy(url) {
   try {
     const st = document.createElement("style");
     st.textContent =
-      "img.img-respaldo{object-fit:cover;background:#0b2342}" +
+      "img.img-respaldo{object-fit:cover;background:#0f141b}" +
       "img.img-respaldo-oculta{display:none!important}";
     document.head.appendChild(st);
   } catch (e) { /* sin estilos: solo se pierde el acabado */ }
@@ -539,14 +539,22 @@ function cloudinaryViaProxy(url) {
       img.src = originalR2;
       return;
     }
-    if (!/res\.cloudinary\.com\/|\/_img\//.test(src)) return;   // solo imágenes de Cloudinary
+    // Portadas y fotos: Cloudinary, R2 (dominio propio / transformaciones) o cualquier .foco-img.
+    // Si el <img> ya lleva su propio respaldo (EOF_FOCO.alFallar) se deja a ese manejador.
+    if (/sin-imagen(-mini)?-v2\.svg/.test(src)) return;     // ya es el respaldo (evita bucles)
+    if (/EOF_FOCO\.alFallar/.test(img.getAttribute("onerror") || "")) return;
+    const esFotoWeb = /res\.cloudinary\.com\/|\/_img\/|\/cdn-cgi\/image\//.test(src)
+      || (typeof EOF_R2_HOST === "string" && src.indexOf(EOF_R2_HOST) === 0)
+      || img.classList.contains("foco-img");
+    if (!esFotoWeb) return;
     if (img.dataset.eofRespaldo) return;                  // ya sustituida (evita bucles)
     img.dataset.eofRespaldo = "1";
     const cl = cloudDeUrl(src), est = (ESTADO_CLOUD[cl] = ESTADO_CLOUD[cl] || { ok: 0, fallo: 0 });
     est.fallo++;
     if (cl && est.ok === 0 && est.fallo >= 3) marcarCloudinaryCaida(cl);
-    // Dentro del cuerpo de una noticia una foto suelta repetida queda fea: se oculta.
-    if (img.closest && img.closest("#contenidoArticulo")) {
+    // Fotos sueltas DENTRO del texto de una noticia (o de sus collages): repetir el respaldo
+    // queda feo y se ocultan. La portada/cabecera y la galería principal sí muestran el respaldo.
+    if (img.closest && img.closest(".article-body, .article-galeria-collages")) {
       img.classList.add("img-respaldo-oculta");
       const fig = img.closest("figure");
       if (fig) fig.style.display = "none";
@@ -559,7 +567,14 @@ function cloudinaryViaProxy(url) {
     img.onerror = null;
     img.classList.add("img-respaldo");
     let anchoImg = 0;
-    try { anchoImg = img.getBoundingClientRect().width; } catch (e) { /* sin medida: respaldo grande */ }
+    try {
+      // Al fallar, el propio <img> puede medir solo lo que el icono de imagen rota (~24 px): se
+      // toma lo mayor entre la imagen, su contenedor y su atributo width. Solo los avatares y
+      // miniaturas realmente pequeños usan el respaldo mini; ante la duda, el grande.
+      const pad = img.parentElement ? img.parentElement.getBoundingClientRect().width : 0;
+      anchoImg = Math.max(img.getBoundingClientRect().width, pad, parseInt(img.getAttribute("width"), 10) || 0);
+    } catch (e) { /* sin medida: respaldo grande */ }
+    if (anchoImg < 24) anchoImg = 0;   // sin tamaño real: respaldo grande
     img.src = imgRespaldo(anchoImg);
   }, true);
 })();
@@ -607,7 +622,31 @@ function esUrlR2(url) {
 // Solo se transforman formatos de foto fijos: los GIF (se perdería la animación) y los vídeos se
 // sirven tal cual.
 function esImagenR2Transformable(url) {
-  return esUrlR2(url) && /\.(?:jpe?g|png|webp|avif|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(url);
+  return esUrlR2(url) && /\.(?:jpe?g|png|webp|heic|heif|tiff?|bmp)(?:[?#]|$)/i.test(url);
+}
+// Cloudflare no transforma AVIF (415): antes de subir se convierte a JPG. Se mira el contenido
+// del archivo, no solo el nombre (hay AVIF guardados como .jpg). Si no se puede, NO se sube.
+async function eofAvifAJpeg(file) {
+  try {
+    const cab = await file.slice(0, 32).text();
+    if (!/^[\s\S]{4}ftyp[\s\S]*avi[fs]/.test(cab)) return file;
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const canvas = document.createElement("canvas");
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; // el JPG no tiene transparencia
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
+    if (!blob || !blob.size) throw new Error("JPG vacío");
+    const nombre = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+    return new File([blob], nombre, { type: "image/jpeg", lastModified: file.lastModified });
+  } catch (e) {
+    console.warn("No se pudo convertir el AVIF a JPG:", e);
+    throw new Error("No se ha podido convertir la foto AVIF a JPG. Prueba con otro navegador o expórtala a JPG.");
+  }
 }
 function r2Transformada(url, opciones) {
   if (!EOF_R2_TRANSFORMAR || !esImagenR2Transformable(url)) return url;

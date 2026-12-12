@@ -65,6 +65,27 @@
   };
   const esPendienteAviso = (f) => esNoPublicada(f) && esReciente(f);
   const sePuedeRecordar = (f) => f.recordatorio !== null && f.recordatorio !== undefined && !!f.email && esPendienteAviso(f);
+  // Antirrebote de 12 h: el Worker no deja avisar dos veces a la misma solicitud y partido en menos de 12 h
+  // (cuenta también el aviso automático). El botón se enseña desactivado hasta que pasen.
+  const ESPERA_RECORDAR_MS = 12 * 3600 * 1000;
+  const msDeFechaBD = (v) => { // «AAAA-MM-DD HH:MM:SS» de la BD viene en UTC (igual que msDesdeFechaBD del Worker)
+    if (!v) return null;
+    let t = String(v).trim().replace(" ", "T");
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(t)) t += "Z";
+    const ms = Date.parse(t);
+    return Number.isNaN(ms) ? null : ms;
+  };
+  // Milisegundos que faltan para poder volver a recordar (0 = ya se puede).
+  const esperaRecordarMs = (f) => {
+    const ms = f.recordatorio ? msDeFechaBD(f.recordatorio.enviado_at) : null;
+    return ms === null ? 0 : Math.max(0, ms + ESPERA_RECORDAR_MS - Date.now());
+  };
+  const textoEspera = (ms) => {
+    const min = Math.ceil(ms / 60000), h = Math.floor(min / 60), m = min % 60;
+    return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+  };
+  // Se puede pulsar «recordar» ahora mismo (se puede recordar y no se avisó hace menos de 12 h).
+  const puedeRecordarYa = (f) => sePuedeRecordar(f) && esperaRecordarMs(f) === 0;
 
   // Fin de semana al que pertenece un partido (clave = sábado, AAAA-MM-DD). Un «fin de semana» abarca de VIERNES
   // a LUNES: vie–lun van a ese fin de semana,
@@ -188,8 +209,9 @@
       ? `<a class="rf-enlace" href="${esc(f.galeria.url)}" target="_blank" rel="noopener noreferrer">${ICO.enlace}<span>Ver galería pública</span></a>`
       : "";
     const enviando = estado.enviando.has(Number(f.id));
+    const espera = sePuedeRecordar(f) ? esperaRecordarMs(f) : 0;
     const recordar = sePuedeRecordar(f)
-      ? `<button type="button" class="rf-recordar ${f.recordatorio.enviado_at !== null ? "rf-recordar-repetir" : "rf-recordar-primero"}" data-rf="recordar" data-id="${Number(f.id)}" ${enviando ? "disabled" : ""}>${ICO.campana}<span>${enviando ? "Enviando…" : (f.recordatorio.enviado_at !== null ? "Volver a recordar" : "Recordar ahora")}</span></button>`
+      ? `<button type="button" class="rf-recordar ${f.recordatorio.enviado_at !== null ? "rf-recordar-repetir" : "rf-recordar-primero"}" data-rf="recordar" data-id="${Number(f.id)}" ${enviando || espera ? "disabled" : ""}${espera ? ` title="Ya se le avisó hace menos de 12 h. Podrás volver a recordarle en ${textoEspera(espera)}." aria-label="Volver a recordar: disponible en ${textoEspera(espera)}"` : ""}>${ICO.campana}<span>${enviando ? "Enviando…" : (espera ? `Volver a recordar · en ${textoEspera(espera)}` : (f.recordatorio.enviado_at !== null ? "Volver a recordar" : "Recordar ahora"))}</span></button>`
       : "";
     const pie = enlace || recordar ? `<footer class="rf-pie">${recordar}${enlace}</footer>` : "";
     return `<article class="rf-card rf-${e.clase}" data-id="${Number(f.id)}">
@@ -299,7 +321,7 @@
     return `<div class="rf-aviso rf-aviso-warn" role="status">${ICO.campana}<span><b>${plural(pend, "galería pendiente", "galerías pendientes")} de publicar</b> en partidos de los últimos 7 días.</span>
       <div class="rf-aviso-botones">
         ${estado.filtros.soloNo ? "" : '<button type="button" data-rf="solo-no">Ver las NO publicadas</button>'}
-        ${lista.filter(sePuedeRecordar).length ? `<button type="button" class="rf-aviso-accion" data-rf="recordar-todos" ${estado.enviando.size ? "disabled" : ""}>${ICO.campana}<span>Recordar a todos</span></button>` : ""}
+        ${lista.filter(puedeRecordarYa).length ? `<button type="button" class="rf-aviso-accion" data-rf="recordar-todos" ${estado.enviando.size ? "disabled" : ""}>${ICO.campana}<span>Recordar a todos</span></button>` : ""}
       </div></div>`;
   }
 
@@ -429,7 +451,7 @@
       else if (b.dataset.rf === "copiar") copiar(b.dataset.valor || "");
       else if (b.dataset.rf === "recordar") recordar([Number(b.dataset.id)]);
       else if (b.dataset.rf === "recordar-todos") {
-        const lista = filtrar(estado.datos.fotografos).filter(sePuedeRecordar);
+        const lista = filtrar(estado.datos.fotografos).filter(puedeRecordarYa);
         if (lista.length && window.confirm(`Se enviará el recordatorio de galería a ${plural(lista.length, "fotógrafo", "fotógrafos")} con la galería sin publicar (partidos de los últimos 7 días). ¿Continuar?`)) recordar(lista.map((f) => Number(f.id)));
       }
     });
@@ -437,6 +459,10 @@
 
   function iniciar() {
     enlazar();
+    // Cada minuto se repinta si hay algún botón esperando las 12 h, para que se reactive solo al cumplirse.
+    setInterval(() => {
+      if (estado.datos && !estado.enviando.size && estado.datos.fotografos.some((f) => sePuedeRecordar(f) && esperaRecordarMs(f) > 0)) pintar();
+    }, 60000);
     // El manejador genérico de subpestañas (admin.js) enseña el subpanel; aquí solo se cargan los datos.
     const boton = document.querySelector('#subtabsResponsabilidades [data-subtab="respFotografia"]');
     // Carga silenciosa al abrir Responsabilidades para que el contador de la subpestaña ya esté al día.

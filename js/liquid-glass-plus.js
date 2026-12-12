@@ -21,11 +21,23 @@
  *   9. Aberración cromática en el borde de la lente (Chromium): vive en el filtro de
  *      liquid-glass.js. Opt-out: localStorage eof-lg-aberracion="off" o EOFLiquidGlass.aberracion(false).
  *
+ * FASE 2B-1 (reactividad al entorno):
+ *  10. Tinte adaptativo: la barra oscurece o aclara su cristal y sus colores según lo que tiene
+ *      debajo (muestreo por elementsFromPoint al hacer scroll, con límite de ritmo, histéresis y
+ *      autodesconexión si cuesta demasiado). Atributo data-lgp-tinte="oscurece|aclara" en la barra.
+ *  11. Brillos con el giroscopio: un reflejo en la barra y otro en la lente que se desplazan con la
+ *      inclinación del móvil. iOS exige permiso con un gesto: se pide al primer toque en la barra
+ *      que no navegue (p. ej. «Más») o al activar el interruptor de Preferencias. Si se rechaza, no
+ *      hay sensor, hay reducción de movimiento o modo ahorro, el aspecto es el de siempre.
+ *
  * Respeta: data-eof-anim="off", prefers-reduced-motion, modo ahorro (data-eof-lg-ahorro),
  * cristal desactivado, alto contraste y forced-colors (todo eso apaga html.eof-lg-on).
  *
  * Opt-out por dispositivo (localStorage):  eof-lgp-haptico = "off"   eof-lgp-min = "off"
- * API:  EOFLiquidGlassPlus.haptico(bool)  .compactar(bool)  .activo()
+ *                                           eof-lgp-tinte = "off"    eof-lgp-giro = "off"
+ * Preferencias (preferencias.js): interruptor «Brillos con el movimiento» → html[data-eof-giro="off"]
+ * API:  EOFLiquidGlassPlus.haptico(bool)  .compactar(bool)  .tinte(bool)  .giroscopio(bool)
+ *       .estado()  .activo()      (giroscopio(true) debe llamarse desde un gesto del usuario)
  */
 (function () {
   "use strict";
@@ -142,11 +154,46 @@
       /* el aura de pulsación queda por encima del anillo (aparece al elevar la lente) */
       ".eof-lg-lente > .eof-lgp-refr{z-index:0;}",
 
+
+      /* ── FASE 2B-1 · 10. tinte adaptativo ──
+         Una capa de color entre el cristal (::before de la barra) y las pestañas. Aparece con
+         fundido; los colores del texto cambian con las variables del cristal de preferencias.js
+         (--eof-vidrio-texto), que cada barra hereda de :root y aquí se redefinen en la propia barra. */
+      ".eof-lgp-tinte{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;transition:opacity .5s ease;}",
+      "html.eof-lg-on .eof-lg-ready[data-lgp-tinte=\"oscurece\"] > .eof-lgp-tinte{opacity:1;background:linear-gradient(160deg,rgb(40 50 70 / calc(.80 * var(--lg-ik,1))),rgb(23 29 41 / calc(.72 * var(--lg-ik,1))));}",
+      "html.eof-lg-on .eof-lg-ready[data-lgp-tinte=\"aclara\"] > .eof-lgp-tinte{opacity:1;background:linear-gradient(160deg,rgb(255 255 255 / calc(.78 * var(--lg-ik,1))),rgb(255 255 255 / calc(.62 * var(--lg-ik,1))));}",
+      "html.eof-lg-on .eof-lg-ready .eof-tab{transition:color .4s ease;}",
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"oscurece\"],html.eof-lg-on #navApp[data-lgp-tinte=\"oscurece\"]{--eof-vidrio-texto:#b7c3d6;}",
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"aclara\"],html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"]{--eof-vidrio-texto:#46546a;}",
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"oscurece\"] .eof-tab.activo{color:#ff7285;}",
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"aclara\"] .eof-tab.activo{color:var(--rojo,#d1132e);}",
+      "html.eof-lg-on #navApp[data-lgp-tinte=\"oscurece\"] .bn-item.activo,html.eof-lg-on #navApp[data-lgp-tinte=\"oscurece\"] .bn-item.activo .bn-txt{color:#fff;}",
+      "html.eof-lg-on #navApp[data-lgp-tinte=\"oscurece\"] .bn-item.activo .bn-ico{background:rgba(255,114,133,.24);color:#ffb3bd;}",
+      "html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"] .bn-item.activo,html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"] .bn-item.activo .bn-txt{color:#0c1b2e;}",
+      "html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"] .bn-item.activo .bn-ico{background:rgba(209,19,46,.12);color:var(--rojo,#d1132e);}",
+      /* sobre un fondo claro dentro del tema oscuro la lente (blanca y casi transparente) no se vería */
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"aclara\"] .eof-lg-lente,html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"] .eof-lg-lente{background:rgb(110 128 158 / calc(.16 * var(--lg-ik,1)));}",
+      "html.eof-lg-on #eofTabbar[data-lgp-tinte=\"aclara\"][data-pulsado] .eof-lg-lente,html.eof-lg-on #navApp[data-lgp-tinte=\"aclara\"][data-pulsado] .eof-lg-lente{background:rgb(110 128 158 / calc(.26 * var(--lg-ik,1)));}",
+
+      /* ── FASE 2B-1 · 11. brillos con el giroscopio ──
+         Un reflejo ancho dentro de un contenedor recortado; lo único que se mueve es su transform
+         (se anima en el compositor: ni repinta ni recalcula el desenfoque de debajo). */
+      ".eof-lgp-brillo{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;opacity:0;transition:opacity .6s ease;}",
+      ".eof-lgp-brillo > i{position:absolute;display:block;top:0;bottom:0;will-change:transform;}",
+      ".eof-lgp-brillo-barra > i{left:-60%;width:220%;background:radial-gradient(ellipse 15% 95% at 50% 0%,rgba(255,255,255,.36),rgba(255,255,255,0) 72%);}",
+      ".eof-lgp-brillo-lente > i{left:-30%;width:160%;background:radial-gradient(ellipse 30% 80% at 50% 0%,rgba(255,255,255,.70),rgba(255,255,255,0) 72%);}",
+      'html[data-theme="dark"] .eof-lgp-brillo-barra > i{background:radial-gradient(ellipse 15% 95% at 50% 0%,rgba(255,255,255,.22),rgba(255,255,255,0) 72%);}',
+      'html[data-theme="dark"] .eof-lgp-brillo-lente > i{background:radial-gradient(ellipse 30% 80% at 50% 0%,rgba(255,255,255,.46),rgba(255,255,255,0) 72%);}',
+      "html.eof-lg-on .eof-lg-ready[data-lgp-giro=\"on\"] .eof-lgp-brillo{opacity:1;}",
+      "html[data-eof-lg-ahorro=\"on\"] .eof-lgp-brillo,html[data-eof-lg-ahorro=\"on\"] .eof-lgp-tinte{display:none;}",
+
       "@media (prefers-reduced-motion:reduce){",
+      "  .eof-lgp-tinte,.eof-lgp-brillo,html.eof-lg-on .eof-lg-ready .eof-tab{transition:none;}",
       "  html.eof-lg-on .eof-lg-ready .eof-tab.eof-lgp-pop svg,html.eof-lg-on .eof-lg-ready .bn-item.eof-lgp-pop .bn-ico{animation:none;}",
       "  html.eof-lg-on #eofTabbar.eof-lgp-mov{transition:none;}",
       "}",
-      "@media print{.eof-lgp-luz,.eof-lgp-lente-luz,.eof-lgp-aura,.eof-lgp-refr{display:none!important;}}"
+      "html[data-eof-anim=\"off\"] .eof-lgp-tinte,html[data-eof-anim=\"off\"] .eof-lgp-brillo,html[data-eof-anim=\"off\"] .eof-tab{transition:none!important;}",
+      "@media print{.eof-lgp-luz,.eof-lgp-lente-luz,.eof-lgp-aura,.eof-lgp-refr,.eof-lgp-tinte,.eof-lgp-brillo{display:none!important;}}"
     ];
     var s = document.createElement("style");
     s.id = "eof-lgp-css";
@@ -282,6 +329,388 @@
     b.moCont = mo;
   }
 
+  /* ───────────── FASE 2B-1 · 10. tinte adaptativo ───────────── */
+  var tinteOn = true;
+  try { tinteOn = localStorage.getItem("eof-lgp-tinte") !== "off"; } catch (e) {}
+  var TI = { on: false, pend: false, tm: 0, ult: 0, gap: 140, mal: 0, off: false,
+             cache: {}, orden: [], cv: null, cx: null, mo: null };
+
+  function temaOscuro() { return raiz.getAttribute("data-theme") === "dark"; }
+  function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  /* claridad percibida L* (0 negro … 100 blanco) a partir de RGB 0-255 */
+  function lstar(r, g, b) {
+    var Y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y;
+  }
+  /* "rgb(1, 2, 3)", "rgba(1,2,3,.5)" o "rgb(1 2 3 / 50%)" → [r,g,b,a]; transparente → alfa 0; otro formato → null */
+  function leerColor(c) {
+    if (!c || c === "transparent") return [0, 0, 0, 0];
+    var m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(c);
+    if (!m) return null;
+    var a = 1;
+    if (m[4] != null) a = m[4].slice(-1) === "%" ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+    return [+m[1], +m[2], +m[3], a];
+  }
+  function cachePon(k, v) {
+    if (!Object.prototype.hasOwnProperty.call(TI.cache, k)) {
+      TI.orden.push(k);
+      if (TI.orden.length > 60) delete TI.cache[TI.orden.shift()];
+    }
+    TI.cache[k] = v;
+  }
+  function cacheDa(k) { return Object.prototype.hasOwnProperty.call(TI.cache, k) ? TI.cache[k] : undefined; }
+
+  /* reduce una imagen/vídeo/canvas a una rejilla de 8×8 [r,g,b,a]; null si el navegador no deja leerla
+     (imagen de otro dominio sin CORS: el lienzo queda "contaminado") */
+  function celdas(src) {
+    try {
+      if (!TI.cx) {
+        TI.cv = document.createElement("canvas");
+        TI.cv.width = 8; TI.cv.height = 8;
+        TI.cx = TI.cv.getContext("2d", { willReadFrequently: true });
+      }
+      if (!TI.cx) return null;
+      TI.cx.clearRect(0, 0, 8, 8);
+      TI.cx.drawImage(src, 0, 0, 8, 8);
+      var d = TI.cx.getImageData(0, 0, 8, 8).data, o = new Float32Array(256), i;
+      for (i = 0; i < 64; i++) {
+        o[i * 4] = d[i * 4]; o[i * 4 + 1] = d[i * 4 + 1]; o[i * 4 + 2] = d[i * 4 + 2]; o[i * 4 + 3] = d[i * 4 + 3] / 255;
+      }
+      return o;
+    } catch (e) {
+      TI.cv = null; TI.cx = null; /* un lienzo contaminado lo sigue estando: se crea otro la próxima vez */
+      return null;
+    }
+  }
+  function celdaEn(arr, u, v) {
+    var cx = clamp(Math.floor(u * 8), 0, 7), cy = clamp(Math.floor(v * 8), 0, 7), i = (cy * 8 + cx) * 4;
+    return arr[i + 3] < 0.05 ? null : [arr[i], arr[i + 1], arr[i + 2], arr[i + 3]];
+  }
+  /* devuelve [r,g,b,a] | null (nada que pintar / aún no cargada) | undefined (no se puede leer) */
+  function leerMedia(n, x, y) {
+    var r = n.getBoundingClientRect(), tag = n.tagName, arr, k;
+    if (!r.width || !r.height) return null;
+    if (tag === "IMG") {
+      if (!n.complete || !n.naturalWidth) return null;
+      k = "i:" + (n.currentSrc || n.src);
+      arr = cacheDa(k);
+      if (arr === undefined) { arr = celdas(n); cachePon(k, arr || 0); }
+    } else {
+      if (tag === "VIDEO" && n.readyState < 2) return null;
+      arr = celdas(n);
+    }
+    if (!arr) return undefined;
+    return celdaEn(arr, (x - r.left) / r.width, (y - r.top) / r.height);
+  }
+  function leerFondoUrl(cs, n, x, y) {
+    var m = /url\((['"]?)(.*?)\1\)/.exec(cs.backgroundImage || "");
+    if (!m || !m[2]) return null;
+    var k = "u:" + m[2], v = cacheDa(k);
+    if (v === undefined) {
+      cachePon(k, "cargando");
+      var im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = function () { cachePon(k, celdas(im) || 0); programar(250); };
+      im.onerror = function () { cachePon(k, 0); };
+      im.src = m[2];
+      return null;
+    }
+    if (v === "cargando") return null;
+    if (!v) return undefined;
+    var r = n.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return celdaEn(v, (x - r.left) / r.width, (y - r.top) / r.height);
+  }
+  function colorBase() {
+    var c = leerColor(getComputedStyle(document.body).backgroundColor);
+    if (!c || c[3] < 0.99) {
+      var h = leerColor(getComputedStyle(raiz).backgroundColor);
+      c = h && h[3] >= 0.99 ? h : (temaOscuro() ? [18, 24, 38, 1] : [255, 255, 255, 1]);
+    }
+    return c;
+  }
+  /* claridad (L*) de lo que hay bajo la barra en el punto (x,y): se recorre la pila de elementos de
+     arriba abajo, empezando justo por debajo de la propia barra, componiendo fondos con su alfa */
+  function muestra(b, x, y, base) {
+    var pila = document.elementsFromPoint(x, y), ini = 0, i, R = 0, G = 0, B = 0, tr = 1;
+    for (i = pila.length - 1; i >= 0; i--) { if (b.el.contains(pila[i])) { ini = i + 1; break; } }
+    function capa(c, op) {
+      var a = c[3] * op;
+      if (a <= 0) return;
+      R += tr * a * c[0]; G += tr * a * c[1]; B += tr * a * c[2]; tr *= (1 - a);
+    }
+    for (i = ini; i < pila.length && tr > 0.03; i++) {
+      var n = pila[i], cs = getComputedStyle(n), c, tag = n.tagName;
+      if (cs.visibility === "hidden" || cs.display === "none") continue;
+      var op = parseFloat(cs.opacity);
+      if (!(op >= 0)) op = 1;
+      if (op === 0) continue;
+      if (tag === "IMG" || tag === "VIDEO" || tag === "CANVAS") {
+        c = leerMedia(n, x, y);
+        if (c === undefined) return null;
+        if (c) capa(c, op);
+      }
+      if (cs.backgroundImage && cs.backgroundImage.indexOf("url(") > -1) {
+        c = leerFondoUrl(cs, n, x, y);
+        if (c === undefined) return null;
+        if (c) capa(c, op);
+      }
+      c = leerColor(cs.backgroundColor);
+      if (c) capa(c, op);
+    }
+    if (tr > 0) { R += tr * base[0]; G += tr * base[1]; B += tr * base[2]; }
+    return lstar(R, G, B);
+  }
+
+  function tinteDe(osc) {
+    return osc ? (temaOscuro() ? "" : "oscurece") : (temaOscuro() ? "aclara" : "");
+  }
+  function ponerTinte(b, t) {
+    if (t) b.el.setAttribute("data-lgp-tinte", t); else b.el.removeAttribute("data-lgp-tinte");
+  }
+  /* histéresis (dos umbrales) y permanencia mínima: evita parpadeos cuando el fondo está en el límite */
+  function decidir(b, L) {
+    var osc = b.osc === true ? !(L > 55) : b.osc === false ? (L < 41) : (L < 48);
+    if (osc === b.osc) return;
+    var ahora = Date.now();
+    if (b.osc != null && ahora - b.tcambio < 700) return;
+    b.osc = osc; b.tcambio = ahora;
+    ponerTinte(b, tinteDe(osc));
+  }
+  function limpiarTintes() {
+    vivas.forEach(function (b) { b.osc = null; ponerTinte(b, ""); });
+  }
+  function reaplicarTintes() {
+    vivas.forEach(function (b) { if (b.osc != null) ponerTinte(b, tinteDe(b.osc)); });
+  }
+
+  function medir() {
+    TI.pend = false;
+    if (!TI.on || TI.off || document.hidden) return;
+    if (raiz.getAttribute("data-eof-lg-ocupado") === "on") return; /* "eof-lg-libre" lo reintenta */
+    var t0 = performance.now(), vh = window.innerHeight, base = colorBase();
+    vivas.forEach(function (b) {
+      var r = b.el.getBoundingClientRect();
+      if (!r.width || r.bottom <= 0 || r.top >= vh) return;
+      if (getComputedStyle(b.el).visibility === "hidden") return;
+      var y = r.top + r.height / 2, ls = [], suma = 0;
+      [0.1, 0.3, 0.5, 0.7, 0.9].forEach(function (f) {
+        var L = muestra(b, r.left + r.width * f, y, base);
+        if (L != null) { ls.push(L); suma += L; }
+      });
+      if (ls.length >= 3) decidir(b, suma / ls.length); /* con pocos datos fiables, se queda como está */
+    });
+    /* guardia de rendimiento: si medir cuesta, se espacia; si sigue costando, se apaga hasta recargar */
+    var dt = performance.now() - t0;
+    if (dt > 10) {
+      TI.mal++;
+      if (TI.mal >= 4) TI.gap = 420;
+      if (TI.mal >= 9) { TI.off = true; tinteParar(); return; }
+    } else if (TI.mal > 0) {
+      TI.mal--;
+      if (!TI.mal) TI.gap = 140;
+    }
+    TI.ult = performance.now();
+  }
+  function programar(gap) {
+    if (!TI.on || TI.pend) return;
+    TI.pend = true;
+    var esp = Math.max(gap || 0, TI.gap) - (performance.now() - TI.ult);
+    clearTimeout(TI.tm);
+    TI.tm = setTimeout(function () { requestAnimationFrame(medir); }, esp > 0 ? esp : 0);
+  }
+  function tScroll() { programar(0); }
+  function tCarga(ev) {
+    var t = ev.target;
+    if (t && (t.tagName === "IMG" || t.tagName === "VIDEO")) programar(200);
+  }
+  function tVisible() {
+    if (document.hidden) return;
+    TI.pend = false; /* un rAF pendiente no se ejecuta con la pestaña oculta */
+    programar(0);
+  }
+  function tinteIniciar() {
+    if (TI.on || !tinteOn || TI.off || ahorro()) { if (TI.on) programar(0); return; }
+    TI.on = true;
+    window.addEventListener("scroll", tScroll, { passive: true, capture: true });
+    window.addEventListener("resize", tScroll, { passive: true });
+    document.addEventListener("load", tCarga, true);
+    document.addEventListener("visibilitychange", tVisible);
+    if (window.MutationObserver && document.body) {
+      TI.mo = new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var t = ms[i].target;
+          if (t && t.closest && t.closest("#eofTabbar,#navApp")) continue;
+          programar(600);
+          return;
+        }
+      });
+      TI.mo.observe(document.body, { childList: true, subtree: true });
+    }
+    programar(0);
+    setTimeout(function () { programar(0); }, 700);
+    setTimeout(function () { programar(0); }, 2200);
+  }
+  function tinteParar() {
+    if (TI.on) {
+      TI.on = false;
+      clearTimeout(TI.tm);
+      TI.pend = false;
+      window.removeEventListener("scroll", tScroll, true);
+      window.removeEventListener("resize", tScroll, false);
+      document.removeEventListener("load", tCarga, true);
+      document.removeEventListener("visibilitychange", tVisible, false);
+      if (TI.mo) { TI.mo.disconnect(); TI.mo = null; }
+    }
+    limpiarTintes();
+  }
+  document.addEventListener("eof-lg-libre", function () { programar(0); });
+
+  /* ───────────── FASE 2B-1 · 11. brillos con el giroscopio ───────────── */
+  var GI = { lis: false, ok: false, nulos: 0, estado: "", tSin: 0, raf: 0, ult: 0, t0: 0,
+             bx: null, by: null, tx: 0, ty: 0, x: 0, y: 0, px: 0, py: 0, pidiendo: false };
+
+  function giroPref() {
+    try { if (localStorage.getItem("eof-lgp-giro") === "off") return false; } catch (e) {}
+    return raiz.getAttribute("data-eof-giro") !== "off";
+  }
+  function giroSoportado() {
+    return typeof window.DeviceOrientationEvent !== "undefined" && window.isSecureContext !== false;
+  }
+  function giroPideGesto() {
+    return giroSoportado() && typeof window.DeviceOrientationEvent.requestPermission === "function";
+  }
+  function giroDenegado() {
+    try { return !!localStorage.getItem("eof-lgp-giro-den"); } catch (e) { return false; }
+  }
+  function giroPermitido() {
+    return giroSoportado() && giroPref() && !quieto() && !ahorro() && raiz.classList.contains("eof-lg-on");
+  }
+  function giroMarcar(on) {
+    vivas.forEach(function (b) {
+      if (on) b.el.setAttribute("data-lgp-giro", "on"); else b.el.removeAttribute("data-lgp-giro");
+      if (!on) {
+        if (b.brI) b.brI.style.transform = "";
+        if (b.lbI) b.lbI.style.transform = "";
+      }
+    });
+  }
+  function giroEv(e) {
+    if (e.gamma == null || e.beta == null) {
+      /* ordenadores: el evento llega con valores nulos → no hay sensor */
+      if (!GI.ok && ++GI.nulos >= 2) { giroApagar(); GI.estado = "sin-sensor"; }
+      return;
+    }
+    if (!GI.ok) { GI.ok = true; GI.estado = "ok"; giroMarcar(true); }
+    var ang = (window.screen && screen.orientation && typeof screen.orientation.angle === "number")
+      ? screen.orientation.angle : (window.orientation || 0);
+    ang = ((ang % 360) + 360) % 360;
+    var x = e.gamma, y = e.beta, ahora = performance.now(), dt = GI.t0 ? ahora - GI.t0 : 16;
+    GI.t0 = ahora;
+    if (ang === 180) { x = -x; y = -y; }
+    if (ang === 90 || ang === 270) { /* horizontal: ejes cambiados, el reflejo vuelve al centro */
+      GI.tx = 0; GI.ty = 0; GI.bx = null; GI.by = null;
+    } else {
+      /* la referencia sigue despacio la postura del móvil: el reflejo mide la inclinación RELATIVA,
+         así queda centrado con el móvil quieto sea cual sea cómo se sostenga */
+      if (GI.bx == null) { GI.bx = x; GI.by = y; }
+      var k = 1 - Math.exp(-dt / 3500);
+      GI.bx += (x - GI.bx) * k; GI.by += (y - GI.by) * k;
+      GI.tx = clamp((x - GI.bx) / 22, -1, 1);
+      GI.ty = clamp((y - GI.by) / 22, -1, 1);
+    }
+    if (!GI.raf) GI.raf = requestAnimationFrame(giroAplicar);
+  }
+  function giroAplicar(t) {
+    GI.raf = 0;
+    if (!GI.ok || quieto() || ahorro()) return;
+    if (t - GI.ult < 32) { GI.raf = requestAnimationFrame(giroAplicar); return; } /* ~30 fps */
+    GI.ult = t;
+    GI.x += (GI.tx - GI.x) * 0.3;
+    GI.y += (GI.ty - GI.y) * 0.3;
+    var mueve = Math.abs(GI.x - GI.px) > 0.008 || Math.abs(GI.y - GI.py) > 0.008;
+    var ocupado = raiz.getAttribute("data-eof-lg-ocupado") === "on";
+    if (mueve && !ocupado) {
+      GI.px = GI.x; GI.py = GI.y;
+      vivas.forEach(function (b) {
+        if (b.brI) b.brI.style.transform = "translate3d(" + (GI.x * 16).toFixed(2) + "%," + (GI.y * -10).toFixed(2) + "%,0)";
+        if (b.lbI) b.lbI.style.transform = "translate3d(" + (GI.x * 14).toFixed(2) + "%," + (GI.y * -12).toFixed(2) + "%,0)";
+      });
+    }
+    if ((mueve && ocupado) || Math.abs(GI.tx - GI.x) > 0.004 || Math.abs(GI.ty - GI.y) > 0.004) {
+      GI.raf = requestAnimationFrame(giroAplicar);
+    }
+  }
+  function giroActivar() {
+    if (GI.lis || !giroPermitido() || document.hidden) return;
+    GI.lis = true; GI.nulos = 0;
+    window.addEventListener("deviceorientation", giroEv);
+    clearTimeout(GI.tSin);
+    /* sin ningún evento en 2 s: en iOS falta el permiso (se pide con un gesto); en el resto, no hay sensor */
+    GI.tSin = setTimeout(function () {
+      if (GI.ok) return;
+      if (giroPideGesto()) GI.estado = giroDenegado() ? "denegado" : "pendiente";
+      else { giroApagar(); GI.estado = "sin-sensor"; }
+    }, 2000);
+  }
+  function giroApagar() {
+    if (GI.lis) window.removeEventListener("deviceorientation", giroEv, false);
+    GI.lis = false; GI.ok = false; GI.bx = null; GI.by = null; GI.tx = 0; GI.ty = 0; GI.x = 0; GI.y = 0; GI.px = 0; GI.py = 0; GI.t0 = 0;
+    clearTimeout(GI.tSin);
+    cancelAnimationFrame(GI.raf); GI.raf = 0;
+    giroMarcar(false);
+  }
+  /* DEBE llamarse desde un gesto del usuario (toque/clic): iOS lo exige para mostrar el aviso */
+  function giroPedir() {
+    var DOE = window.DeviceOrientationEvent;
+    if (!giroSoportado()) { GI.estado = "sin-sensor"; return; }
+    if (typeof DOE.requestPermission !== "function") { giroActivar(); return; } /* Android y demás: sin permiso */
+    if (GI.pidiendo) return;
+    GI.pidiendo = true;
+    var fin = function (r) {
+      GI.pidiendo = false;
+      if (r === "granted") {
+        GI.estado = "ok";
+        try { localStorage.removeItem("eof-lgp-giro-den"); } catch (e) {}
+        giroActivar();
+      } else {
+        /* rechazado: no se vuelve a preguntar solo; el aspecto sigue siendo el de siempre */
+        GI.estado = "denegado";
+        try { localStorage.setItem("eof-lgp-giro-den", String(Date.now())); } catch (e) {}
+        giroApagar();
+      }
+    };
+    try { DOE.requestPermission().then(fin, function () { fin("denied"); }); }
+    catch (e) { fin("denied"); }
+  }
+  /* primer toque en la barra que NO navega (p. ej. «Más»): una navegación cancelaría el aviso */
+  document.addEventListener("click", function (ev) {
+    if (!giroPideGesto() || GI.ok || GI.pidiendo || giroDenegado() || !giroPermitido()) return;
+    var t = ev.target, barra = t && t.closest ? t.closest("#eofTabbar,#navApp") : null;
+    if (!barra || t.closest("a[href]")) return;
+    giroPedir();
+  }, true);
+  /* interruptor de Preferencias: el cambio es un gesto válido para pedir el permiso */
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-clave") === "giro" && t.checked) {
+      try { localStorage.removeItem("eof-lgp-giro"); } catch (e) {}
+      giroPedir();
+    }
+  }, true);
+
+  /* se re-evalúa todo cuando cambia algo que lo afecta (tema, ahorro, animaciones, preferencia) */
+  function reevaluar() {
+    if (!raiz.classList.contains("eof-lg-on")) return;
+    if (giroPermitido()) giroActivar(); else giroApagar();
+    if (ahorro()) { tinteParar(); return; }
+    if (tinteOn && !TI.off) { tinteIniciar(); reaplicarTintes(); programar(0); }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) giroApagar(); else reevaluar();
+  });
+  if (mqRed.addEventListener) mqRed.addEventListener("change", reevaluar);
+
   /* ───────────── montar / desmontar una barra ───────────── */
   function montar(cfg) {
     var el = document.getElementById(cfg.id);
@@ -297,7 +726,8 @@
 
     var b = {
       cfg: cfg, el: el, lente: lente, vivo: true, dedo: false, bajo: null,
-      raf: 0, t0: 0, px: null, sx: 1, sy: 1, vx: 0, vy: 0, calma: 0, moCont: null
+      raf: 0, t0: 0, px: null, sx: 1, sy: 1, vx: 0, vy: 0, calma: 0, moCont: null,
+      osc: null, tcambio: 0, tinte: null, brillo: null, lbrillo: null, brI: null, lbI: null
     };
     el.__lgp = b;
     vivas.push(b);
@@ -307,6 +737,19 @@
     b.luz.setAttribute("aria-hidden", "true");
     el.insertBefore(b.luz, lente.nextSibling);
 
+    /* 2B-1: capa de tinte (bajo la luz táctil) y reflejo del giroscopio (sobre ella); ambas por
+       debajo de las pestañas (z-index:2) y de la lente (z-index:1) */
+    b.tinte = document.createElement("span");
+    b.tinte.className = "eof-lgp-tinte";
+    b.tinte.setAttribute("aria-hidden", "true");
+    el.insertBefore(b.tinte, b.luz);
+    b.brillo = document.createElement("span");
+    b.brillo.className = "eof-lgp-brillo eof-lgp-brillo-barra";
+    b.brillo.setAttribute("aria-hidden", "true");
+    b.brI = document.createElement("i");
+    b.brillo.appendChild(b.brI);
+    el.insertBefore(b.brillo, b.luz.nextSibling);
+
     b.aura = document.createElement("span");
     b.aura.className = "eof-lgp-aura";
     b.llente = document.createElement("span");
@@ -315,6 +758,13 @@
     b.refr = document.createElement("span");
     b.refr.className = "eof-lgp-refr";
     [b.refr, b.aura, b.llente].forEach(function (n) { n.setAttribute("aria-hidden", "true"); lente.appendChild(n); });
+    b.lbrillo = document.createElement("span");
+    b.lbrillo.className = "eof-lgp-brillo eof-lgp-brillo-lente";
+    b.lbrillo.setAttribute("aria-hidden", "true");
+    b.lbI = document.createElement("i");
+    b.lbrillo.appendChild(b.lbI);
+    lente.appendChild(b.lbrillo);
+    if (GI.ok) el.setAttribute("data-lgp-giro", "on");
 
     b.onDown = function (ev) {
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -375,7 +825,9 @@
     b.el.removeEventListener("pointerup", b.onUp, false);
     b.el.removeEventListener("pointercancel", b.onUp, false);
     b.lente.removeEventListener("transitionstart", b.onTrans, false);
-    [b.luz, b.refr, b.aura, b.llente].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+    [b.luz, b.tinte, b.brillo, b.refr, b.aura, b.llente, b.lbrillo].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+    b.el.removeAttribute("data-lgp-tinte");
+    b.el.removeAttribute("data-lgp-giro");
     b.lente.style.removeProperty("scale");
     tabs(b).forEach(function (t) { t.classList.remove("eof-lgp-bajo", "eof-lgp-pop"); });
     b.el.classList.remove("eof-lgp-min", "eof-lgp-mov");
@@ -445,7 +897,10 @@
       css();
       BARRAS.forEach(montar);
       activarCompacta(true);
+      reevaluar();
     } else {
+      tinteParar();
+      giroApagar();
       vivas.slice().forEach(desmontar);
       activarCompacta(false);
     }
@@ -470,11 +925,29 @@
       try { localStorage.setItem("eof-lgp-min", compactar ? "on" : "off"); } catch (e) {}
       if (!compactar) expandirYa();
     },
+    tinte: function (v) {
+      tinteOn = !!v;
+      try { localStorage.setItem("eof-lgp-tinte", tinteOn ? "on" : "off"); } catch (e) {}
+      if (tinteOn) { TI.off = false; reevaluar(); } else tinteParar();
+    },
+    /* giroscopio(true) pide el permiso en iOS: llámalo SIEMPRE desde un gesto del usuario */
+    giroscopio: function (v) {
+      try { localStorage.setItem("eof-lgp-giro", v ? "on" : "off"); } catch (e) {}
+      if (v) { try { localStorage.removeItem("eof-lgp-giro-den"); } catch (e) {} giroPedir(); reevaluar(); }
+      else giroApagar();
+    },
+    /* para depurar: {tinte:"activo|apagado", giro:"ok|pendiente|denegado|sin-sensor|"} */
+    estado: function () { return { tinte: TI.on ? "activo" : "apagado", giro: GI.estado }; },
     activo: function () { return vivas.length > 0; }
   };
 
   function iniciar() {
     new MutationObserver(sincronizar).observe(raiz, { attributes: true, attributeFilter: ["class"] });
+    /* 2B-1: tema, ahorro, animaciones, intensidad y preferencia del giroscopio */
+    new MutationObserver(reevaluar).observe(raiz, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-eof-lg-ahorro", "data-eof-anim", "data-eof-giro", "data-eof-cristal-int"]
+    });
     /* las barras se crean después (app-movil.js usa setTimeout): vigilamos el body */
     new MutationObserver(function () { if (raiz.classList.contains("eof-lg-on")) sincronizar(); })
       .observe(document.body, { childList: true });

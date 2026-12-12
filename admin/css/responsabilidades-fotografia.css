@@ -160,6 +160,8 @@
 .rf-recordar-repetir:hover{background:color-mix(in srgb,var(--rf-warn) 16%,transparent);}
 .rf-recordar:active{transform:translateY(1px);}
 .rf-recordar:disabled,.rf-aviso-accion:disabled{opacity:.6;cursor:progress;}
+.rf-recordar:disabled:not([aria-busy]){cursor:not-allowed;}
+.rf-recordar:disabled:hover{filter:none;background:transparent;}
 .rf-recordar svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .rf-recordar:focus-visible{outline:3px solid var(--info-c1,#7c3aed);outline-offset:2px;}
 /* Aviso de galerías pendientes: botones agrupados a la derecha y con su propia fila al envolver. */

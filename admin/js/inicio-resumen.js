@@ -222,7 +222,6 @@
     if (!el) return;
     const base = FOTO ? [
       { ir: "contenido.subir", t: "Subir fotos", s: "Sube lo de tu partido", ico: ICO.subir, rojo: true, tab: "contenido" },
-      { ir: "contenido.galeriaPartido", t: "Galería de partido", s: "Vincula fotos a un partido", ico: ICO.imagen, tab: "contenido" },
       { ir: "contenido.ver", t: "Lo que he subido", s: "Revisa tu contenido", ico: ICO.camara, tab: "contenido" },
       { cuenta: "progreso", t: "Mi progreso", s: "Nivel y criterios", ico: ICO.grafico },
     ] : [
@@ -267,14 +266,30 @@
     ];
     return def.map((d) => ({ ...d, valor: Number(d.f(m(0))) || 0, previo: Number(d.f(m(1))) || 0, serie: serie(d.f) }));
   }
-  // Variación frente al mes anterior: flecha en SVG (no glifos de texto) y texto accesible.
+  // Variación frente al mes anterior (proporcional al día del mes): flecha en SVG (no glifos de texto) y texto accesible.
   const FLECHA = { sube: '<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 2 11 10H1z"/></svg>', baja: '<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 10 1 2h10z"/></svg>' };
-  function delta(valor, previo) {
-    if (previo === 0 && valor === 0) return `<span class="ini-delta" title="Sin cambios respecto al mes anterior">= igual</span>`;
-    if (previo === 0) return `<span class="ini-delta sube" title="Mes anterior: 0">${FLECHA.sube}nuevo</span>`;
+  // Proporción del mes ya transcurrida (día actual / días del mes, hora de Madrid). El mes en curso va a medias,
+  // así que se compara con lo que el mes anterior llevaba a estas alturas, no con el mes anterior entero.
+  function fraccionMes() {
+    try {
+      const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
+      const dias = new Date(f[0], f[1], 0).getDate();
+      return Math.min(1, Math.max(1 / dias, f[2] / dias));
+    } catch (e) { const d = new Date(); return d.getDate() / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+  }
+  function delta(valor, previoMes) {
+    const fr = fraccionMes();
+    const previo = previoMes * fr; // lo esperable a estas alturas del mes, según el mes anterior
+    const aprox = fr < 1 ? num(Math.round(previo)) : num(previoMes);
+    const tit = fr < 1
+      ? `Mes anterior completo: ${num(previoMes)} · a estas alturas del mes (${Math.round(fr * 100)} %) llevaba unos ${aprox}`
+      : `Mes anterior: ${num(previoMes)}`;
+    const sr = fr < 1 ? " respecto al mismo punto del mes anterior" : " respecto al mes anterior";
+    if (previoMes === 0 && valor === 0) return `<span class="ini-delta" title="Sin cambios respecto al mes anterior">= igual</span>`;
+    if (previoMes === 0) return `<span class="ini-delta sube" title="Mes anterior: 0">${FLECHA.sube}nuevo</span>`;
     const p = Math.round(((valor - previo) / previo) * 100);
-    if (p === 0) return `<span class="ini-delta" title="Mes anterior: ${num(previo)}">= igual</span>`;
-    return `<span class="ini-delta ${p > 0 ? "sube" : "baja"}" title="Mes anterior: ${num(previo)}">${p > 0 ? FLECHA.sube : FLECHA.baja}${p > 0 ? "+" : ""}${p}%<span class="ini-sr"> respecto al mes anterior</span></span>`;
+    if (p === 0) return `<span class="ini-delta" title="${tit}">= igual</span>`;
+    return `<span class="ini-delta ${p > 0 ? "sube" : "baja"}" title="${tit}">${p > 0 ? FLECHA.sube : FLECHA.baja}${p > 0 ? "+" : ""}${p}%<span class="ini-sr">${sr}</span></span>`;
   }
   function sparkline(serie, uid) {
     if (serie.length < 2) return "";
@@ -460,13 +475,16 @@
     const vivo = partidos && !partidos.error ? partidos.vivo.length : 0;
     const hoyN = partidos && !partidos.error ? (partidos.semana || []).filter((r) => String(r.fecha_partido || "").slice(0, 10) === hoy).length : 0;
     const racha = datos && datos.racha ? Number(datos.racha.actual) || 0 : 0;
+    // ¿Esta semana ya cuenta? (el payload de estadísticas trae las 12 semanas; la actual lleva `actual: true`)
+    const semHoy = datos && datos.racha && Array.isArray(datos.racha.semanas) ? datos.racha.semanas.find((x) => x && x.actual) : null;
+    const rachaAsegurada = !!(semHoy && semHoy.activa);
     const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
     // Los pendientes NO se repiten aquí: viven solo en la tarjeta «Requiere tu atención».
     let txt = "";
     if (vivo) txt = `${ICO.balon}<span><b>Hay ${pl(vivo, "partido", "partidos")} en juego.</b> Comprueba que alguien lo esté cubriendo.</span>`;
     else if (!sabePend && !FOTO && !hoyN) txt = `${ICO.lista}<span>Comprobando tus avisos…</span>`;
     else if (hoyN) txt = `${ICO.balon}<span><b>Hoy hay ${pl(hoyN, "partido programado", "partidos programados")}.</b></span>`;
-    else if (racha > 1) txt = `${ICO.llama}<span><b>${racha} semanas de racha.</b> Publica algo esta semana y la mantienes.</span>`;
+    else if (racha > 1) txt = `${ICO.llama}<span><b>${racha} semanas de racha.</b> ${rachaAsegurada ? "Esta semana ya cuenta: ¡sigue así!" : "Publica algo esta semana y la mantienes."}</span>`;
     else if (!pend && !hayCola()) txt = `${ICO.ok}<span><b>Todo al día.</b> No hay avisos pendientes.</span>`;
     foco.className = "ini-foco";
     foco.innerHTML = txt;
@@ -664,7 +682,7 @@
     const ft = resumen.fotos_top;
     if (!ft) { el.innerHTML = ""; return; }
     const cuerpo = ft.length
-      ? `<ul class="ini-lista">${ft.map((r, i) => `<li><button type="button" class="ini-fila" data-ir="contenido.galeriaPartido">
+      ? `<ul class="ini-lista">${ft.map((r, i) => `<li><button type="button" class="ini-fila" data-ir="contenido.ver">
           <span class="ini-rank">${i + 1}</span>
           <span class="ini-top-txt"><b>${esc(r.local)} - ${esc(r.visitante)}</b><small>${num(r.fotos)} ${r.fotos === 1 ? "foto tuya" : "fotos tuyas"} · ${esc(etiquetaDia(r.fecha))}</small></span>
           <span class="ini-top-n">${num(r.visitas)}<small>visitas</small></span></button></li>`).join("")}</ul>`

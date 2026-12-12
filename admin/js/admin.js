@@ -1366,6 +1366,7 @@ async function subirImagenSuelta(file, opciones) {
   if (opciones && opciones.calidad) await exigirCalidadImagen(file);
   SUBIDAS_IMAGEN_EN_CURSO++;
   try {
+    file = await eofAvifAJpeg(file);
     // Subir una imagen suelta solo devuelve una URL de Cloudinary (no crea datos
     // de negocio), así que repetirla en la secundaria no puede duplicar nada
     // importante. Se intenta la base elegida por el circuito y, si es una caída
@@ -4684,6 +4685,94 @@ function plataformaEmbedDesdeUrl(url) {
   return null;
 }
 
+// Botón "Pegar HTML": en vez de abrir un modal con una caja de texto, lee
+// el HTML directamente del portapapeles, lo limpia con la misma lista
+// blanca que usa el resto del panel (sanearHtmlContenido) y lo aplica al
+// editor al instante. Avisa con un toast que incluye un botón "Deshacer"
+// (la sustitución es completa, así que se guarda el contenido anterior).
+// Si el navegador no permite leer el portapapeles (sin permiso, Firefox
+// antiguo, página no segura...), cae al modal de siempre como respaldo.
+// Devuelve true si se aplicó contenido nuevo.
+async function pegarHtmlDirecto(editor, { idioma = "castellano", mensajeModal = "" } = {}) {
+  let texto = "";
+  let portapapelesLegible = true;
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") throw new Error("sin-api");
+    texto = String(await navigator.clipboard.readText() || "").trim();
+  } catch (err) {
+    portapapelesLegible = false;
+  }
+
+  if (!portapapelesLegible) {
+    const pegado = await EOF.preguntarHTML(
+      mensajeModal || `Tu navegador no deja leer el portapapeles automáticamente. Pega aquí el código HTML (${idioma}).`,
+      "",
+      { textoConfirmar: "Aplicar" }
+    );
+    if (pegado === null) return false;
+    texto = String(pegado).trim();
+  }
+
+  if (!texto) {
+    EOF.toast("El portapapeles está vacío. Copia primero el código HTML que te devolvió la IA.", "info");
+    return false;
+  }
+  if (!/<\/?[a-z][^>]*>/i.test(texto)) {
+    EOF.toast("Lo copiado no parece código HTML (no veo etiquetas como <p> o <strong>). No he cambiado nada.", "error", 6000);
+    return false;
+  }
+  const limpio = sanearHtmlContenido(texto);
+  if (!limpio.trim()) {
+    EOF.toast("El HTML pegado no contiene texto aprovechable tras limpiarlo. No he cambiado nada.", "error", 6000);
+    return false;
+  }
+
+  const previo = editor.innerHTML;
+  editor.innerHTML = limpio;
+  editor.dispatchEvent(new Event("input", { bubbles: true })); // contadores, borrador, estado del idioma...
+  editor.focus();
+
+  const caracteres = editor.innerText.trim().length.toLocaleString("es-ES");
+  const DURACION_MS = 10000;
+  const cerrar = EOF.toast(`HTML pegado y aplicado en ${idioma} · ${caracteres} caracteres`, "exito", DURACION_MS);
+  try {
+    // Se rehace el interior del aviso: título + detalle, botón "Deshacer" con
+    // icono y una barra que se vacía mostrando cuánto tiempo queda para deshacer.
+    const toasts = document.querySelectorAll("#eof-toast-contenedor .eof-toast");
+    const toast = toasts[toasts.length - 1];
+    const zonaTexto = toast && toast.querySelector(".eof-toast-texto");
+    if (zonaTexto) {
+      toast.classList.add("eof-toast--pegado");
+      toast.style.setProperty("--eof-toast-duracion", `${DURACION_MS}ms`);
+      const idiomaVisible = idioma.charAt(0).toUpperCase() + idioma.slice(1);
+      zonaTexto.textContent = "";
+      const titulo = document.createElement("strong");
+      titulo.className = "eof-toast-titulo";
+      titulo.textContent = "HTML pegado y aplicado";
+      const detalle = document.createElement("small");
+      detalle.className = "eof-toast-detalle";
+      detalle.textContent = `${idiomaVisible} · ${caracteres} caracteres`;
+      zonaTexto.append(titulo, detalle);
+      if (previo.trim()) {
+        const deshacer = document.createElement("button");
+        deshacer.type = "button";
+        deshacer.className = "eof-toast-accion";
+        deshacer.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Deshacer</span>';
+        deshacer.setAttribute("aria-label", "Deshacer: volver al contenido anterior");
+        deshacer.addEventListener("click", () => {
+          editor.innerHTML = previo;
+          editor.dispatchEvent(new Event("input", { bubbles: true }));
+          if (typeof cerrar === "function") cerrar();
+          EOF.toast(`Contenido anterior de ${idioma} restaurado.`, "info", 3000);
+        });
+        toast.insertBefore(deshacer, toast.querySelector(".eof-toast-cerrar"));
+      }
+    }
+  } catch { /* sin diseño especial: el aviso sencillo se muestra igual */ }
+  return true;
+}
+
 document.getElementById("editorToolbar").addEventListener("mousedown", (e) => {
   // Evita que el editor pierda la selección de texto al pulsar un botón.
   if (e.target.closest("button")) e.preventDefault();
@@ -4712,12 +4801,10 @@ document.getElementById("editorToolbar").addEventListener("click", async (e) => 
   } else if (btn.dataset.accion === "copiar-formato") {
     copiarConFormato(contenidoEditor);
   } else if (btn.dataset.accion === "pegar-html") {
-    const htmlPegado = await EOF.preguntarHTML(
-      "Pega aquí el código HTML (la respuesta de tu IA). Sustituirá el contenido actual en castellano.",
-      contenidoEditor.innerHTML,
-      { textoConfirmar: "Aplicar" }
-    );
-    if (htmlPegado !== null) contenidoEditor.innerHTML = htmlPegado;
+    await pegarHtmlDirecto(contenidoEditor, {
+      idioma: "castellano",
+      mensajeModal: "Tu navegador no deja leer el portapapeles automáticamente. Pega aquí el código HTML (la respuesta de tu IA). Sustituirá el contenido actual en castellano.",
+    });
   } else if (btn.dataset.accion === "corregir-formato") {
     const resultado = window.CorrectorFormato?.aplicarCorrectorAlEditor(contenidoEditor);
     if (resultado?.cambiado) {
@@ -4781,7 +4868,7 @@ if (traduccionPaneles) {
           <button type="button" data-cmd="undo" title="Deshacer">↺</button>
           <button type="button" data-cmd="redo" title="Rehacer">↻</button>
           <button type="button" data-cmd="removeFormat" title="Quitar formato del texto seleccionado">Limpiar</button>
-          <button type="button" class="copiar-formato-btn" data-accion="pegar-html" title="Pega aquí el código HTML que te haya devuelto la IA de traducción, aplicando su formato (no como texto suelto)">⧉ Pegar HTML traducido</button>
+          <button type="button" class="copiar-formato-btn" data-accion="pegar-html" title="Pega directamente el código HTML traducido que tengas copiado y lo aplica al instante con su formato. Si te equivocas, el aviso trae un botón Deshacer">⧉ Pegar HTML traducido</button>
         </div>
         <div data-trad="contenido" data-lang="${idioma.cod}" class="article-body editor-contenido-trad" contenteditable="true" data-placeholder="Deja en blanco si no vas a traducir esta noticia a este idioma."></div>
       </div>
@@ -4900,12 +4987,11 @@ if (traduccionPaneles) {
     } else if (btn.dataset.accion === "enlace") {
       await insertarEnlaceEnEditor(editor);
     } else if (btn.dataset.accion === "pegar-html") {
-      const htmlPegado = await EOF.preguntarHTML(
-        `Pega aquí el código HTML traducido a ${toolbar.dataset.toolbarLang ? IDIOMAS_TRADUCCION.find((i) => i.cod === toolbar.dataset.toolbarLang).nombre : ""} (la respuesta de tu IA de traducción). Sustituirá el contenido actual de este idioma.`,
-        editor.innerHTML,
-        { textoConfirmar: "Aplicar" }
-      );
-      if (htmlPegado !== null) editor.innerHTML = htmlPegado;
+      const nombreIdioma = IDIOMAS_TRADUCCION.find((i) => i.cod === cod)?.nombre || "";
+      await pegarHtmlDirecto(editor, {
+        idioma: nombreIdioma,
+        mensajeModal: `Tu navegador no deja leer el portapapeles automáticamente. Pega aquí el código HTML traducido a ${nombreIdioma} (la respuesta de tu IA de traducción). Sustituirá el contenido actual de este idioma.`,
+      });
     }
     actualizarProgresoTraducciones();
   });
@@ -11238,7 +11324,6 @@ function rachaSemanalHTML(racha) {
           <h3 class="racha-titular">${titular}</h3>
           <p>${detalle}</p>
           ${hitoAct ? `<span class="racha-medalla">🏅 ${escapeHtml(hitoAct.nombre)}</span>` : ""}
-          ${n > 0 ? `<button type="button" class="racha-celebrar" data-racha-celebrar>✨ Ver celebración</button>` : ""}
         </div>
       </div>
       <div class="racha-tira" role="img" aria-label="Actividad de las últimas ${(racha.semanas || []).length} semanas">${celdas}</div>
@@ -13194,6 +13279,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   }
 
   async function ajustarFotoAlLimite(file, nivelIdx = 0) {
+    file = await eofAvifAJpeg(file); // antes de mirar el tipo: hay AVIF sin tipo MIME
     const esFoto = file.type && file.type.startsWith("image/") && file.type !== "image/gif";
     if (!esFoto) return file;
     if (esTiffArchivo(file)) {
@@ -18953,6 +19039,8 @@ function acredMostrarInfoCorreo(info) {
     lengua: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
     lista: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     buzon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6M4 20L20 4"/></svg>',
+    buscar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+    guardar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>',
   };
   const esc = escapeHtml;
   const escudo = (nombre) => {
@@ -18979,6 +19067,7 @@ function acredMostrarInfoCorreo(info) {
   // Formulario propio del club: se abre en pestaña nueva y los datos de cada persona quedan listos para copiar campo a campo.
   const urlForm = /^https?:\/\//i.test(info.formulario || "") ? info.formulario : "";
   const urlWeb = /^https?:\/\//i.test(info.web || "") ? info.web : "";
+  const urlBuscarContacto = "https://www.google.com/search?q=" + encodeURIComponent(`${info.aproximado ? info.aproximado.club : (info.localOficial || info.local)} contacto prensa acreditaciones`);
   const hayCorreo = info.emails.length > 0;
   const hayCanalDirecto = hayCorreo || !!urlForm || !!urlWeb;
   let nSec = 0;
@@ -19029,19 +19118,26 @@ function acredMostrarInfoCorreo(info) {
   const seccionContacto = `
         <section class="acred-info-card" style="--i:1">
           <header><span class="acred-info-num">${num()}</span><h4>${hayCorreo ? `Destinatario${info.emails.length > 1 ? "s" : ""}` : "Contacto del club"}</h4>${info.emails.length > 1 ? mini("emails", "Copiar todos") : ""}</header>
-          ${destinos || `<div class="acred-vacio">
-            <span class="acred-vacio-ico">${I.buzon}</span>
-            <div class="acred-vacio-txt">
-              <b>Sin correo registrado</b>
-              <p>Todavía no hay ningún correo de prensa ni de acreditaciones de <strong>${esc(info.local)}</strong>. No se ha inventado ningún destinatario.</p>
-              <ul>
-                <li>${I.lista}<span>Busca el contacto en la web oficial del club${urlWeb ? "" : " o en sus redes"}.</span></li>
-                <li>${I.lista}<span>Guárdalo en <b>Relaciones institucionales</b> y saldrá aquí la próxima vez.</span></li>
-                <li>${I.lista}<span>Mientras tanto, el asunto y el mensaje de abajo ya están listos para copiar.</span></li>
-              </ul>
+          ${destinos || `<div class="acred-sinmail" role="status">
+            <div class="acred-sinmail-cab">
+              <span class="acred-sinmail-ico" aria-hidden="true">${I.buzon}</span>
+              <div class="acred-sinmail-tit">
+                <span class="acred-sinmail-pill">Pendiente</span>
+                <b>Sin correo registrado</b>
+                <p>Todavía no hay ningún correo de prensa ni de acreditaciones de <strong>${esc(info.local)}</strong>. No se ha inventado ningún destinatario.</p>
+              </div>
+            </div>
+            <ul class="acred-sinmail-pasos">
+              <li><span class="acred-sinmail-pico" aria-hidden="true">${I.buscar}</span><span><b>Busca el contacto</b> en la web oficial del club${urlWeb ? "" : " o en sus redes"}.</span></li>
+              <li><span class="acred-sinmail-pico" aria-hidden="true">${I.guardar}</span><span><b>Guárdalo</b> en <b>Relaciones institucionales</b> y saldrá aquí la próxima vez.</span></li>
+              <li><span class="acred-sinmail-pico" aria-hidden="true">${I.copiar}</span><span><b>Mientras tanto</b>, el asunto y el mensaje de abajo ya están listos para copiar.</span></li>
+            </ul>
+            <div class="acred-sinmail-acc">
+              ${urlWeb ? `<a class="acred-sinmail-btn pri" href="${esc(urlWeb)}" target="_blank" rel="noopener noreferrer">${I.abrir}<span>Web del club</span><em>${esc(urlWeb.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, ""))}</em></a>` : ""}
+              <a class="acred-sinmail-btn${urlWeb ? "" : " pri"}" href="${esc(urlBuscarContacto)}" target="_blank" rel="noopener noreferrer">${I.buscar}<span>Buscar contacto en Google</span></a>
             </div>
           </div>`}
-          ${urlWeb ? `<p class="acred-info-nota">Web o canal del club: <a href="${esc(urlWeb)}" target="_blank" rel="noopener noreferrer">${esc(urlWeb.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></p>` : ""}
+          ${urlWeb && destinos ? `<p class="acred-info-nota">Web o canal del club: <a href="${esc(urlWeb)}" target="_blank" rel="noopener noreferrer">${esc(urlWeb.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a></p>` : ""}
         </section>`;
   const { ov, cerrar } = acredModal(`
     <div class="acred-modal acred-info" role="dialog" aria-modal="true" aria-labelledby="acredInfoTit">
@@ -28394,6 +28490,21 @@ async function cargaAnuncios() {
   }
 }
 
+// El botón del anuncio es opcional, pero va completo: texto + enlace https, o ninguno de los dos.
+// Se comprueba aquí para avisar antes de enviar y llevar el cursor al campo que falta.
+function validarBotonAnuncio() {
+  const campoTexto = document.getElementById("anuncioBotonTexto");
+  const campoUrl = document.getElementById("anuncioBotonUrl");
+  const texto = campoTexto.value.trim();
+  const url = campoUrl.value.trim();
+  if (!texto && !url) return true;
+  const fallo = (msg, campo) => { EOF.toast(msg, "error"); campo.focus(); return false; };
+  if (!texto) return fallo("Has puesto un enlace en el botón pero falta su texto. Escríbelo o borra el enlace.", campoTexto);
+  if (!url) return fallo("Has puesto texto en el botón pero falta su enlace. Pégalo o borra el texto.", campoUrl);
+  if (!/^https:\/\//i.test(url)) return fallo("El enlace del botón debe empezar por https://", campoUrl);
+  return true;
+}
+
 function datosFormularioAnuncio() {
   return {
     asunto: document.getElementById("anuncioAsunto").value.trim(),
@@ -28406,6 +28517,7 @@ function datosFormularioAnuncio() {
 
 async function enviarPruebaAnuncio() {
   const btn = document.getElementById("btnAnuncioPrueba");
+  if (!validarBotonAnuncio()) return;
   const datos = datosFormularioAnuncio();
   btn.disabled = true;
   try {
@@ -28422,6 +28534,7 @@ async function enviarAnuncio() {
   if (ANUNCIO_ESTADO.enviando) return;
   const datos = datosFormularioAnuncio();
   if (!datos.asunto || !datos.mensaje) { EOF.toast("Escribe el asunto y el mensaje", "error"); return; }
+  if (!validarBotonAnuncio()) return;
   if (!Object.keys(datos.seleccion).length) { EOF.toast("Elige al menos un grupo o una persona", "error"); return; }
   const total = document.getElementById("anuncioTotalSeleccion").textContent;
   if (!(await EOF.confirmar(`Vas a enviar "${datos.asunto}" a ${total} persona(s). Los correos no se pueden retirar una vez enviados. ¿Continuar?`, { textoConfirmar: "Enviar anuncio" }))) return;

@@ -30,9 +30,6 @@
 .racha-texto p{margin:0; font-size:.86rem; line-height:1.4; color:var(--gris-texto,#667085);}
 .racha-medalla{display:inline-block; margin-top:8px; padding:3px 10px; border-radius:999px; font-size:.76rem; font-weight:600; color:#9a4a00; background:rgba(255,159,28,.18);}
 
-.racha-celebrar{display:inline-block; margin:8px 0 0 8px; padding:3px 12px; border:0; border-radius:999px; font:inherit; font-size:.76rem; font-weight:600; cursor:pointer; color:#fff; background:linear-gradient(135deg,var(--racha-1),var(--racha-2)); box-shadow:0 2px 8px rgba(255,90,31,.3); transition:transform .15s ease;}
-.racha-celebrar:hover{transform:translateY(-1px) scale(1.04);}
-.racha-celebrar:focus-visible{outline:2px solid var(--racha-2); outline-offset:2px;}
 
 .racha-tira{display:grid; grid-template-columns:repeat(12,1fr); gap:6px; margin-top:18px;}
 .racha-celda{aspect-ratio:1; min-height:18px; border-radius:7px; background:rgba(12,27,46,.08); transition:transform .15s ease;}

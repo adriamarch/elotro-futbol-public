@@ -727,3 +727,14 @@ dialog:not([open]) { display: none; }
 .en-marco .acceso-pie,
 .en-marco .acceso-tema,
 .en-marco #btnSalir { display: none !important; }
+
+/* ---------- aviso (toast): ancho propio para que el texto no se parta en columna estrecha ---------- */
+#toast {
+  left: 0; right: 0; margin-inline: auto; transform: translateY(-220%);
+  width: max-content; max-width: min(92vw, 440px); box-sizing: border-box;
+  padding: 12px 18px; gap: 12px; text-align: left; line-height: 1.4;
+  overflow-wrap: anywhere; pointer-events: none;
+}
+#toast.v { transform: translateY(0); }
+#toast::before { align-self: flex-start; margin-top: 1px; }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

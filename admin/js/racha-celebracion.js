@@ -2,9 +2,11 @@
 // Si la persona tiene una racha semanal activa (redactores y fotógrafos), al entrar al panel se abre una
 // pantalla completa con la llama, el contador subiendo, partículas y la tira de semanas. Los datos ya los
 // calcula el backend en /api/me/nivel (campo `racha`); aquí solo se pintan, no hay endpoint nuevo.
-//   · Sale una vez por día y por valor de racha (si hoy sumas una semana más, vuelve a salir).
-//   · Mientras el panel sigue abierto se vuelve a comprobar cada 45 s: si publicas algo y la racha sube, salta sola.
-//   · Se puede volver a ver desde "Mi progreso" (botón "Ver celebración") o con EOF_RACHA.mostrar().
+//   · Sale UNA vez por cada nivel de racha (1, 2, 3… semanas) y en UN solo dispositivo: antes de abrirla se
+//     pide permiso a POST /api/me/racha-celebracion, que solo dice que sí la primera vez para ese valor.
+//     Si la racha se rompe y vuelve a empezar, el nuevo nivel vuelve a celebrarse.
+//   · Mientras el panel sigue abierto se vuelve a comprobar cada 45 s: si la racha sube, salta sola.
+//   · Se puede volver a ver con EOF_RACHA.mostrar() (ya no hay botón en "Mi progreso").
 // Depende de globales de admin.js: USER, apiFetch, irAAjustesCuenta.
 (function () {
   "use strict";
@@ -22,7 +24,7 @@
   const rachaLibera = (m) => { try { window.EOF && EOF.rachaLiberar && EOF.rachaLiberar(m); } catch { /* nada */ } };
 
   let abierta = false;
-  let ultimoN = null;        // última racha vista en esta sesión (para detectar subidas mientras el panel sigue abierto)
+  let reservada = false;     // el servidor ya dio permiso esta semana a ESTE dispositivo, pero un aviso obligatorio la tapó
   let comprobando = false;
   let pendiente = false;     // hubo racha por celebrar pero había un aviso obligatorio delante: se reintenta
 
@@ -31,9 +33,18 @@
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
     catch { return new Date().toISOString().slice(0, 10); }
   }
-  const firmaDe = (r) => `${USER.id}|${hoyMadrid()}|${r.actual}|${r.en_riesgo ? "r" : "v"}`;
+  // Marca local: evita preguntar al servidor otra vez en este dispositivo cuando ya se sabe la respuesta
+  // para este nivel de racha (se vio aquí o ya salió en otro dispositivo).
+  const firmaDe = (r) => `${USER.id}|${Number(r.actual) || 0}`;
   const yaCelebrada = (r) => { try { return localStorage.getItem(CLAVE) === firmaDe(r); } catch { return false; } };
   const marcarCelebrada = (r) => { try { localStorage.setItem(CLAVE, firmaDe(r)); } catch { /* nada */ } };
+  // Reserva en el servidor: solo un dispositivo por nivel de racha recibe mostrar: true.
+  async function reservarNivel() {
+    try {
+      const res = await apiFetch("/api/me/racha-celebracion", { method: "POST" });
+      return !!(res && res.mostrar);
+    } catch { return false; } // si falla, mejor no mostrarla que mostrarla en varios dispositivos
+  }
 
   function tierDe(n) { return n >= 26 ? 4 : n >= 12 ? 3 : n >= 4 ? 2 : 1; }
 
@@ -224,7 +235,6 @@
     el.tabIndex = -1;
     el.innerHTML = html(r, d, tier);
     document.body.appendChild(el);
-    if (!(opciones && opciones.repetir)) marcarCelebrada(r);
 
     // Rayos, halo y ondas se centran en la llama (que depende de la altura de la pantalla).
     const centrar = () => {
@@ -249,7 +259,7 @@
       motor = crearMotor(el.querySelector(".rc-canvas"), el.querySelector(".rc-llama-wrap"), tier, d.estado === "riesgo");
       // Ignición: chispas al encenderse la llama.
       luego(() => motor.chispas(70 + tier * 18, 1), 420);
-      luego(() => { if (navigator.vibrate) { try { navigator.vibrate([25, 40, 55]); } catch { /* nada */ } } }, 420);
+      luego(() => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate([25, 40, 55]); } catch { /* nada */ } } }, 420);
       // Contador subiendo.
       const dur = Math.min(1500, 650 + n * 30);
       luego(() => {
@@ -277,9 +287,20 @@
       cancelAnimationFrame(rafNum);
       document.removeEventListener("keydown", teclas, true);
       window.removeEventListener("resize", centrar);
-      const quitar = () => { if (motor) motor.parar(); el.remove(); abierta = false; rachaLibera("celebracion"); try { if (previo && previo.focus) previo.focus({ preventScroll: true }); } catch { /* nada */ } };
+      let quitado = false;
+      const quitar = () => {
+        if (quitado) return;
+        quitado = true;
+        if (motor) motor.parar(); el.remove(); abierta = false; rachaLibera("celebracion");
+        try { if (previo && previo.focus) previo.focus({ preventScroll: true }); } catch { /* nada */ }
+      };
       if (reducido) quitar();
-      else { el.classList.add("rc-saliendo"); el.addEventListener("animationend", quitar, { once: true }); setTimeout(quitar, 500); }
+      else {
+        el.classList.add("rc-saliendo");
+        // Solo cuenta el fin de SU animación de salida: los animationend de las capas hijas (rayos, llama, celdas…) también burbujean hasta aquí.
+        el.addEventListener("animationend", (ev) => { if (ev.target === el) quitar(); });
+        setTimeout(quitar, 500);
+      }
       if (irAProgreso && typeof irAAjustesCuenta === "function") { try { irAAjustesCuenta("progreso"); } catch { /* nada */ } }
     }
     function teclas(e) {
@@ -311,19 +332,26 @@
     // No se tapa el aviso obligatorio de apellidos ni el tutorial en curso.
     return !!document.querySelector(".apo-overlay, #tutOverlay.tut-activo");
   }
-  async function comprobar(inicial) {
+  async function comprobar() {
     if (comprobando || abierta) return;
     comprobando = true;
     try {
       const r = await leerRacha();
-      if (r && Number(r.actual) > 0) {
-        const sube = ultimoN !== null && Number(r.actual) > ultimoN;
-        if ((inicial || sube || pendiente) && !yaCelebrada(r)) {
-          if (hayModalPrioritario()) pendiente = true;
-          else { pendiente = false; abrir(r); }
+      if (r && Number(r.actual) > 0 && reservada) {
+        if (hayModalPrioritario()) pendiente = true;
+        else { pendiente = false; reservada = false; abrir(r); }
+      } else if (r && Number(r.actual) > 0 && !yaCelebrada(r)) {
+        if (hayModalPrioritario()) pendiente = true;
+        else {
+          pendiente = false;
+          const toca = await reservarNivel();
+          marcarCelebrada(r); // tanto si sale aquí como si ya salió en otro dispositivo: este nivel, nada más
+          if (toca) {
+            if (hayModalPrioritario()) { reservada = true; pendiente = true; }
+            else abrir(r);
+          }
         }
       }
-      ultimoN = r ? Number(r.actual) || 0 : ultimoN;
     } catch { /* la celebración es un extra: si falla, el panel sigue igual */ }
     comprobando = false;
     rachaLibera("comprobacion"); // ya se sabe si hay celebración (si la hay, ya tiene su propio bloqueo)
@@ -354,7 +382,6 @@
     abrir({ actual: n, en_riesgo: !!riesgo, dias_restantes: 3, semanas, hitos: HITOS, hito_actual: hitos[hitos.length - 1] || null, proximo_hito: prox ? { ...prox, faltan: prox.semanas - n } : null }, { repetir: true });
   }
   window.EOF_RACHA = { mostrar, probar };
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-racha-celebrar]")) mostrar(); });
 
   function iniciar() {
     // Hasta saber si hay celebración por enseñar, los avisos automáticos del panel esperan (máx. 8 s por si la API tarda).

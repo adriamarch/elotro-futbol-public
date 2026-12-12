@@ -215,3 +215,10 @@ footer .footer-brand .footer-brand-nombre .footer-brand-tv{margin-left:8px;paddi
 /* Copa Federación: sin logo junto a la etiqueta de las noticias (solo el texto). */
 html body .ctx-noticia .ctx-fila .ctx-cat img.ctx-logo[src*="copa-federacion"]{display:none!important}
 html body .ctx-noticia .ctx-cat.ctx-cat-con-logo:has(img.ctx-logo[src*="copa-federacion"]){padding-left:0}
+
+/* Publicidad: mientras el hueco está vacío o cargando se ve una insignia «AD» limpia y discreta; desaparece cuando entra un anuncio real. */
+.eof-ad-contenedor{position:relative}
+.eof-ad-contenedor:not(:has(ins[data-ad-status=filled])):not(:has(iframe))::before{content:"AD";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:58px;height:58px;max-height:85%;box-sizing:border-box;border-radius:17px;font:900 26px/1 var(--font-tit,system-ui,sans-serif);letter-spacing:-.5px;color:var(--texto-suave);background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(120,135,155,.12));border:2px dashed color-mix(in srgb,var(--texto-suave) 45%,transparent);box-shadow:0 1px 2px rgba(12,27,46,.08),inset 0 1px 0 rgba(255,255,255,.5);opacity:.8;pointer-events:none}
+[data-theme=dark] .eof-ad-contenedor:not(:has(ins[data-ad-status=filled])):not(:has(iframe))::before{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:0 1px 2px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
+.eof-rail .eof-ad-contenedor:not(:has(ins[data-ad-status=filled])):not(:has(iframe)),.eof-rail-portada .eof-ad-contenedor:not(:has(ins[data-ad-status=filled])):not(:has(iframe)){background-color:var(--fondo-alt)}
+[data-ad-red=taboola] .eof-ad-contenedor::before,[data-ad-red=ezoic] .eof-ad-contenedor::before{display:none}

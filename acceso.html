@@ -4,7 +4,7 @@
 <meta name="google-adsense-account" content="ca-pub-7347856722927942">
 <script src="js/tema.js?v=65626bb2"></script>
 <script src="/js/luto.js?v=d35f2c3c" defer></script>
-<script src="js/preferencias.js?v=96ca6fca"></script>
+<script src="js/preferencias.js?v=7a5d996d"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
@@ -28,7 +28,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=732a9b2d">
+<link rel="stylesheet" href="css/style.css?v=ca493325">
 <link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
@@ -405,6 +405,195 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
     .acceso-box,.pantalla.activa,.acceso-msg-error,.acceso-msg-ok{animation:none;}
     *{transition-duration:.01ms !important;}
   }
+
+  /* =====================================================================
+     ACCESO — refinado visual (v4). Solo CSS: no toca ids, clases ni JS.
+     ===================================================================== */
+
+  /* Fondo: luces de marca suaves + rejilla casi invisible */
+  .acceso-fondo{
+    background:
+      radial-gradient(520px 340px at 82% 8%, rgba(209,19,46,.16), transparent 70%),
+      radial-gradient(560px 380px at 12% 92%, rgba(91,184,232,.15), transparent 70%),
+      radial-gradient(ellipse 70% 60% at 50% 46%, var(--marino2), var(--marino) 72%);
+  }
+  .acceso-fondo::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000 20%,transparent 100%);
+            mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000 20%,transparent 100%);
+  }
+
+  /* Logo con halo */
+  .acceso-logo-wrap{position:relative;margin-bottom:26px;}
+  .acceso-logo-wrap::before{
+    content:"";position:absolute;top:-14px;left:50%;width:150px;height:150px;transform:translateX(-50%);
+    background:radial-gradient(circle,rgba(91,184,232,.28),transparent 68%);filter:blur(10px);z-index:-1;pointer-events:none;
+  }
+  .acceso-logo-wrap span{font-size:1.2rem;letter-spacing:1.4px;text-shadow:0 2px 14px rgba(0,0,0,.4);}
+
+  /* Selector Lector / Colaborador */
+  .modo-tabs{padding:4px;gap:4px;border-radius:16px;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 24px -10px rgba(0,0,0,.5);}
+  .modo-tab{padding:9px 20px;border-radius:12px;transition:background .2s,color .2s,box-shadow .2s,transform .2s;}
+  .modo-tab.activa{box-shadow:0 6px 16px -6px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.5) inset;}
+  .modo-tab:active{transform:scale(.97);}
+
+  /* Tarjeta: filo de color arriba, brillo interior y sombra más profunda */
+  .acceso-box{
+    overflow:hidden;padding:38px 34px 32px;border-radius:24px;
+    box-shadow:0 40px 90px -24px rgba(0,0,0,.7),0 10px 28px -8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .acceso-box::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:4px;
+    background:linear-gradient(90deg,var(--rojo) 0%,var(--rojo) 38%,var(--celeste) 100%);
+  }
+  .acceso-box h2{font-size:1.75rem;letter-spacing:-.2px;}
+  .acceso-box p.sub{font-size:.92rem;margin-bottom:24px;}
+
+  /* Sub-pestañas: subrayado con transición y fondo al pasar */
+  .lector-tabs{margin:-8px -6px 26px;}
+  .lector-tab{border-radius:10px 10px 0 0;transition:color .18s,border-color .18s,background .18s;}
+  .lector-tab:hover{background:color-mix(in srgb,var(--texto) 5%,transparent);}
+  .lector-tab.activa{border-bottom-width:3px;}
+
+  /* Campos */
+  .acceso-box label{font-size:.78rem;letter-spacing:.5px;text-transform:uppercase;margin:18px 0 7px;color:var(--texto-suave);}
+  .acceso-box input{
+    height:52px;padding:0 16px;border-radius:14px;
+    box-shadow:inset 0 1px 2px rgba(12,27,46,.06);
+  }
+  .acceso-box input:focus{transform:translateY(-1px);}
+
+  /* Botón principal: degradado, brillo que cruza al pasar el ratón */
+  .acceso-box button[type="submit"],.acceso-box .btn-principal{
+    position:relative;overflow:hidden;height:54px;margin-top:26px;border-radius:14px;font-size:1.1rem;letter-spacing:.6px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--rojo) 88%,#fff),var(--rojo) 55%,color-mix(in srgb,var(--rojo) 86%,#000));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 26px -10px rgba(209,19,46,.7);
+  }
+  .acceso-box button[type="submit"]::after,.acceso-box .btn-principal::after{
+    content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transition:left .6s var(--acc-ease);
+  }
+  .acceso-box button[type="submit"]:hover::after,.acceso-box .btn-principal:hover::after{left:130%;}
+  .acceso-box button[type="submit"]:hover,.acceso-box .btn-principal:hover{transform:translateY(-1px);filter:brightness(1.05);}
+  .acceso-box button[type="submit"]:disabled::after,.acceso-box .btn-principal:disabled::after{display:none;}
+
+  /* Botones sociales */
+  .btn-google,.btn-microsoft,.btn-discord,.btn-x{height:50px;border-radius:14px;box-shadow:0 1px 2px rgba(12,27,46,.06);}
+  .btn-google:hover,.btn-microsoft:hover,.btn-discord:hover,.btn-x:hover{transform:translateY(-2px);box-shadow:0 10px 20px -10px rgba(12,27,46,.35);}
+  .btn-google:active,.btn-microsoft:active,.btn-discord:active,.btn-x:active{transform:translateY(0);}
+
+  /* Separador */
+  .separador-o{margin:24px 0 6px;font-size:.74rem;letter-spacing:.8px;text-transform:uppercase;}
+
+  /* Enlaces */
+  .enlace-olvido{margin-top:20px;font-size:.86rem;}
+  .volver-portada{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:22px;}
+
+  /* Mensajes */
+  .acceso-msg{border-radius:14px;padding:12px 14px 12px 42px;}
+  .acceso-msg::before{top:12px;}
+
+  /* Modo oscuro: tarjeta con borde luminoso y campos más hundidos */
+  [data-theme="dark"] .acceso-box{border-color:rgba(255,255,255,.12);box-shadow:0 40px 90px -24px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.03),inset 0 1px 0 rgba(255,255,255,.08);}
+  [data-theme="dark"] .acceso-box input{box-shadow:inset 0 2px 4px rgba(0,0,0,.28);}
+
+  /* Botón de tema */
+  .theme-toggle-acceso{border-radius:14px;box-shadow:0 8px 20px -10px rgba(0,0,0,.6);transition:background .18s,transform .18s;}
+  .theme-toggle-acceso:hover{transform:rotate(12deg) scale(1.05);}
+
+  /* Móvil */
+  @media(max-width:480px){
+    .acceso-box{padding:32px 20px 26px;border-radius:20px;}
+    .acceso-box h2{font-size:1.5rem;}
+    .acceso-box input{height:50px;}
+    .lector-tabs{margin:-6px -4px 22px;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .acceso-box button[type="submit"]::after,.acceso-box .btn-principal::after{display:none;}
+    .theme-toggle-acceso:hover,.acceso-box input:focus,.btn-google:hover,.btn-microsoft:hover,.btn-discord:hover,.btn-x:hover{transform:none;}
+  }
+
+  /* =====================================================================
+     ACCESO — 2FA y códigos de recuperación (v5). Solo CSS.
+     ===================================================================== */
+
+  /* Corrección: las casillas-tarjeta son <label>, no deben heredar el estilo de etiqueta de campo */
+  .acceso-box .rec-confirmar{text-transform:none;letter-spacing:0;margin:16px 0 0;border-radius:14px;}
+  .acceso-box .rec-confirmar span{font-weight:500;color:var(--texto);font-size:.86rem;}
+  .acceso-box .rec-confirmar:has(input:checked) span{color:var(--marino-texto);font-weight:600;}
+
+  /* Pasos de configuración con números en círculo */
+  .pasos-2fa{list-style:none;counter-reset:paso;padding:0;margin:4px 0 14px;display:grid;gap:8px;}
+  .pasos-2fa li{
+    counter-increment:paso;display:flex;align-items:flex-start;gap:12px;padding:11px 13px;border-radius:14px;
+    background:var(--fondo-alt);border:1px solid var(--borde);font-size:.86rem;line-height:1.5;color:var(--texto);
+  }
+  .pasos-2fa li::before{
+    content:counter(paso);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;margin-top:1px;
+    font-family:var(--font-tit);font-size:.8rem;color:#fff;
+    background:linear-gradient(135deg,var(--celeste),#2f86c0);box-shadow:0 4px 10px -3px rgba(47,134,192,.6);
+  }
+
+  /* QR en marco con esquinas de visor */
+  .qr-2fa{margin:18px 0 12px;}
+  .qr-2fa svg{
+    padding:14px;border-radius:18px;border:1px solid var(--borde);background:#fff;
+    box-shadow:0 14px 30px -14px rgba(12,27,46,.45),0 0 0 6px color-mix(in srgb,var(--celeste) 12%,transparent);
+  }
+
+  /* Clave manual */
+  .clave-2fa{
+    padding:12px 14px;border-radius:14px;border:1.5px dashed var(--borde);font-size:.92rem;font-weight:600;
+    cursor:copy;transition:border-color .16s,background .16s;
+  }
+  .clave-2fa:hover{border-color:var(--celeste);}
+
+  /* Campo del código: grande, centrado, tipo dígitos sueltos */
+  .acceso-box .codigo-2fa-input{
+    height:62px;font-size:1.6rem;font-weight:600;letter-spacing:.5em;padding-left:calc(16px + .5em);
+    border-radius:16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .acceso-box .codigo-2fa-input::placeholder{letter-spacing:.3em;opacity:.35;}
+  .acceso-box .codigo-2fa-input.modo-recuperacion{height:54px;font-size:1.05rem;letter-spacing:.14em;padding-left:16px;}
+
+  /* Pantalla de códigos de recuperación */
+  .rec-cabecera{gap:14px;margin-bottom:6px;}
+  .rec-icono{
+    width:72px;height:72px;border-radius:24px;position:relative;
+    background:linear-gradient(135deg,#34c27a,#1f9d5f);
+    box-shadow:0 16px 32px -10px rgba(31,157,95,.6),inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .rec-icono::after{
+    content:"";position:absolute;inset:-7px;border-radius:30px;border:2px solid rgba(34,165,90,.28);
+    animation:recAnillo 2.4s ease-out infinite;
+  }
+  @keyframes recAnillo{0%{opacity:.9;transform:scale(.92);}100%{opacity:0;transform:scale(1.18);}}
+  .rec-icono svg{width:34px;height:34px;}
+
+  .rec-aviso{border-radius:14px;border-left-width:4px;box-shadow:0 6px 16px -10px rgba(245,166,35,.55);}
+
+  .rec-tarjeta{padding:16px;border-radius:20px;background:linear-gradient(180deg,var(--fondo-alt),color-mix(in srgb,var(--fondo-alt) 70%,var(--tarjeta)));}
+  .rec-tarjeta-cab{letter-spacing:1px;padding-bottom:11px;margin-bottom:12px;border-bottom:1px solid var(--borde);}
+  .codigo-rec{border-radius:13px;padding:11px 12px;}
+  .codigo-rec:hover{box-shadow:0 10px 20px -10px rgba(12,27,46,.4);}
+  .codigo-rec-n{border-radius:8px;}
+  .btn-sec{border-radius:14px;padding:12px 6px;}
+
+  .rec-ayuda-cta{font-size:.78rem;}
+  .acceso-box .rec-cta:disabled{background:color-mix(in srgb,var(--texto-suave) 55%,var(--tarjeta));box-shadow:none;opacity:.7;}
+
+  /* Modo oscuro */
+  [data-theme="dark"] .pasos-2fa li{background:rgba(255,255,255,.04);}
+  [data-theme="dark"] .qr-2fa svg{box-shadow:0 14px 30px -14px rgba(0,0,0,.8),0 0 0 6px rgba(91,184,232,.14);}
+
+  @media(max-width:480px){
+    .acceso-box .codigo-2fa-input{height:58px;font-size:1.4rem;letter-spacing:.4em;padding-left:calc(14px + .4em);}
+    .rec-icono{width:64px;height:64px;border-radius:20px;}
+    .rec-icono::after{border-radius:26px;}
+  }
+  @media(prefers-reduced-motion:reduce){.rec-icono::after{animation:none;display:none;}}
 </style>
 <link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
 <script src="js/app-movil.js?v=894e6296" defer></script>
@@ -735,16 +924,16 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="js/vendor/msal-browser.min.js" defer></script>
 <script src="js/ui-alertas.js?v=4339c846"></script>
-<script src="js/foco.js?v=a7d447d9"></script>
+<script src="js/foco.js?v=ebf7ecab"></script>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/config.js?v=666289c2"></script>
+<script src="js/config.js?v=b78b3277"></script>
 <script src="js/seo.js?v=6ba12bbb"></script>
 <script src="js/lector-auth.js?v=9a1c7f1f"></script>
-<script src="js/lecturas.js?v=852b6f30"></script>
+<script src="js/lecturas.js?v=e2c5de3f"></script>
 <script src="js/turnstile.js?v=c9b660c4"></script>
 <script src="js/layout.js?v=acab4dd3"></script>
 <script src="js/cookies.js?v=e910b476"></script>
-<script src="js/main.js?v=c8870174"></script>
+<script src="js/main.js?v=e03866c3"></script>
 <script>
 fijarSeoBasico({
   titulo: "Acceso — ELOTROFÚTBOLTV",
@@ -1470,5 +1659,6 @@ document.getElementById("formOlvido").addEventListener("submit", async (e) => {
   });
 })();
 </script>
+<script src="js/foco-luz.js?v=0539f61b" defer></script>
 </body>
 </html>

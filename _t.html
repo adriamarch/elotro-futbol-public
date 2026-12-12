@@ -1,0 +1,6 @@
+<!doctype html><html><body style="margin:0"><script src="js/foco.js"></script><script src="js/config.js"></script>
+<style>.f{overflow:hidden;background:#ccc}.f img{display:block;width:100%;height:100%;object-fit:cover}</style>
+<div id="a" style="display:flex;gap:8px;padding:8px"></div><script>
+const box=document.getElementById('a');
+[["R2 roto",{src:"https://media.elotrofutbol.media/no.jpg",alt:"d",fallback:""}],["cloudinary",{src:"https://res.cloudinary.com/zzz/image/upload/v1/x.jpg",alt:"e",fallback:""}],["default",{src:"https://nope.invalid/a.jpg",alt:"g"}],["avatar 56px",{src:"https://res.cloudinary.com/zzz/image/upload/v1/a.jpg",alt:"",fallback:"",ancho:56,alto:56}]].forEach(([t,o])=>{const d=document.createElement('div');const w=o.ancho?56:200,h=o.ancho?56:112;d.innerHTML='<div class="f" style="width:'+w+'px;height:'+h+'px">'+EOF_FOCO.img(o)+'</div><small>'+t+'</small>';box.appendChild(d)});
+</script></body></html>

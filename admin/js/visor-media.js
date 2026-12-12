@@ -457,12 +457,31 @@
       };
       pre.onerror = function () {
         if (!S || nodo !== el.pista.firstChild) return;
-        el.spinner.hidden = true;
-        if (!nodo.getAttribute("src")) el.error.hidden = false;
+        // La versión grande ha fallado (p. ej. Cloudinary sin cuota para transformaciones nuevas):
+        // se prueban anchos menores y, al final, el original sin transformar. Pase lo que pase, la
+        // foto deja de verse borrosa (antes se quedaba la miniatura difuminada para siempre).
+        var respaldo = [conAncho(it.url, 1280), conAncho(it.url, 960), urlBase(it.url)]
+          .filter(function (u, i, l) { return u && u !== grande && l.indexOf(u) === i; });
+        var fi = 0;
+        function fin(ok) {
+          if (!S || nodo !== el.pista.firstChild) return;
+          nodo.classList.remove("vm-borroso");
+          el.spinner.hidden = true;
+          if (!ok && !nodo.getAttribute("src")) el.error.hidden = false;
+        }
+        function siguiente() {
+          if (fi >= respaldo.length) { fin(false); return; }
+          var u = respaldo[fi++], q = new Image();
+          q.onload = function () { if (!S || nodo !== el.pista.firstChild) return; nodo.src = u; fin(true); };
+          q.onerror = siguiente;
+          q.src = u;
+        }
+        siguiente();
       };
       pre.src = grande;
       if (!nodo.getAttribute("src")) { /* sin miniatura: solo spinner hasta que cargue */ }
       el.pista.appendChild(nodo);
+      setTimeout(function () { if (S && nodo === el.pista.firstChild) nodo.classList.remove("vm-borroso"); }, 15000);
       precargarVecinos();
     }
     el.original.href = urlBase(it.url);

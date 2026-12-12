@@ -553,3 +553,68 @@ body:has(.mam-modal-overlay.mam-abierto){
   .aviso-ya-subida-titulo{font-size:.95rem;}
 }
 @media (prefers-reduced-motion: reduce){ .aviso-ya-subida-entra{animation:none;} }
+
+
+/* Aviso (toast) de "Pegar HTML": título + detalle, botón Deshacer y barra de tiempo. */
+.eof-toast--pegado{
+  --eof-ok:#1c8a4b;
+  position:relative;overflow:hidden;align-items:center;gap:12px;
+  padding:14px 14px 17px 14px;border-left-width:0;
+  box-shadow:0 10px 30px rgba(12,27,46,.16),0 2px 6px rgba(12,27,46,.08),inset 4px 0 0 var(--eof-ok);
+}
+[data-theme=dark] .eof-toast--pegado{--eof-ok:#4ade80;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 4px 0 0 var(--eof-ok);}
+.eof-toast.eof-toast--pegado .eof-toast-icono{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:30px;height:30px;margin:0 0 0 4px;border-radius:50%;
+  color:#fff;background:var(--eof-ok);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--eof-ok) 18%,transparent);
+  animation:eof-toast-pop .45s cubic-bezier(.2,1.3,.4,1) both;
+}
+[data-theme=dark] .eof-toast.eof-toast--pegado .eof-toast-icono{color:#0b1f13;}
+.eof-toast--pegado .eof-toast-icono svg{width:16px;height:16px;}
+.eof-toast--pegado .eof-toast-texto{display:flex;flex-direction:column;gap:1px;min-width:0;padding:0;line-height:1.25;}
+.eof-toast-titulo{font-size:.9rem;font-weight:700;color:var(--texto,#1a1c22);}
+.eof-toast-detalle{font-size:.76rem;color:var(--texto-suave,#5a6270);font-variant-numeric:tabular-nums;}
+
+.eof-toast-accion{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  padding:7px 12px 7px 10px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.01em;line-height:1;
+  color:var(--eof-ok,#1c8a4b);
+  background:color-mix(in srgb,var(--eof-ok,#1c8a4b) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--eof-ok,#1c8a4b) 38%,transparent);
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .15s ease,box-shadow .18s ease;
+}
+.eof-toast-accion svg{width:15px;height:15px;transition:transform .3s cubic-bezier(.2,.8,.2,1);}
+.eof-toast-accion:hover{
+  color:#fff;background:var(--eof-ok,#1c8a4b);border-color:var(--eof-ok,#1c8a4b);
+  box-shadow:0 4px 12px color-mix(in srgb,var(--eof-ok,#1c8a4b) 40%,transparent);
+}
+[data-theme=dark] .eof-toast-accion:hover{color:#0b1f13;}
+.eof-toast-accion:hover svg{transform:rotate(-35deg);}
+.eof-toast-accion:active{transform:scale(.95);}
+.eof-toast-accion:focus-visible{outline:2px solid var(--celeste,#5bb8e8);outline-offset:2px;}
+.eof-toast--pegado .eof-toast-cerrar{align-self:flex-start;margin:-4px -2px 0 0;padding:2px 4px;font-size:1.25rem;}
+
+/* Barra de tiempo: se vacía mientras se puede deshacer */
+.eof-toast--pegado::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--eof-ok),color-mix(in srgb,var(--eof-ok) 45%,transparent));
+  transform-origin:left;animation:eof-toast-cuenta var(--eof-toast-duracion,10s) linear forwards;
+}
+/* Más ancho mientras hay un aviso de este tipo, para que el texto respire */
+.eof-toast-contenedor:has(.eof-toast--pegado){max-width:min(430px,calc(100vw - 40px));}
+/* Móvil estrecho: el botón pasa a una segunda línea, alineado con el texto */
+@media (max-width:480px){
+  .eof-toast--pegado{flex-wrap:wrap;row-gap:10px;}
+  .eof-toast--pegado .eof-toast-texto{flex:1 1 calc(100% - 90px);}
+  .eof-toast--pegado .eof-toast-accion{order:3;margin-left:46px;}
+}
+
+@keyframes eof-toast-cuenta{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+@keyframes eof-toast-pop{0%{transform:scale(.4);opacity:0;}100%{transform:scale(1);opacity:1;}}
+@media (prefers-reduced-motion:reduce){
+  .eof-toast--pegado .eof-toast-icono{animation:none;}
+  .eof-toast--pegado::after{animation-duration:0s;transform:scaleX(0);}
+  .eof-toast-accion,.eof-toast-accion svg{transition:none;}
+}
