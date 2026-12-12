@@ -1,36 +1,55 @@
 {
-	"observability": {
-		"enabled": false
-	},
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "tgn-backend",
-	"main": "src/index.js",
-	"compatibility_date": "2026-07-17",
-	"triggers": {
-		"crons": [
-			"0 8 * * *",
-			"0 20 * * *"
-		]
-	},
-	"d1_databases": [
-		{
-			"binding": "tgn_pedidos",
-			"database_name": "tarrakostore",
-			"database_id": "dc7a7b30-c30d-4a7a-a8d0-469ef0b38a16",
-			"remote": true
-		}
-	],
-	"r2_buckets": [
-		{
-			"binding": "FACTURAS",
-			"bucket_name": "tgn-facturas",
-			"remote": true
-		}
-	],
-	"vars": {
-		"R2_PUBLIC_URL": "https://pub-581435c8a3734bfdad7ce14c79c59404.r2.dev",
-		"ADMIN_EMAIL": "contacte@tarrako.store",
-		"LOGO_URL": "https://tarrako.store/assets/images/header-logo.png",
-		"FROM_EMAIL": "TarrakoStore <comandes@tarrako.store>"
-	}
+  "name": "elotrofutboltv",
+  "main": "src-worker.js",
+  "compatibility_date": "2026-08-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    // Sin esto, Cloudflare Pages/Workers Assets no garantiza servir
+    // SIEMPRE 404.html con status 404 real para una ruta desconocida:
+    // según la config previa (sin este campo) el comportamiento por
+    // defecto podía variar y a veces devolvía un 200 genérico o el
+    // index.html en vez del 404 personalizado. "single-page-application"
+    // serviría siempre index.html (no aplica, este no es un SPA);
+    // "404-page" busca el 404.html más cercano en el árbol de carpetas y
+    // lo sirve SIEMPRE con status 404 real para cualquier ruta que no
+    // coincida con un asset existente.
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "elotrofutbol.eu", "custom_domain": true },
+    { "pattern": "www.elotrofutbol.eu", "custom_domain": true },
+    // Dominio antiguo: solo para que el worker lo redirija (301) a elotrofutbol.eu.
+    { "pattern": "elotrofutbol.media", "custom_domain": true }
+  ],
+  // MAINTENANCE_MODE: interruptor de mantenimiento del SITIO. "true"
+  // activa la pantalla de public/mantenimiento.html; "false" (o
+  // borrando la línea) sirve el sitio normal. Al estar aquí, en el
+  // repositorio, "wrangler deploy" ya no la borra ni pide confirmar
+  // sobrescribir lo que hay en el dashboard -- son la misma fuente.
+  //
+  // MAINTENANCE_DESDE: instante real (ISO 8601 UTC) en que se activó
+  // el mantenimiento -- la usa mantenimiento.html para calcular el %
+  // real de la barra de progreso.
+  //
+  // IMPORTANTE (aprendido a la fuerza): "wrangler deploy" trata este
+  // bloque "vars" como la ÚNICA fuente de verdad de las variables del
+  // Worker. Si una variable existe en el dashboard de Cloudflare pero
+  // NO está aquí, "wrangler deploy" la BORRA en cada despliegue sin
+  // preguntar más que con un aviso fácil de pasar por alto -- así es
+  // como MAINTENANCE_DESDE desaparecía cada vez que se desplegaba
+  // cualquier cambio, aunque no tuviera nada que ver con mantenimiento.
+  // Por eso MAINTENANCE_DESDE tiene que vivir AQUÍ, no solo en el
+  // dashboard. Para cambiar la hora de inicio del mantenimiento:
+  // edita este valor y haz "wrangler deploy" (o usa
+  // .github/scripts/set-mantenimiento.sh, que hace el cambio vía API
+  // DESPUÉS -- pero recuerda que el SIGUIENTE wrangler deploy manual
+  // volverá a imponer lo que haya escrito aquí, así que tras usar el
+  // script conviene reflejar el mismo valor en este archivo también).
+  "vars": {
+    "MAINTENANCE_MODE": "false",
+    "MAINTENANCE_DESDE": "2026-09-01T18:54:04Z"
+  }
 }
