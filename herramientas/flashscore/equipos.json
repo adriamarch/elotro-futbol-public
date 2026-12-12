@@ -418,18 +418,6 @@
     "manual": false
   },
   {
-    "fs_id": "IP5zl0cJ",
-    "fs_slug": "athletic-club",
-    "fs_nombre": "Athletic Club",
-    "club": "Bilbao Athletic",
-    "slug": "bilbao-athletic",
-    "competicion": "primera_federacion",
-    "grupo": "Grupo 1",
-    "puntuacion": 0.85,
-    "manual": true,
-    "sin_plantilla": true
-  },
-  {
     "fs_id": "EXTWwqkE",
     "fs_slug": "cacereno",
     "fs_nombre": "Cacereño",
@@ -659,30 +647,6 @@
     "grupo": "Grupo 2",
     "puntuacion": 0.88,
     "manual": false
-  },
-  {
-    "fs_id": "W8mj7MDD",
-    "fs_slug": "real-madrid",
-    "fs_nombre": "Real Madrid",
-    "club": "Real Madrid Castilla",
-    "slug": "real-madrid-castilla",
-    "competicion": "primera_federacion",
-    "grupo": "Grupo 2",
-    "puntuacion": 0.85,
-    "manual": true,
-    "sin_plantilla": true
-  },
-  {
-    "fs_id": "jaarqpLQ",
-    "fs_slug": "atletico-madrid",
-    "fs_nombre": "Atlético de Madrid",
-    "club": "Atlético Madrileño",
-    "slug": "atletico-madrileno",
-    "competicion": "primera_federacion",
-    "grupo": "Grupo 2",
-    "puntuacion": 0.85,
-    "manual": true,
-    "sin_plantilla": true
   },
   {
     "fs_id": "YJUSRLy1",
