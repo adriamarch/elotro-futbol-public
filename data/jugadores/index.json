@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-12",
+ "actualizado": "2026-12-13",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -224,7 +224,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 30
   },
   {
    "club": "CD Teruel",
@@ -272,7 +272,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 34
   },
   {
    "club": "CF Calamocha",
@@ -336,7 +336,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 34
   },
   {
    "club": "Deportivo Alavés B",
@@ -376,7 +376,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 36
+   "jugadores": 37
   },
   {
    "club": "Girona FC",
@@ -472,7 +472,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 32
   },
   {
    "club": "RCD Espanyol B",
@@ -584,7 +584,7 @@
    "competicion": "segunda_federacion",
    "grupo": "Grupo 4",
    "temporada": "2026/2027",
-   "jugadores": 30
+   "jugadores": 29
   },
   {
    "club": "Reus FC Reddis",
