@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-13",
+ "actualizado": "2026-12-14",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -216,7 +216,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 31
+   "jugadores": 32
   },
   {
    "club": "CD Tenerife",
@@ -792,7 +792,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 26
+   "jugadores": 25
   }
  ]
 }
