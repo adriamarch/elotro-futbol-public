@@ -1,6 +1,6 @@
 {
   "datos": {
-    "generado": "2026-11-26",
+    "generado": "2026-12-14",
     "autor": {
       "nombre": "Adrià March",
       "github": "adriamarch"
@@ -18,37 +18,38 @@
         "slug": "adriamarch/elotro-futbol-public",
         "url": "https://github.com/adriamarch/elotro-futbol-public",
         "rol": "Web pública, panel de administración y automatizaciones",
-        "commitsTotales": 27,
-        "commitsHumanos": 23,
-        "commitsBot": 4,
+        "commitsTotales": 73,
+        "commitsHumanos": 36,
+        "commitsBot": 37,
         "primerCommit": {
           "hash": "456e320114a1df862f3c34638bbf70fba6dde41e",
           "fecha": "2026-09-16T20:51:02+02:00"
         },
         "ultimoCommit": {
-          "hash": "0b46ad762b8b23ede735f84aefb8dbc6b51080fb",
-          "fecha": "2026-11-23T13:02:13+01:00"
+          "hash": "a9ca9334250e8fa88cc186b6326d7c92351473b7",
+          "fecha": "2026-12-12T15:56:51+01:00"
         },
-        "head": "0b46ad762b8b23ede735f84aefb8dbc6b51080fb",
-        "diasActivos": 10,
-        "archivos": 700,
+        "head": "07d05cea0361bddbe354086621ec3e0a47493615",
+        "diasActivos": 13,
+        "archivos": 701,
         "contenido": {
-          "workflows": 2,
+          "workflows": 3,
           "tests": 3,
-          "paginasHtml": 52,
+          "paginasHtml": 55,
           "archivosSql": 0
         },
         "lineas": {
-          "JavaScript": 80993,
+          "JavaScript": 89666,
           "Python": 1786,
           "SQL": 0,
-          "HTML": 26056,
-          "CSS": 36905
+          "HTML": 27314,
+          "CSS": 42415
         },
         "commitsPorMes": {
           "2026-09": 7,
           "2026-10": 5,
-          "2026-11": 11
+          "2026-11": 11,
+          "2026-12": 13
         }
       },
       {
@@ -56,37 +57,38 @@
         "slug": "adriamarch/elotro-futbol-api",
         "url": "https://github.com/adriamarch/elotro-futbol-api",
         "rol": "API principal (Cloudflare Worker + D1)",
-        "commitsTotales": 21,
-        "commitsHumanos": 21,
+        "commitsTotales": 23,
+        "commitsHumanos": 23,
         "commitsBot": 0,
         "primerCommit": {
           "hash": "dd38b90e74212b1fe9a6a4362723911ff7c845e7",
           "fecha": "2026-09-16T20:45:50+02:00"
         },
         "ultimoCommit": {
-          "hash": "efbec93787ff3f2dd47f687c8b86fc4d942bcd02",
-          "fecha": "2026-11-23T13:01:56+01:00"
+          "hash": "6dd600d402896ebc3cd6196c0c8c72d45ff606a0",
+          "fecha": "2026-12-07T16:33:16+01:00"
         },
-        "head": "efbec93787ff3f2dd47f687c8b86fc4d942bcd02",
-        "diasActivos": 9,
-        "archivos": 294,
+        "head": "6dd600d402896ebc3cd6196c0c8c72d45ff606a0",
+        "diasActivos": 11,
+        "archivos": 318,
         "contenido": {
           "workflows": 3,
-          "tests": 90,
-          "paginasHtml": 0,
-          "archivosSql": 184
+          "tests": 102,
+          "paginasHtml": 1,
+          "archivosSql": 194
         },
         "lineas": {
-          "JavaScript": 53882,
+          "JavaScript": 56576,
           "Python": 0,
-          "SQL": 7941,
-          "HTML": 0,
+          "SQL": 8195,
+          "HTML": 122,
           "CSS": 0
         },
         "commitsPorMes": {
           "2026-09": 5,
           "2026-10": 11,
-          "2026-11": 5
+          "2026-11": 5,
+          "2026-12": 2
         }
       },
       {
@@ -115,9 +117,9 @@
           "archivosSql": 135
         },
         "lineas": {
-          "JavaScript": 44975,
-          "Python": 86,
-          "SQL": 5009,
+          "JavaScript": 33795,
+          "Python": 77,
+          "SQL": 4971,
           "HTML": 0,
           "CSS": 0
         },
@@ -129,27 +131,27 @@
       }
     ],
     "totales": {
-      "commitsHumanos": 252,
+      "commitsHumanos": 267,
       "primerCommit": "2026-08-17T02:19:36+02:00",
-      "ultimoCommit": "2026-11-23T13:02:13+01:00",
-      "diasDesdePrimerCommit": 101,
-      "diasActivos": 40,
-      "semanasActivas": 13,
+      "ultimoCommit": "2026-12-12T15:56:51+01:00",
+      "diasDesdePrimerCommit": 119,
+      "diasActivos": 43,
+      "semanasActivas": 15,
       "rachaMaximaDias": 11,
-      "workflows": 8,
-      "tests": 108,
-      "paginasHtml": 52,
-      "archivosSql": 319,
-      "archivosVersionados": 1195,
+      "workflows": 9,
+      "tests": 120,
+      "paginasHtml": 56,
+      "archivosSql": 329,
+      "archivosVersionados": 1220,
       "lineas": {
-        "JavaScript": 179850,
-        "Python": 1872,
-        "SQL": 12950,
-        "HTML": 26056,
-        "CSS": 36905
+        "JavaScript": 180037,
+        "Python": 1863,
+        "SQL": 13166,
+        "HTML": 27436,
+        "CSS": 42415
       },
-      "lineasTotales": 257633
+      "lineasTotales": 264917
     }
   },
-  "sha256": "acbf24878b2f630cc07ab6d05bb46453258c8c4044afa10bf8845ae76b219395"
+  "sha256": "0b617bfd3353b50caa439ef35432ea1c1bf2b6b12dfe567c082ca5d87f065525"
 }
