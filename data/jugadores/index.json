@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-14",
+ "actualizado": "2026-12-16",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -56,7 +56,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 29
+   "jugadores": 30
   },
   {
    "club": "Arenas Club",
@@ -248,7 +248,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 26
+   "jugadores": 27
   },
   {
    "club": "CE Manresa",
@@ -792,7 +792,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 25
+   "jugadores": 26
   }
  ]
 }
