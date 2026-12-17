@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-16",
+ "actualizado": "2026-12-17",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -160,7 +160,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 36
+   "jugadores": 37
   },
   {
    "club": "CD Coria",
@@ -528,7 +528,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 32
+   "jugadores": 33
   },
   {
    "club": "Real Oviedo Vetusta",
@@ -544,7 +544,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 35
+   "jugadores": 36
   },
   {
    "club": "Real Sporting",
