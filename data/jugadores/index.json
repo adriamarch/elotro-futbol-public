@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-17",
+ "actualizado": "2026-12-18",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -224,7 +224,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 30
+   "jugadores": 32
   },
   {
    "club": "CD Teruel",
@@ -368,7 +368,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 2",
    "temporada": "2026/2027",
-   "jugadores": 26
+   "jugadores": 25
   },
   {
    "club": "Gimnàstic de Tarragona",
