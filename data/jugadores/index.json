@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-20",
+ "actualizado": "2026-12-21",
  "fuente": "Flashscore.es",
  "clubes": [
   {
@@ -200,7 +200,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 32
+   "jugadores": 31
   },
   {
    "club": "CD Lugo",
@@ -272,7 +272,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 34
+   "jugadores": 33
   },
   {
    "club": "CF Calamocha",
@@ -488,7 +488,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 36
+   "jugadores": 37
   },
   {
    "club": "Real Avilés Industrial",
@@ -528,7 +528,7 @@
    "competicion": "hypermotion",
    "grupo": null,
    "temporada": "2026/2027",
-   "jugadores": 33
+   "jugadores": 34
   },
   {
    "club": "Real Oviedo Vetusta",
@@ -768,7 +768,7 @@
    "competicion": "primera_federacion",
    "grupo": "Grupo 1",
    "temporada": "2026/2027",
-   "jugadores": 32
+   "jugadores": 33
   },
   {
    "club": "Utebo FC",
