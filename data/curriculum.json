@@ -1,6 +1,6 @@
 {
   "datos": {
-    "generado": "2026-12-14",
+    "generado": "2026-12-21",
     "autor": {
       "nombre": "Adrià March",
       "github": "adriamarch"
@@ -18,9 +18,9 @@
         "slug": "adriamarch/elotro-futbol-public",
         "url": "https://github.com/adriamarch/elotro-futbol-public",
         "rol": "Web pública, panel de administración y automatizaciones",
-        "commitsTotales": 73,
+        "commitsTotales": 91,
         "commitsHumanos": 36,
-        "commitsBot": 37,
+        "commitsBot": 55,
         "primerCommit": {
           "hash": "456e320114a1df862f3c34638bbf70fba6dde41e",
           "fecha": "2026-09-16T20:51:02+02:00"
@@ -29,7 +29,7 @@
           "hash": "a9ca9334250e8fa88cc186b6326d7c92351473b7",
           "fecha": "2026-12-12T15:56:51+01:00"
         },
-        "head": "07d05cea0361bddbe354086621ec3e0a47493615",
+        "head": "4db446e5be64d27ad1dc6a5fde20096a9bb2adee",
         "diasActivos": 13,
         "archivos": 701,
         "contenido": {
@@ -134,7 +134,7 @@
       "commitsHumanos": 267,
       "primerCommit": "2026-08-17T02:19:36+02:00",
       "ultimoCommit": "2026-12-12T15:56:51+01:00",
-      "diasDesdePrimerCommit": 119,
+      "diasDesdePrimerCommit": 126,
       "diasActivos": 43,
       "semanasActivas": 15,
       "rachaMaximaDias": 11,
@@ -153,5 +153,5 @@
       "lineasTotales": 264917
     }
   },
-  "sha256": "0b617bfd3353b50caa439ef35432ea1c1bf2b6b12dfe567c082ca5d87f065525"
+  "sha256": "ba6a31ddf6d8678f9dc0a9982945966e277ecbdff45c603164b5e96bbf11e234"
 }
