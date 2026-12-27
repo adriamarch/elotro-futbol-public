@@ -86,7 +86,7 @@
     { titulo: "Administración", items: [
       { t: "Colaboradores", ic: "usuarios", tab: "usuarios", sub: "redactores" },
       { t: "Formularios", ic: "check", tab: "solicitudes", sub: "formularios" },
-      { t: "Citas individuales y grupales", ic: "reloj", tab: "funcionalidades", sub: "reuniones" },
+      { t: "Citas", ic: "reloj", tab: "funcionalidades", sub: "reuniones" },
       { t: "Responsabilidades", ic: "check", tab: "funcionalidades", sub: "responsabilidades" },
       { t: "Redes sociales", ic: "red", tab: "funcionalidades", sub: "redesSociales" },
       { t: "Decoraciones", ic: "brillos", tab: "funcionalidades", sub: "decoraciones" },

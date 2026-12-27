@@ -109,7 +109,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/movil-app.css?v=ac9989d1">
 <link rel="stylesheet" href="/admin/css/movil-app-pro.css?v=90df552d">
 <link rel="stylesheet" href="/admin/css/revision-tarjetas.css?v=58554c33">
-<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=2f0f59f8">
+<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=dc180b05">
 <link rel="stylesheet" href="/admin/css/reuniones-panel.css?v=1abf3ab9">
 <link rel="stylesheet" href="/admin/css/cargos-equipo.css?v=17198da1">
 <link rel="stylesheet" href="/admin/css/excepcionalidades.css?v=17b14950">
@@ -3302,8 +3302,11 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
   <!-- Reuniones generales del medio y sus actas (admin/js/reuniones-oficiales.js). Independiente de las
        citas individuales y grupales, que siguen en Funcionalidades > Reuniones y en «Solicitar reunión». -->
   <div class="panel" id="panel-reunionesMedio" aria-label="Reuniones del medio">
-    <header class="reof-cab"><h3>Reuniones del medio</h3><p>Reuniones generales de ElOtroFútbol, periódicas y extraordinarias, con sus actas oficiales.</p></header>
-    <nav class="reof-eq-tabs" id="reofTabs" aria-label="Reuniones del medio"><button type="button" class="activo" data-eq="oficial">Calendario</button><button type="button" data-eq="actas">Actas oficiales</button></nav>
+    <div class="reof-hero">
+      <div class="reof-hero-t"><h3>Reuniones del medio</h3><p>Reuniones generales de ElOtroFútbol y sus actas oficiales.</p>
+        <nav class="reof-eq-tabs" id="reofTabs" aria-label="Reuniones del medio"><button type="button" class="activo" data-eq="oficial">Calendario</button><button type="button" data-eq="actas">Actas oficiales</button></nav></div>
+      <div id="reofProx"></div>
+    </div>
     <div data-eq-sec="oficial" id="reofCalendario"></div>
     <div data-eq-sec="actas" id="reofActas" hidden></div>
   </div>
@@ -4818,7 +4821,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
-<script src="/admin/js/menu-lateral.js?v=5ad3702b"></script>
+<script src="/admin/js/menu-lateral.js?v=e064c80b"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
 <script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
@@ -4828,7 +4831,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/minuto-a-minuto.js?v=7f3cd1b7"></script>
 <script src="/admin/js/revision-tarjetas.js?v=92a83b8b"></script>
 <script src="/admin/js/acta-pdf.js?v=9d10ffe7"></script>
-<script src="/admin/js/reuniones-oficiales.js?v=e9fff336"></script>
+<script src="/admin/js/reuniones-oficiales.js?v=0b40c640"></script>
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>

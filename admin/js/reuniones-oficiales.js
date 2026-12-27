@@ -19,6 +19,21 @@
   const instante = (iso) => new Date(iso).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const hoyMadrid = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
   const mensajeCorreo = (c) => !c || c.activado === false ? "" : ` Avisadas por correo ${c.enviados} persona${c.enviados === 1 ? "" : "s"}.${c.sinCorreo && c.sinCorreo.length ? ` Sin correo: ${c.sinCorreo.join(", ")}.` : ""}${c.fallidos && c.fallidos.length ? ` No se pudo avisar a: ${c.fallidos.join(", ")}.` : ""}`;
+  // ---------- piezas visuales ----------
+  const SVG = {
+    izq: '<path d="M15 6l-6 6 6 6"/>', der: '<path d="M9 6l6 6-6 6"/>', mas: '<path d="M12 5v14M5 12h14"/>', repetir: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', lugar: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', video: '<rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 11l7-4v10l-7-4z"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 11h18"/>', bajar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', acta: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', alerta: '<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>', sello: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+    buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', parar: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  };
+  const ico = (n) => `<svg class="reof-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[n]}</svg>`;
+  const iniciales = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+  const persona = (n, nota = "", clase = "") => `<span class="reof-per ${clase}"><i aria-hidden="true">${e(iniciales(n))}</i><span>${e(n)}${nota ? ` <small>${nota}</small>` : ""}</span></span>`;
+  const diaSem = (f) => DIAS[(D(f).getUTCDay() + 6) % 7];
+  const hoja = (f, tipo = "") => `<span class="reof-hoja${tipo ? ` t-${tipo}` : ""}" aria-hidden="true"><em>${MESES[Number(f.slice(5, 7)) - 1].slice(0, 3)}</em><b>${Number(f.slice(8))}</b><small>${diaSem(f).slice(0, 3)}</small></span>`;
+  const faltan = (f, hoy) => { const n = Math.round((D(f) - D(hoy)) / 864e5); return n <= 0 ? "Hoy" : n === 1 ? "Mañana" : `Dentro de ${n} días`; };
+  const vacio = (icono, titulo, texto, extra = "") => `<div class="reof-vacio"><span>${ico(icono)}</span><h5>${titulo}</h5><p>${texto}</p>${extra}</div>`;
   const aviso = (t, tipo = "exito") => EOF.toast(t, tipo);
 
   // ---------- ventana ----------
@@ -31,7 +46,7 @@
     dlg.scrollTop = 0;
     return dlg;
   }
-  const cab = (t, sub = "") => `<header class="reof-dlg-cab"><div><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button type="button" class="reof-x" data-cerrar aria-label="Cerrar">×</button></header>`;
+  const cab = (t, sub = "", antes = "") => `<header class="reof-dlg-cab">${antes}<div><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button type="button" class="reof-x" data-cerrar aria-label="Cerrar">×</button></header>`;
   // Ejecuta una acción con el botón bloqueado; los errores se ven dentro de la ventana (un toast quedaría detrás).
   async function accion(btn, fn) {
     const caja = btn && btn.closest("dialog, .reof-acta");
@@ -68,24 +83,38 @@
   // ============================================================
   // CALENDARIO
   // ============================================================
-  const C = { mes: hoyMadrid().slice(0, 7), datos: null, vista: null, tipo: "" };
+  const C = { mes: hoyMadrid().slice(0, 7), datos: null, vista: null, tipo: "", prox: [] };
   let raiz = null, raizActas = null, gestion = false;
   const rango = () => { const p = C.mes + "-01", ini = sumar(p, -((D(p).getUTCDay() + 6) % 7)); return { ini, fin: sumar(ini, 41) }; };
   const pasada = (r) => `${r.fecha}T${r.fin}` < C.datos.ahora && !(r.fin < r.hora);
-  const porId = (id) => C.datos.reuniones.find((r) => r.id === Number(id));
+  const porId = (id) => C.datos.reuniones.concat(C.prox).find((r) => r.id === Number(id));
 
+  // Próximas reuniones: no dependen del mes que se esté mirando. Alimentan la cabecera y la agenda lateral.
+  async function cargarProximas() {
+    const caja = document.getElementById("reofProx"); if (!caja) return;
+    try {
+      const hoy = hoyMadrid(), d = await pedir(`?desde=${hoy}&hasta=${sumar(hoy, 90)}`);
+      if (!C.datos) C.datos = d;
+      C.prox = d.reuniones.filter((r) => r.estado === "convocada" && (`${r.fecha}T${r.fin}` >= d.ahora || r.fin < r.hora)).slice(0, 5);
+      const r = C.prox[0];
+      caja.innerHTML = r ? `<div class="reof-cartel t-${r.tipo}">${hoja(r.fecha)}<div class="reof-cartel-c"><p class="reof-cartel-k">Próxima reunión<b>${`${r.fecha}T${r.hora}` <= d.ahora ? "En curso" : faltan(r.fecha, hoy)}</b></p><h4>${e(r.titulo)}</h4>
+        <p class="reof-datos"><span>${ico("reloj")}${r.hora}–${r.fin}</span>${r.lugar ? `<span>${ico("lugar")}${e(r.lugar)}</span>` : ""}</p>
+        <div class="reof-acc"><button type="button" class="reof-bt claro" data-ver="${r.id}">Ver detalles</button>${r.enlace ? `<a class="reof-bt vidrio" href="${e(r.enlace)}" target="_blank" rel="noopener">${ico("video")}Videollamada</a>` : ""}</div></div></div>`
+        : `<div class="reof-cartel nada"><span class="reof-cartel-i">${ico("calendario")}</span><div class="reof-cartel-c"><h4>Sin reuniones a la vista</h4><p>Cuando haya una convocada, la verás aquí.</p></div></div>`;
+    } catch (x) { caja.innerHTML = ""; }
+  }
   async function cargarCalendario() {
     if (!raiz) return;
     const { ini, fin } = rango();
     if (!C.datos) raiz.innerHTML = '<p class="reun-vacio">Cargando calendario…</p>';
     try {
-      const d = await pedir(`?desde=${ini}&hasta=${fin}`);
+      const [d] = await Promise.all([pedir(`?desde=${ini}&hasta=${fin}`), cargarProximas()]);
       C.datos = d; pintarCalendario();
     } catch (x) { raiz.innerHTML = `<p class="reun-vacio">No se pudo cargar el calendario: ${e(x.message)}</p>`; }
   }
   const ficha = (r) => {
     const acta = r.acta ? (r.acta.estado === "cerrada" ? ` · Acta ${r.acta.numero}` : " · Acta en borrador") : "";
-    return `<button type="button" class="reof-ficha t-${r.tipo}${r.estado === "cancelada" ? " cancelada" : ""}" data-ver="${r.id}" title="${e(`${r.titulo} · ${r.hora}–${r.fin}${acta}`)}"><b>${r.hora}</b> <span>${e(r.titulo)}</span>${r.acta && r.acta.estado === "cerrada" ? '<i aria-label="Acta cerrada">✓</i>' : ""}</button>`;
+    return `<button type="button" class="reof-ficha t-${r.tipo}${r.estado === "cancelada" ? " cancelada" : ""}${pasada(r) ? " pasada" : ""}" data-ver="${r.id}" title="${e(`${r.titulo} · ${r.hora}–${r.fin}${acta}`)}"><b>${r.hora}${r.acta && r.acta.estado === "cerrada" ? `<i role="img" aria-label="Acta cerrada">${ico("ok")}</i>` : ""}</b><span>${e(r.titulo)}</span></button>`;
   };
   function pintarCalendario() {
     const { ini } = rango(), hoy = C.datos.ahora.slice(0, 10), [y, m] = C.mes.split("-").map(Number);
@@ -94,34 +123,38 @@
     const delMes = lista.filter((r) => r.fecha.startsWith(C.mes));
     let cuerpo;
     if (vista === "mes") {
-      cuerpo = `<div class="reof-mes" role="grid" aria-label="${MESES[m - 1]} ${y}">${DIAS.map((d) => `<div class="reof-dh">${d.slice(0, 3)}</div>`).join("")}${Array.from({ length: 42 }, (_, i) => {
+      const dias = sumar(ini, 35).startsWith(C.mes) ? 42 : 35; // la sexta semana solo si tiene días del mes
+      cuerpo = `<div class="reof-mes" role="group" aria-label="${MESES[m - 1]} ${y}">${DIAS.map((d) => `<div class="reof-dh"><span>${d.slice(0, 3)}</span></div>`).join("")}${Array.from({ length: dias }, (_, i) => {
         const f = sumar(ini, i), rs = lista.filter((r) => r.fecha === f);
-        return `<div class="reof-dia${f.startsWith(C.mes) ? "" : " fuera"}${f === hoy ? " hoy" : ""}"><div class="reof-dn"><span>${Number(f.slice(8))}</span>${gestion && f >= hoy ? `<button type="button" data-nueva="${f}" aria-label="Convocar una reunión el ${corta(f)}" title="Convocar">+</button>` : ""}</div>${rs.map(ficha).join("")}</div>`;
+        return `<div class="reof-dia${f.startsWith(C.mes) ? "" : " fuera"}${f === hoy ? " hoy" : ""}${i % 7 > 4 ? " finde" : ""}"><div class="reof-dn"><span>${Number(f.slice(8))}</span>${gestion && f >= hoy ? `<button type="button" data-nueva="${f}" aria-label="Convocar una reunión el ${corta(f)}" title="Convocar">${ico("mas")}</button>` : ""}</div>${rs.map(ficha).join("")}</div>`;
       }).join("")}</div>`;
     } else {
       cuerpo = delMes.length ? `<div class="reof-lista">${delMes.map((r) => `
-        <article class="reof-item t-${r.tipo}${r.estado === "cancelada" ? " cancelada" : ""}">
-          <div class="reof-item-f"><b>${Number(r.fecha.slice(8))}</b><span>${DIAS[(D(r.fecha).getUTCDay() + 6) % 7].slice(0, 3)}</span></div>
-          <div class="reof-item-c"><span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span><h5>${e(r.titulo)}</h5><p>${r.hora}–${r.fin}${r.lugar ? " · " + e(r.lugar) : ""}${estadoTxt(r)}</p></div>
-          <button type="button" class="an-btn an-btn-sec" data-ver="${r.id}">Abrir</button>
-        </article>`).join("")}</div>` : '<p class="reun-vacio">No hay reuniones este mes.</p>';
+        <button type="button" class="reof-item t-${r.tipo}${r.estado === "cancelada" ? " cancelada" : ""}${pasada(r) ? " pasada" : ""}" data-ver="${r.id}">
+          ${hoja(r.fecha, r.tipo)}
+          <span class="reof-item-c"><span class="reof-item-t">${e(r.titulo)}</span><span class="reof-datos"><span>${ico("reloj")}${r.hora}–${r.fin}</span>${r.lugar ? `<span>${ico("lugar")}${e(r.lugar)}</span>` : ""}</span></span>
+          <span class="reof-item-e"><span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span>${estadoTxt(r)}</span>${ico("der")}
+        </button>`).join("")}</div>` : vacio("calendario", "Mes libre", "No hay reuniones en este mes.");
     }
-    const prox = C.datos.reuniones.filter((r) => r.estado === "convocada" && `${r.fecha}T${r.hora}` >= C.datos.ahora)[0];
-    raiz.innerHTML = `
-      <div class="reof-barra">
-        <div class="reof-nav"><button type="button" class="an-btn an-btn-sec" data-mes="-1" aria-label="Mes anterior">‹</button><strong aria-live="polite">${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${y}</strong><button type="button" class="an-btn an-btn-sec" data-mes="1" aria-label="Mes siguiente">›</button><button type="button" class="an-btn an-btn-sec" data-mes="0">Hoy</button></div>
-        <div class="reof-acc">
+    const prox = C.prox;
+    raiz.innerHTML = `<div class="reof-capas${gestion || prox.length ? "" : " sola"}">
+      <section class="reof-caja reof-cal" aria-label="Calendario">
+        <div class="reof-barra">
+          <h4 class="reof-mes-t" aria-live="polite">${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} <span>${y}</span></h4>
+          <div class="reof-nav"><button type="button" class="reof-red" data-mes="-1" aria-label="Mes anterior">${ico("izq")}</button><button type="button" class="reof-bt" data-mes="0">Hoy</button><button type="button" class="reof-red" data-mes="1" aria-label="Mes siguiente">${ico("der")}</button></div>
           <div class="reof-seg" role="group" aria-label="Vista"><button type="button" data-vista="mes" aria-pressed="${vista === "mes"}">Mes</button><button type="button" data-vista="lista" aria-pressed="${vista === "lista"}">Lista</button></div>
-          ${gestion ? '<button type="button" class="an-btn an-btn-sec" data-crear="serie">Nueva periódica</button><button type="button" class="an-btn an-btn-pri" data-crear="extraordinaria">Convocar extraordinaria</button>' : ""}
         </div>
-      </div>
-      <div class="reof-filtros" role="group" aria-label="Tipo de reunión">${[["", "Todas"], ["periodica", "Periódicas"], ["extraordinaria", "Extraordinarias"], ["ordinaria", "Ordinarias"]].map(([k, t]) => `<button type="button" class="${k ? "t-" + k : ""}" data-tipo="${k}" aria-pressed="${C.tipo === k}">${k ? "<i></i>" : ""}${t}</button>`).join("")}<button type="button" class="reof-ics" data-ics>Descargar el mes (.ics)</button></div>
-      ${prox && !gestion ? `<p class="reof-prox"><b>Próxima reunión:</b> ${e(prox.titulo)}, ${larga(prox.fecha).toLowerCase()} a las ${prox.hora}. <button type="button" class="reof-link" data-ver="${prox.id}">Ver detalles</button></p>` : ""}
-      ${cuerpo}
-      ${gestion ? `<h4 class="reof-h">Reuniones periódicas</h4>${C.datos.series.length ? `<div class="reof-series">${C.datos.series.map((s) => `
-        <article><div><h5>${e(s.titulo)}</h5><p>${e(s.texto)}, a las ${s.hora} · ${s.duracion_min} min${s.hasta ? ` · hasta el ${corta(s.hasta)}` : ""}</p></div><div class="reof-acc"><button type="button" class="an-btn an-btn-sec" data-serie="${s.id}">Editar la serie</button><button type="button" class="an-btn an-btn-sec reof-peligro" data-serie-fin="${s.id}">Terminar</button></div></article>`).join("")}</div>` : '<p class="reun-vacio">Todavía no hay ninguna. Crea una y sus fechas aparecerán solas en el calendario.</p>'}` : ""}`;
+        ${cuerpo}
+        <div class="reof-filtros"><div role="group" aria-label="Tipo de reunión">${[["", "Todas"], ["periodica", "Periódicas"], ["extraordinaria", "Extraordinarias"], ["ordinaria", "Ordinarias"]].map(([k, t]) => `<button type="button" class="${k ? "t-" + k : ""}" data-tipo="${k}" aria-pressed="${C.tipo === k}">${k ? "<i></i>" : ""}${t}</button>`).join("")}</div><button type="button" class="reof-ics" data-ics>${ico("bajar")}Descargar el mes</button></div>
+      </section>
+      ${gestion ? `<div class="reof-crear"><button type="button" class="reof-bt pri" data-crear="extraordinaria">${ico("mas")}Convocar reunión</button><button type="button" class="reof-bt" data-crear="serie">${ico("repetir")}Nueva reunión periódica</button></div>` : ""}
+      <aside class="reof-lado">
+        ${prox.length ? `<section class="reof-caja"><h4 class="reof-h">Próximas</h4><div class="reof-agenda">${prox.map((r) => `<button type="button" class="t-${r.tipo}" data-ver="${r.id}">${hoja(r.fecha, r.tipo)}<span><b>${e(r.titulo)}</b><small>${r.hora} · ${faltan(r.fecha, hoy)}${r.mi_respuesta === "si" ? " · Asistirás" : r.mi_respuesta === "no" ? " · No asistirás" : ""}</small></span></button>`).join("")}</div></section>` : ""}
+        ${gestion ? `<section class="reof-caja"><h4 class="reof-h">Periódicas</h4>${C.datos.series.length ? `<div class="reof-series">${C.datos.series.map((s) => `
+          <article><span class="reof-serie-i">${ico("repetir")}</span><div><h5>${e(s.titulo)}</h5><p>${e(s.texto)}, a las ${s.hora}. ${s.duracion_min} min${s.hasta ? `, hasta el ${corta(s.hasta)}` : ""}</p><div class="reof-acc"><button type="button" class="reof-link" data-serie="${s.id}">Editar la serie</button><button type="button" class="reof-link peligro" data-serie-fin="${s.id}">Terminar</button></div></div></article>`).join("")}</div>` : '<p class="reof-sub">Crea una y sus fechas aparecerán solas en el calendario.</p>'}</section>` : ""}
+      </aside></div>`;
   }
-  const estadoTxt = (r) => r.estado === "cancelada" ? " · <b>Cancelada</b>" : r.acta ? (r.acta.estado === "cerrada" ? ` · Acta ${e(r.acta.numero)}` : " · Acta en borrador") : r.mi_respuesta === "si" ? " · Asistirás" : r.mi_respuesta === "no" ? " · No asistirás" : "";
+  const estadoTxt = (r) => { const t = r.estado === "cancelada" ? "Cancelada" : r.acta ? (r.acta.estado === "cerrada" ? `Acta ${e(r.acta.numero)}` : "Acta en borrador") : r.mi_respuesta === "si" ? "Asistirás" : r.mi_respuesta === "no" ? "No asistirás" : ""; return t ? `<small>${t}</small>` : ""; };
 
   // ---------- detalle ----------
   function detalle(r) {
@@ -132,13 +165,13 @@
       const conv = r.convocados === "todos" ? C.datos.equipo.map((u) => u.uid) : r.convocados.filter((u) => eq.has(u));
       const resp = new Map(r.respuestas.map((x) => [x.uid, x]));
       const si = conv.filter((u) => (resp.get(u) || {}).respuesta === "si"), no = conv.filter((u) => (resp.get(u) || {}).respuesta === "no"), nada = conv.filter((u) => !resp.has(u));
-      const g = (t, l, f) => l.length ? `<dt>${t} (${l.length})</dt><dd>${l.map((u) => e(eq.get(u)) + (f ? f(u) : "")).join(", ")}</dd>` : "";
-      gente = g("Asistirán", si) + g("No pueden", no, (u) => resp.get(u).motivo ? ` (${e(resp.get(u).motivo)})` : "") + g(si.length || no.length ? "Sin responder" : "Convocados", nada);
+      const g = (t, l, clase, f) => l.length ? `<div class="todo"><dt>${t} (${l.length})</dt><dd class="reof-gentes">${l.map((u) => persona(eq.get(u), f ? f(u) : "", clase)).join("")}</dd></div>` : "";
+      gente = g("Asistirán", si, "si") + g("No pueden", no, "no", (u) => e(resp.get(u).motivo || "")) + g(si.length || no.length ? "Sin responder" : "Convocados", nada, "");
     }
-    const dd = (t, v) => v ? `<dt>${t}</dt><dd>${v}</dd>` : "";
-    ventana(`${cab(e(r.titulo), `<span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span>${r.estado === "cancelada" ? ' <span class="reof-etq cancelada">Cancelada</span>' : ""}`)}
-      <dl class="reof-dl">${dd("Fecha", larga(r.fecha))}${dd("Horario", `${r.hora}–${r.fin} (hora de Madrid)`)}${dd("Lugar", e(r.lugar))}${dd("Videollamada", r.enlace ? `<a href="${e(r.enlace)}" target="_blank" rel="noopener">${e(r.enlace)}</a>` : "")}${dd("Motivo", e(r.motivo))}${dd("Motivo de la cancelación", e(r.motivo_cancelacion))}
-      ${dd("Orden del día", r.orden_dia.length ? `<ol>${r.orden_dia.map((x) => `<li>${e(x)}</li>`).join("")}</ol>` : "")}${gente}</dl>
+    const dd = (t, v, todo) => v ? `<div${todo ? ' class="todo"' : ""}><dt>${t}</dt><dd>${v}</dd></div>` : "";
+    ventana(`${cab(e(r.titulo), `<span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span>${r.estado === "cancelada" ? ' <span class="reof-etq cancelada">Cancelada</span>' : ""}`, hoja(r.fecha))}
+      <dl class="reof-dl">${dd("Fecha", larga(r.fecha))}${dd("Horario", `${r.hora}–${r.fin} (hora de Madrid)`)}${dd("Lugar", e(r.lugar))}${dd("Videollamada", r.enlace ? `<a href="${e(r.enlace)}" target="_blank" rel="noopener">${e(r.enlace)}</a>` : "", 1)}${dd("Motivo", e(r.motivo), 1)}${dd("Motivo de la cancelación", e(r.motivo_cancelacion), 1)}
+      ${dd("Orden del día", r.orden_dia.length ? `<ol>${r.orden_dia.map((x) => `<li>${e(x)}</li>`).join("")}</ol>` : "", 1)}${gente}</dl>
       ${r.convocado && fut && activa ? `<div class="reof-resp"><span>¿Puedes asistir?</span><button type="button" class="an-btn an-btn-sec" data-resp="si" aria-pressed="${r.mi_respuesta === "si"}">Sí, asistiré</button><button type="button" class="an-btn an-btn-sec" data-resp="no" aria-pressed="${r.mi_respuesta === "no"}">No puedo</button><input type="text" class="an-input" maxlength="200" placeholder="Motivo (opcional)" data-resp-motivo hidden aria-label="Motivo"></div>` : ""}
       ${ERR}
       <div class="reof-pie">
@@ -262,18 +295,24 @@
   }
   function filasLibro() {
     const q = A.q.trim().toLowerCase(), l = A.lista.actas.filter((a) => a.estado === "cerrada" && (!q || `${a.numero} ${a.titulo} ${corta(a.fecha)}`.toLowerCase().includes(q)));
-    if (!l.length) return `<p class="reun-vacio">${q ? "Ningún acta coincide con la búsqueda." : "Todavía no hay actas cerradas."}</p>`;
-    return `<div class="reof-tabla"><table><thead><tr><th>N.º</th><th>Reunión</th><th>Fecha</th><th>Conformidad</th><th><span class="reof-sr">Abrir</span></th></tr></thead><tbody>${l.map((a) => `<tr><td><b>${e(a.numero)}</b></td><td>${e(a.titulo)} <span class="reof-etq t-${a.tipo}">${TIPO[a.tipo]}</span></td><td>${corta(a.fecha)}</td><td>${a.conformes} conforme${a.conformes === 1 ? "" : "s"}${a.reservas ? `, ${a.reservas} con reserva` : ""}${a.diligencias ? ` · ${a.diligencias} rectificación${a.diligencias === 1 ? "" : "es"}` : ""}</td><td><button type="button" class="an-btn an-btn-sec" data-abrir="${a.reunion_id}">Abrir</button></td></tr>`).join("")}</tbody></table></div>`;
+    if (!l.length) return q ? vacio("buscar", "Sin resultados", "Ningún acta coincide con la búsqueda.") : vacio("acta", "El libro está en blanco", "Aquí quedarán, numeradas y en orden, las actas que se vayan cerrando.");
+    let anio = "";
+    return `<div class="reof-libro">${l.map((a) => {
+      const [an, num] = a.numero.split("/"), cabecera = an !== anio ? `<h5 class="reof-anio">${e(an)}</h5>` : ""; anio = an;
+      return `${cabecera}<button type="button" class="t-${a.tipo}" data-abrir="${a.reunion_id}"><span class="reof-num"><small>Acta</small><b>${e(num || an)}</b></span><span class="reof-item-c"><span class="reof-item-t">${e(a.titulo)}</span><span class="reof-datos"><span>${ico("calendario")}${larga(a.fecha)}</span></span></span>
+        <span class="reof-marcas"><span class="reof-etq t-${a.tipo}">${TIPO[a.tipo]}</span>${a.conformes ? `<span class="reof-etq ok">${a.conformes} conforme${a.conformes === 1 ? "" : "s"}</span>` : ""}${a.reservas ? `<span class="reof-etq ojo">${a.reservas} con reserva</span>` : ""}${a.diligencias ? `<span class="reof-etq">${a.diligencias} rectificaci${a.diligencias === 1 ? "ón" : "ones"}</span>` : ""}</span>${ico("der")}</button>`;
+    }).join("")}</div>`;
   }
   function pintarActas() {
     const L = A.lista, borr = L.actas.filter((a) => a.estado === "borrador");
-    const fila = (r, id, txt) => `<article><div><h5>${e(r.titulo)}</h5><p>${larga(r.fecha)}, ${r.hora} · ${TIPO[r.tipo]}</p></div><button type="button" class="an-btn an-btn-sec" data-abrir="${id}">${txt}</button></article>`;
+    const fila = (r, id, txt, borrador) => `<article class="${borrador ? "" : "falta"}">${hoja(r.fecha, r.tipo)}<div class="reof-item-c"><small>${borrador ? "Borrador a medias" : "Falta el acta"}</small><h5>${e(r.titulo)}</h5></div><button type="button" class="reof-bt${borrador ? "" : " pri"}" data-abrir="${id}">${ico("lapiz")}${txt}</button></article>`;
+    const pend = L.responsable ? borr.map((a) => fila(a, a.reunion_id, "Continuar", true)).concat(L.sin_acta.map((r) => fila(r, r.id, "Levantar acta"))) : [];
     raizActas.innerHTML = `
-      ${L.responsable && borr.length ? `<h4 class="reof-h">Borradores</h4><div class="reof-series">${borr.map((a) => fila(a, a.reunion_id, "Continuar")).join("")}</div>` : ""}
-      ${L.responsable && L.sin_acta.length ? `<h4 class="reof-h">Reuniones celebradas sin acta</h4><div class="reof-series">${L.sin_acta.map((r) => fila(r, r.id, "Levantar acta")).join("")}</div>` : ""}
-      ${L.tareas.length ? `<h4 class="reof-h">Tareas pendientes</h4><ul class="reof-tareas">${L.tareas.map((t) => `<li><label class="reof-check"><input type="checkbox" data-tarea="${t.id}"> <span>${e(t.texto)}<small>${[t.responsable_nombre && e(t.responsable_nombre), t.plazo && `${t.vencida ? "<b>vencida el" : "antes del"} ${corta(t.plazo)}${t.vencida ? "</b>" : ""}`, `acta ${e(t.numero)}`].filter(Boolean).join(" · ")}</small></span></label></li>`).join("")}</ul>` : ""}
-      <div class="reof-barra"><h4 class="reof-h">Libro de actas</h4><input type="search" class="an-input reof-busca" placeholder="Buscar por número, asunto o fecha" aria-label="Buscar en el libro de actas" value="${e(A.q)}"></div>
-      <div data-libro>${filasLibro()}</div>`;
+      ${pend.length ? `<section class="reof-pend" aria-label="Actas por terminar">${pend.join("")}</section>` : ""}
+      <div class="reof-capas${L.tareas.length ? "" : " sola"}">
+      <section class="reof-caja reof-cal"><div class="reof-barra"><h4 class="reof-mes-t">Libro de actas</h4><label class="reof-buscar">${ico("buscar")}<input type="search" class="reof-busca" placeholder="Número, asunto o fecha" aria-label="Buscar en el libro de actas" value="${e(A.q)}"></label></div>
+      <div data-libro>${filasLibro()}</div></section>
+      ${L.tareas.length ? `<aside class="reof-lado"><section class="reof-caja"><h4 class="reof-h">Tareas pendientes <span>${L.tareas.length}</span></h4><ul class="reof-tareas">${L.tareas.map((t) => `<li><label class="reof-check"><input type="checkbox" data-tarea="${t.id}"> <span>${e(t.texto)}<small>${[t.responsable_nombre && e(t.responsable_nombre), t.plazo && `${t.vencida ? "<b>vencida el" : "antes del"} ${corta(t.plazo)}${t.vencida ? "</b>" : ""}`, `acta ${e(t.numero)}`].filter(Boolean).join(" · ")}</small></span></label></li>`).join("")}</ul></section></aside>` : ""}</div>`;
     raizActas.querySelector(".reof-busca").addEventListener("input", (ev) => { A.q = ev.target.value; raizActas.querySelector("[data-libro]").innerHTML = filasLibro(); });
   }
   async function clicActas(ev) {
@@ -305,14 +344,14 @@
     const a = A.abierta, r = a.reunion, c = a.acta.contenido;
     if (!C.datos) C.datos = await pedir("");
     const eq = C.datos.equipo, nombres = `<datalist id="reofNombres">${eq.map((u) => `<option value="${e(u.nombre)}">`).join("")}</datalist>`;
-    const asis = (x) => `<tr data-as data-uid="${x.uid || ""}"><td>${e(x.nombre)}</td><td><select class="an-input" aria-label="Asistencia de ${e(x.nombre)}">${Object.entries(ASIS).map(([k, t]) => `<option value="${k}"${x.estado === k ? " selected" : ""}>${t}</option>`).join("")}</select></td><td><input class="an-input" maxlength="160" value="${e(x.nota || "")}" placeholder="Nota" aria-label="Nota"></td><td><button type="button" class="reof-x" data-quitar="tr" aria-label="Quitar a ${e(x.nombre)}">×</button></td></tr>`;
+    const asis = (x) => `<tr data-as data-uid="${x.uid || ""}"><td data-ini="${e(iniciales(x.nombre))}">${e(x.nombre)}</td><td><select class="an-input" aria-label="Asistencia de ${e(x.nombre)}">${Object.entries(ASIS).map(([k, t]) => `<option value="${k}"${x.estado === k ? " selected" : ""}>${t}</option>`).join("")}</select></td><td><input class="an-input" maxlength="160" value="${e(x.nota || "")}" placeholder="Nota" aria-label="Nota"></td><td><button type="button" class="reof-x" data-quitar="tr" aria-label="Quitar a ${e(x.nombre)}">×</button></td></tr>`;
     const punto = (p) => `<article class="reof-punto" data-punto><div class="reof-punto-cab"><span data-num></span><input class="an-input" data-c="titulo" maxlength="300" value="${e(p.titulo)}" placeholder="Punto del orden del día" aria-label="Título del punto"><button type="button" class="reof-x" data-sube aria-label="Subir">↑</button><button type="button" class="reof-x" data-quitar="article" aria-label="Quitar el punto">×</button></div>
       <label class="an-label">Qué se trató<textarea class="an-input" rows="3" data-c="deliberacion" maxlength="6000">${e(p.deliberacion)}</textarea></label><label class="an-label">Acuerdo adoptado<textarea class="an-input" rows="2" data-c="acuerdo" maxlength="3000">${e(p.acuerdo)}</textarea></label>
       <div class="reof-votos"><span>Votación (si la hubo)</span>${[["favor", "A favor"], ["contra", "En contra"], ["abstencion", "Abstenciones"]].map(([k, t]) => `<label>${t}<input class="an-input" type="number" min="0" max="999" data-v="${k}" value="${p.votos ? p.votos[k] : ""}"></label>`).join("")}</div></article>`;
     const tarea = (t) => `<div class="reof-tarea" data-tar><input class="an-input" data-c="texto" maxlength="400" value="${e(t.texto)}" placeholder="Qué hay que hacer" aria-label="Tarea"><select class="an-input" data-c="responsable_uid" aria-label="Responsable de la tarea"><option value="">Sin asignar</option>${eq.map((u) => `<option value="${u.uid}"${Number(t.responsable_uid) === u.uid ? " selected" : ""}>${e(u.nombre)}</option>`).join("")}</select><input class="an-input" type="date" data-c="plazo" value="${e(t.plazo)}" aria-label="Plazo"><button type="button" class="reof-x" data-quitar="div" aria-label="Quitar la tarea">×</button></div>`;
     raizActas.innerHTML = `<div class="reof-acta" data-editor>${nombres}
-      <div class="reof-barra"><button type="button" class="an-btn an-btn-sec" data-volver>← Actas</button><span class="reof-estado" role="status" data-estado>${a.acta.id ? "Borrador guardado" : "Borrador nuevo, sin guardar"}</span></div>
-      <h3>${e(r.titulo)}</h3><p class="reof-sub">${TIPO[r.tipo]} · ${larga(r.fecha)}, ${r.hora}–${r.fin}</p>
+      <div class="reof-barra"><button type="button" class="an-btn an-btn-sec" data-volver>${ico("izq")}Libro de actas</button><span class="reof-estado" role="status" data-estado>${a.acta.id ? "Borrador guardado" : "Borrador nuevo, sin guardar"}</span></div>
+      <div class="reof-acta-t">${hoja(r.fecha, r.tipo)}<div><h3>${e(r.titulo)}</h3><p class="reof-datos"><span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span><span>${larga(r.fecha)}, ${r.hora}–${r.fin}</span></p></div></div>
       <section class="an-card"><h4>Datos de la sesión</h4><div class="reof-form">
         <div class="reof-dosc"><label class="an-label">Empezó a las<input class="an-input" type="time" data-g="hora_inicio" value="${e(c.hora_inicio)}"></label><label class="an-label">Terminó a las<input class="an-input" type="time" data-g="hora_fin" value="${e(c.hora_fin)}"></label></div>
         <label class="an-label">Lugar<input class="an-input" data-g="lugar" maxlength="200" value="${e(c.lugar)}"></label>
@@ -322,7 +361,7 @@
       <section class="an-card"><h4>Tareas acordadas</h4><p class="reof-sub">Al cerrar el acta pasan a «Tareas pendientes» de cada persona.</p><div data-tareas>${c.tareas.map(tarea).join("")}</div><button type="button" class="an-btn an-btn-sec" data-add-tarea>Añadir tarea</button></section>
       <section class="an-card"><h4>Ruegos, preguntas y observaciones</h4><label class="an-label">Ruegos y preguntas<textarea class="an-input" rows="3" data-g="ruegos" maxlength="6000">${e(c.ruegos)}</textarea></label><label class="an-label">Observaciones<textarea class="an-input" rows="2" data-g="observaciones" maxlength="3000">${e(c.observaciones)}</textarea></label></section>
       ${ERR}
-      <div class="reof-pie"><button type="button" class="an-btn an-btn-sec reof-peligro" data-descartar${a.acta.id ? "" : " hidden"}>Descartar borrador</button><button type="button" class="an-btn an-btn-sec" data-pdf>Vista previa en PDF</button><button type="button" class="an-btn an-btn-sec" data-guardar>Guardar borrador</button><button type="button" class="an-btn an-btn-pri" data-cerrar-acta>Cerrar el acta</button></div></div>`;
+      <div class="reof-pie fija"><button type="button" class="an-btn an-btn-sec reof-peligro" data-descartar${a.acta.id ? "" : " hidden"}>Descartar borrador</button><button type="button" class="an-btn an-btn-sec" data-pdf>Vista previa en PDF</button><button type="button" class="an-btn an-btn-sec" data-guardar>Guardar borrador</button><button type="button" class="an-btn an-btn-pri" data-cerrar-acta>Cerrar el acta</button></div></div>`;
     const E = raizActas.querySelector("[data-editor]"), q = (s) => E.querySelector(s);
     const recontar = () => {
       E.querySelectorAll("[data-num]").forEach((x, i) => { x.textContent = i + 1; });
@@ -404,19 +443,20 @@
   // ----- acta cerrada -----
   function pintarActaCerrada() {
     const a = A.abierta, x = a.acta, c = x.contenido, r = c.reunion || a.reunion, grupo = (l) => c.asistentes.filter((p) => l.includes(p.estado));
-    const gente = (t, l) => l.length ? `<dt>${t} (${l.length})</dt><dd>${l.map((p) => e(p.nombre) + (p.estado === "tarde" ? " (llegó más tarde)" : "") + (p.nota ? ` (${e(p.nota)})` : "")).join(", ")}</dd>` : "";
-    const txt = (t) => e(t).replace(/\n/g, "<br>"), dd = (t, v) => v ? `<dt>${t}</dt><dd>${e(v)}</dd>` : "";
+    const gente = (t, l) => l.length ? `<div class="todo"><dt>${t} (${l.length})</dt><dd class="reof-gentes">${l.map((p) => persona(p.nombre, [p.estado === "tarde" ? "llegó más tarde" : "", e(p.nota || "")].filter(Boolean).join(", "))).join("")}</dd></div>` : "";
+    const txt = (t) => e(t).replace(/\n/g, "<br>"), dd = (t, v, todo) => v ? `<div${todo ? ' class="todo"' : ""}><dt>${t}</dt><dd>${e(v)}</dd></div>` : "";
     raizActas.innerHTML = `<div class="reof-acta">
-      <div class="reof-barra"><button type="button" class="an-btn an-btn-sec" data-volver>← Actas</button><div class="reof-acc"><button type="button" class="an-btn an-btn-sec" data-pdf>Descargar PDF</button>${x.responsable ? '<button type="button" class="an-btn an-btn-sec" data-dil>Añadir rectificación</button>' : ""}</div></div>
+      <div class="reof-barra"><button type="button" class="an-btn an-btn-sec" data-volver>${ico("izq")}Libro de actas</button><div class="reof-acc"><button type="button" class="an-btn an-btn-sec" data-pdf>${ico("bajar")}Descargar PDF</button>${x.responsable ? '<button type="button" class="an-btn an-btn-sec" data-dil>Añadir rectificación</button>' : ""}</div></div>
       ${x.integra ? "" : '<div class="reof-error" role="alert">El contenido guardado no coincide con la huella con la que se cerró este acta. Alguien ha cambiado la base de datos por fuera del panel.</div>'}
-      <article class="reof-doc"><header><p>Acta n.º ${e(x.numero)}</p><h3>${e(r.titulo)}</h3><span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span></header>
-        <dl class="reof-dl">${dd("Fecha", larga(r.fecha))}${dd("Horario", `De ${c.hora_inicio} a ${c.hora_fin}`)}${dd("Lugar", c.lugar)}${dd("Preside", c.preside)}${dd("Levanta acta", c.secretaria)}${dd("Motivo", r.motivo)}${gente("Presentes", grupo(["presente", "tarde"]))}${gente("Excusados", grupo(["excusado"]))}${gente("Ausentes", grupo(["ausente"]))}</dl>
-        <h4>Orden del día y acuerdos</h4><ol class="reof-puntos">${c.puntos.map((p) => `<li><b>${e(p.titulo)}</b>${p.deliberacion ? `<p>${txt(p.deliberacion)}</p>` : ""}${p.acuerdo ? `<p class="reof-acuerdo"><b>Acuerdo.</b> ${txt(p.acuerdo)}</p>` : ""}${p.votos ? `<p class="reof-sub">Votación: ${p.votos.favor} a favor, ${p.votos.contra} en contra, ${p.votos.abstencion} abstenciones.</p>` : ""}</li>`).join("")}</ol>
+      <article class="reof-doc"><div class="reof-membrete"><img src="/img/logo.png" alt="" width="64" height="64"><div><p>ELOTROFÚTBOLTV</p><small>Libro de actas oficiales</small></div><p class="reof-doc-n"><small>Acta n.º</small>${e(x.numero)}</p></div><div class="reof-doc-in">
+        <div class="reof-doc-t"><span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span><h3>${e(r.titulo)}</h3></div>
+        <dl class="reof-dl">${dd("Fecha", larga(r.fecha))}${dd("Horario", `De ${c.hora_inicio} a ${c.hora_fin}`)}${dd("Lugar", c.lugar)}${dd("Preside", c.preside)}${dd("Levanta acta", c.secretaria)}${dd("Motivo", r.motivo, 1)}${gente("Presentes", grupo(["presente", "tarde"]))}${gente("Excusados", grupo(["excusado"]))}${gente("Ausentes", grupo(["ausente"]))}</dl>
+        <h4>Orden del día y acuerdos</h4><ol class="reof-puntos">${c.puntos.map((p) => `<li><b>${e(p.titulo)}</b>${p.deliberacion ? `<p>${txt(p.deliberacion)}</p>` : ""}${p.acuerdo ? `<div class="reof-acuerdo"><b>Acuerdo</b><p>${txt(p.acuerdo)}</p></div>` : ""}${p.votos ? `<p class="reof-voto"><span class="f">${p.votos.favor} a favor</span><span class="c">${p.votos.contra} en contra</span><span>${p.votos.abstencion} ${p.votos.abstencion === 1 ? "abstención" : "abstenciones"}</span></p>` : ""}</li>`).join("")}</ol>
         ${x.tareas.length ? `<h4>Tareas acordadas</h4><ul>${x.tareas.map((t) => `<li>${e(t.texto)}${t.responsable_nombre ? ` — ${e(t.responsable_nombre)}` : ""}${t.plazo ? `, antes del ${corta(t.plazo)}` : ""}${t.hecha ? ` <span class="reof-etq ok">Hecha</span>` : ""}</li>`).join("")}</ul>` : ""}
         ${c.ruegos ? `<h4>Ruegos y preguntas</h4><p>${txt(c.ruegos)}</p>` : ""}${c.observaciones ? `<h4>Observaciones</h4><p>${txt(c.observaciones)}</p>` : ""}
-        ${x.diligencias.length ? `<h4>Diligencias de rectificación</h4>${x.diligencias.map((d) => `<p class="reof-acuerdo"><b>${instante(d.created_at)} · ${e(d.autor_nombre)}.</b> ${txt(d.texto)}</p>`).join("")}` : ""}
-        <h4>Conformidad de los asistentes</h4>${x.conformidades.length ? `<ul>${x.conformidades.map((f) => `<li>${e(f.nombre)}: ${f.conforme ? "conforme" : "con reserva"} (${instante(f.firmada_at)})${f.reserva ? `. ${txt(f.reserva)}` : ""}</li>`).join("")}</ul>` : '<p class="reof-sub">Todavía no ha firmado nadie.</p>'}
-        <div class="reof-doc-pie">Cerrada el ${instante(x.cerrada_at)} por ${e(x.cerrada_por)}.<br>Huella SHA-256: <code>${e(x.hash)}</code>${x.integra ? " · contenido íntegro" : ""}</div></article>
+        ${x.diligencias.length ? `<h4>Diligencias de rectificación</h4>${x.diligencias.map((d) => `<div class="reof-acuerdo rect"><b>${instante(d.created_at)} · ${e(d.autor_nombre)}</b><p>${txt(d.texto)}</p></div>`).join("")}` : ""}
+        <h4>Conformidad de los asistentes</h4>${x.conformidades.length ? `<div class="reof-firmas">${x.conformidades.map((f) => persona(f.nombre, `${f.conforme ? "Conforme" : "Con reserva"} · ${instante(f.firmada_at)}${f.reserva ? `<br>${txt(f.reserva)}` : ""}`, f.conforme ? "si" : "ojo")).join("")}</div>` : '<p class="reof-sub">Todavía no ha firmado nadie.</p>'}
+        <div class="reof-doc-pie">${ico("sello")}<p>Cerrada el ${instante(x.cerrada_at)} por ${e(x.cerrada_por)}.<br>Huella SHA-256: <code>${e(x.hash)}</code>${x.integra ? " · contenido íntegro" : ""}</p></div></div></article>
       ${x.puede_firmar ? '<section class="an-card reof-firma"><h4>Tu conformidad</h4><p>Estuviste en esta reunión. ¿El acta recoge lo que se trató?</p><textarea class="an-input" rows="3" maxlength="1000" placeholder="Explica qué no es correcto" data-reserva hidden aria-label="Reserva"></textarea><div class="reof-acc"><button type="button" class="an-btn an-btn-pri" data-firma="1">Doy mi conformidad</button><button type="button" class="an-btn an-btn-sec" data-firma="0">Tengo una reserva</button></div></section>' : ""}${ERR}</div>`;
     raizActas.scrollIntoView({ block: "start" });
     raizActas.querySelector(".reof-acta").addEventListener("click", (ev) => {
@@ -439,7 +479,7 @@
   let irA = () => {};
   function montar(cal, act, esGestion, cambiar) {
     raiz = cal; raizActas = act; gestion = esGestion; irA = cambiar;
-    if (!cal.dataset.montado) { cal.dataset.montado = "1"; cal.addEventListener("click", clicCalendario); act.addEventListener("click", clicActas); }
+    if (!cal.dataset.montado) { cal.dataset.montado = "1"; cal.addEventListener("click", clicCalendario); document.getElementById("reofProx").addEventListener("click", clicCalendario); act.addEventListener("click", clicActas); }
   }
   // Sección propia «Reuniones del medio»: los Responsables gestionan; el resto consulta, responde y firma.
   function iniciarSeccion() {
@@ -452,7 +492,7 @@
     const abrir = () => {
       const ahora = panel.classList.contains("activo"); if (ahora === abierta) return; abierta = ahora; if (!ahora) return;
       montar(cal, act, USER.rol === "admin", poner);
-      if (act.hidden) cargarCalendario(); else cargarActas();
+      if (act.hidden) cargarCalendario(); else { cargarActas(); cargarProximas(); }
     };
     new MutationObserver(abrir).observe(panel, { attributes: true, attributeFilter: ["class"] });
     abrir();
