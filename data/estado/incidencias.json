@@ -1,13 +1,13 @@
 {
   "version": 1,
   "desde": "2026-11-20T21:41:24.613Z",
-  "actualizado": "2026-12-27T08:35:29.016Z",
+  "actualizado": "2026-12-27T15:37:37.206Z",
   "incidencias": [
     {
       "componente": "api",
       "tipo": "incidencia",
       "inicio": "2026-12-26T01:18:58.170Z",
-      "fin": null,
+      "fin": "2026-12-27T15:37:37.206Z",
       "detalle": "sin conexión"
     }
   ]
