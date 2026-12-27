@@ -10,6 +10,12 @@
   const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   const TIPO = { periodica: "Periódica", extraordinaria: "Extraordinaria", ordinaria: "Ordinaria" };
+  // Qué es cada tipo: se enseña al convocar y en «¿Qué diferencia hay?».
+  const QUE_ES = {
+    periodica: ["Se repite sola", "La reunión fija del equipo: cada semana, cada dos, cada mes… Se crea una vez y todas sus fechas aparecen en el calendario.", "La reunión de redacción de todos los lunes."],
+    ordinaria: ["Una sola vez, prevista", "Una reunión normal, de asuntos corrientes, que se fija para un día concreto y no se repite. No hace falta indicar un motivo.", "El balance del trimestre."],
+    extraordinaria: ["Una sola vez, por algo concreto", "Se convoca fuera de lo previsto porque ha surgido algo importante o urgente que no puede esperar. Es obligatorio indicar el motivo.", "Un cambio de horarios que afecta a la cobertura del play-off."],
+  };
   const ASIS = { presente: "Presente", tarde: "Llegó tarde", excusado: "Excusado/a", ausente: "Ausente" };
   const dos = (n) => String(n).padStart(2, "0");
   const D = (f) => new Date(f + "T00:00:00Z"), ymd = (d) => d.toISOString().slice(0, 10);
@@ -145,7 +151,7 @@
           <div class="reof-seg" role="group" aria-label="Vista"><button type="button" data-vista="mes" aria-pressed="${vista === "mes"}">Mes</button><button type="button" data-vista="lista" aria-pressed="${vista === "lista"}">Lista</button></div>
         </div>
         ${cuerpo}
-        <div class="reof-filtros"><div role="group" aria-label="Tipo de reunión">${[["", "Todas"], ["periodica", "Periódicas"], ["extraordinaria", "Extraordinarias"], ["ordinaria", "Ordinarias"]].map(([k, t]) => `<button type="button" class="${k ? "t-" + k : ""}" data-tipo="${k}" aria-pressed="${C.tipo === k}">${k ? "<i></i>" : ""}${t}</button>`).join("")}</div><button type="button" class="reof-ics" data-ics>${ico("bajar")}Descargar el mes</button></div>
+        <div class="reof-filtros"><div role="group" aria-label="Tipo de reunión">${[["", "Todas"], ["periodica", "Periódicas"], ["extraordinaria", "Extraordinarias"], ["ordinaria", "Ordinarias"]].map(([k, t]) => `<button type="button" class="${k ? "t-" + k : ""}" data-tipo="${k}" aria-pressed="${C.tipo === k}">${k ? "<i></i>" : ""}${t}</button>`).join("")}</div><button type="button" data-dif>${ico("alerta")}¿Qué diferencia hay?</button><button type="button" class="reof-ics" data-ics>${ico("bajar")}Descargar el mes</button></div>
       </section>
       ${gestion ? `<div class="reof-crear"><button type="button" class="reof-bt pri" data-crear="extraordinaria">${ico("mas")}Convocar reunión</button><button type="button" class="reof-bt" data-crear="serie">${ico("repetir")}Nueva reunión periódica</button></div>` : ""}
       <aside class="reof-lado">
@@ -209,7 +215,7 @@
     const nueva = !r;
     ventana(`${cab(serie ? (nueva ? "Nueva reunión periódica" : "Editar la serie") : nueva ? "Convocar una reunión" : "Editar la reunión", !nueva && serie ? "Cambia todas las fechas futuras, salvo las que se hayan movido o cancelado a mano." : "")}
       <form class="reof-form" novalidate>
-        ${!serie && nueva ? `<div class="reof-seg ancho" role="group" aria-label="Tipo"><button type="button" data-t="extraordinaria" aria-pressed="${tipo === "extraordinaria"}">Extraordinaria</button><button type="button" data-t="ordinaria" aria-pressed="${tipo === "ordinaria"}">Ordinaria (una sola vez)</button></div>` : ""}
+        ${!serie && nueva ? `<div class="reof-seg ancho" role="group" aria-label="Tipo"><button type="button" data-t="extraordinaria" aria-pressed="${tipo === "extraordinaria"}">Extraordinaria</button><button type="button" data-t="ordinaria" aria-pressed="${tipo === "ordinaria"}">Ordinaria</button></div><p class="c2 reof-que" data-que aria-live="polite"></p>` : ""}
         <div class="c2"><label class="an-label">Asunto *<input class="an-input" name="titulo" maxlength="120" required value="${e(v.titulo)}" placeholder="${serie ? "Ej. Reunión de redacción" : "Ej. Cobertura del play-off"}"></label></div>
         <div class="c2" data-motivo><label class="an-label">Motivo de la convocatoria *<textarea class="an-input" name="motivo" rows="2" maxlength="600">${e(v.motivo || "")}</textarea></label></div>
         ${serie ? `
@@ -233,7 +239,7 @@
     const f = dlg.querySelector("form"), el = f.elements;
     let t = tipo;
     const ver = () => {
-      f.querySelector("[data-motivo]").hidden = t !== "extraordinaria";
+      f.querySelector("[data-motivo]").hidden = t !== "extraordinaria"; const que = f.querySelector("[data-que]"); if (que) que.textContent = QUE_ES[t][1];
       if (serie) { const p = el.patron.value.slice(1); f.querySelectorAll("[data-p]").forEach((x) => { x.hidden = !x.dataset.p.includes(p); }); }
       f.querySelector("[data-elegir]").hidden = el.todos.checked;
       const nota = f.querySelector("[data-nota]");
@@ -273,6 +279,7 @@
     const b = ev.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.mes !== undefined) { if (d.mes === "0") C.mes = hoyMadrid().slice(0, 7); else { const x = D(C.mes + "-01"); x.setUTCMonth(x.getUTCMonth() + Number(d.mes)); C.mes = ymd(x).slice(0, 7); } cargarCalendario(); }
+    else if (d.dif !== undefined) ventana(`${cab("Tipos de reunión", "Los tres pueden tener acta oficial, asistencia y tareas.")}<div class="reof-difs">${Object.entries(QUE_ES).map(([k, [corto, texto, ej]]) => `<section class="t-${k}"><h5><span class="reof-etq t-${k}">${TIPO[k]}</span>${corto}</h5><p>${texto}</p><p class="reof-sub">Ejemplo: ${ej[0].toLowerCase()}${ej.slice(1)}</p></section>`).join("")}</div>`);
     else if (d.vista) { C.vista = d.vista; pintarCalendario(); }
     else if (d.tipo !== undefined) { C.tipo = d.tipo; pintarCalendario(); }
     else if (d.ver) detalle(porId(d.ver));

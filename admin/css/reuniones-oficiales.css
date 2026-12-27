@@ -201,6 +201,8 @@
 .reof-check input,.reof-personas input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:#d1132e;}
 .reof-nota{margin:0;padding:11px 14px;border-radius:12px;font-size:.88rem;background:color-mix(in srgb,#e08a00 13%,var(--tarjeta));}
 .reof-error{padding:12px 15px;border-radius:12px;font-size:.92rem;border:1px solid color-mix(in srgb,var(--r-mal) 45%,transparent);background:color-mix(in srgb,var(--r-mal) 10%,var(--tarjeta));}.reof-error ul{margin:6px 0 0;padding-left:18px;}
+.reof-que{margin:-6px 0 0;font-size:.9rem;line-height:1.5;color:var(--texto-suave);}
+.reof-difs{display:grid;gap:18px;}.reof-difs section+section{padding-top:18px;border-top:1px solid var(--r-l);}.reof-dlg .reof-difs h5{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px;font-size:1rem;}.reof-difs p{margin:0 0 4px;line-height:1.5;}
 .reof-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
 @keyframes reof-in{from{opacity:0;transform:translateY(8px);}}
 
