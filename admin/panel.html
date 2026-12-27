@@ -41,8 +41,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
      "mam-abierto" sí se añadía) pero sin ningún estilo aplicado: sin
      position:fixed, sin z-index, sin fondo... por eso el clic parecía
      "no hacer nada" (solo el salto del overflow:hidden del body). -->
-<meta name="eof-analiticas-js" content="/admin/js/analiticas-panel.js?v=b342761d">
-<link rel="stylesheet" href="/admin/css/admin.css?v=defca075">
+<meta name="eof-analiticas-js" content="/admin/js/analiticas-panel.js?v=30cf0a0e">
+<link rel="stylesheet" href="/admin/css/admin.css?v=e4635a9d">
 <link rel="stylesheet" href="/admin/css/lectores.css?v=2bc5897b">
 <link rel="stylesheet" href="/admin/css/modales.css?v=3e09f655">
 <link rel="stylesheet" href="/admin/css/doble-verificacion.css?v=5af3ee81">
@@ -97,8 +97,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/ruta-bienvenida.css?v=8c3eb99c">
 <link rel="stylesheet" href="/admin/css/insignias-hitos.css?v=b300326f">
 <link rel="stylesheet" href="/admin/css/racha-celebracion.css?v=7b1f9b28">
-<link rel="stylesheet" href="/admin/css/analiticas-panel.css?v=380f64c9">
-<link rel="stylesheet" href="/admin/css/menu-lateral.css?v=d26536d0">
+<link rel="stylesheet" href="/admin/css/analiticas-panel.css?v=0f094eca">
+<link rel="stylesheet" href="/admin/css/menu-lateral.css?v=b2c16837">
 <link rel="stylesheet" href="/admin/css/resultados-mejoras.css?v=76c13c57">
 <link rel="stylesheet" href="/admin/css/estadisticas-cuenta.css?v=56eb2dc6">
 <link rel="stylesheet" href="/admin/css/resumen-mensual.css?v=64cec6ee">
@@ -109,7 +109,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/movil-app.css?v=ac9989d1">
 <link rel="stylesheet" href="/admin/css/movil-app-pro.css?v=90df552d">
 <link rel="stylesheet" href="/admin/css/revision-tarjetas.css?v=58554c33">
-<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=84837f5e">
+<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=a8c51a84">
 <link rel="stylesheet" href="/admin/css/reuniones-panel.css?v=1abf3ab9">
 <link rel="stylesheet" href="/admin/css/cargos-equipo.css?v=17198da1">
 <link rel="stylesheet" href="/admin/css/excepcionalidades.css?v=17b14950">
@@ -989,12 +989,17 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             <div>
               <label>Equipo local *</label>
               <div id="r_local_picker" class="team-picker"></div>
-              <div id="r_local_otro_wrap" class="equipo-otro-wrap" style="display:none">
-                <input type="text" id="r_local_otro_nombre" placeholder="Nombre del equipo">
-                <label class="label-escudo-otro">Escudo (PNG)
+              <button type="button" class="eqn-cambiar" id="r_local_cambiar_escudo" hidden></button>
+              <div id="r_local_otro_wrap" class="equipo-otro-wrap eqn" style="display:none">
+                <div class="eqn-cab"><strong id="r_local_otro_titulo">Equipo nuevo</strong><button type="button" class="eqn-cerrar" id="r_local_otro_cerrar" aria-label="Cerrar">✕</button></div>
+                <input type="text" id="r_local_otro_nombre" placeholder="Nombre del equipo" maxlength="80" aria-label="Nombre del equipo" autocomplete="off">
+                <label class="eqn-zona" id="r_local_otro_zona" tabindex="0">
+                  <img class="eqn-img" id="r_local_otro_img" alt="">
+                  <span class="eqn-txt"><b>Poner escudo</b><small>Pulsa para elegirlo, arrástralo aquí o pégalo con Ctrl+V. El recorte y el fondo se arreglan solos.</small></span>
                   <input type="file" id="r_local_otro_escudo" accept="image/*">
                 </label>
-                <div class="preview-escudo-otro" id="r_local_otro_preview"></div>
+                <div class="preview-escudo-otro" id="r_local_otro_preview" role="status"></div>
+                <button type="button" class="eqn-guardar" id="r_local_otro_guardar">Guardar equipo</button>
               </div>
             </div>
             <div>
@@ -1006,12 +1011,17 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             <div>
               <label>Equipo visitante *</label>
               <div id="r_visitante_picker" class="team-picker"></div>
-              <div id="r_visitante_otro_wrap" class="equipo-otro-wrap" style="display:none">
-                <input type="text" id="r_visitante_otro_nombre" placeholder="Nombre del equipo">
-                <label class="label-escudo-otro">Escudo (PNG)
+              <button type="button" class="eqn-cambiar" id="r_visitante_cambiar_escudo" hidden></button>
+              <div id="r_visitante_otro_wrap" class="equipo-otro-wrap eqn" style="display:none">
+                <div class="eqn-cab"><strong id="r_visitante_otro_titulo">Equipo nuevo</strong><button type="button" class="eqn-cerrar" id="r_visitante_otro_cerrar" aria-label="Cerrar">✕</button></div>
+                <input type="text" id="r_visitante_otro_nombre" placeholder="Nombre del equipo" maxlength="80" aria-label="Nombre del equipo" autocomplete="off">
+                <label class="eqn-zona" id="r_visitante_otro_zona" tabindex="0">
+                  <img class="eqn-img" id="r_visitante_otro_img" alt="">
+                  <span class="eqn-txt"><b>Poner escudo</b><small>Pulsa para elegirlo, arrástralo aquí o pégalo con Ctrl+V. El recorte y el fondo se arreglan solos.</small></span>
                   <input type="file" id="r_visitante_otro_escudo" accept="image/*">
                 </label>
-                <div class="preview-escudo-otro" id="r_visitante_otro_preview"></div>
+                <div class="preview-escudo-otro" id="r_visitante_otro_preview" role="status"></div>
+                <button type="button" class="eqn-guardar" id="r_visitante_otro_guardar">Guardar equipo</button>
               </div>
             </div>
             <div>
@@ -1020,6 +1030,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             </div>
           </div>
           <p id="msgOkResultado">Guardado correctamente.</p>
+          <label class="eqn-otro-partido" id="r_seguir_wrap"><input type="checkbox" id="r_seguir"> Al guardar, preparar otro partido con la misma competición, grupo, jornada y fecha</label>
         </form>
 
         <!-- Goles y tarjetas del partido. Solo tiene sentido una vez el
@@ -3331,647 +3342,29 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
        JS (admin/js/analiticas-panel.js) se carga UNA vez al abrirla por primera vez
        y los datos/gráficos se conservan al cambiar de pestaña. -->
   <div class="panel" id="panel-analiticas">
-    <!-- Barra de rango + acciones propias de Analíticas (antes colgaba del header de la página suelta) -->
-    <div class="barra-analiticas">
-      <div class="barra-analiticas-in">
-
-        <div class="rango-selector">
-          <button type="button" data-r="1">24h</button>
-          <button type="button" data-r="7">7 días</button>
-          <button type="button" data-r="28" class="activo">28 días</button>
-          <button type="button" data-r="90">90 días</button>
+    <div class="an-cab">
+      <div class="an-cab-tit"><h2>Analíticas</h2><p id="anAhora" class="an-ahora">Cargando los datos…</p></div>
+      <div class="an-cab-acc">
+        <div class="an-selector" role="group" aria-label="Periodo">
+          <button type="button" data-r="1">24 horas</button><button type="button" data-r="7">7 días</button><button type="button" data-r="28">28 días</button><button type="button" data-r="90">90 días</button>
         </div>
-
-        <div class="barra-acciones-analiticas">
-          <button type="button" class="btn-actualizar-datos" id="btnActualizarAnaliticas" title="Volver a pedir los datos del periodo elegido">
-            ↻ Actualizar
-          </button>
-          <button type="button" class="btn-borrar-datos" id="btnBorrarDatos">
-            🗑️ Borrar datos guardados
-          </button>
+        <div class="an-selector" role="group" aria-label="Cómo ver los datos">
+          <button type="button" data-modo="pct">Porcentajes</button><button type="button" data-modo="num">Números</button>
         </div>
-
       </div>
+      <nav class="an-tabs" role="tablist" aria-label="Secciones de analíticas">
+        <button type="button" role="tab" data-vista="resumen">Resumen</button>
+        <button type="button" role="tab" data-vista="noticias">Noticias</button>
+        <button type="button" role="tab" data-vista="audiencia">Lectores</button>
+        <button type="button" role="tab" data-vista="contenido">Contenido</button>
+        <button type="button" role="tab" data-vista="redaccion">Redacción</button>
+        <button type="button" role="tab" data-vista="google" id="anTabGoogle" hidden>Google</button>
+      </nav>
     </div>
-
-    <!-- =========================================================
-         CABECERA DEL PANEL
-         ========================================================= -->
-
-    <div class="fuentes-tabs">
-
-      <div class="panel-titulo">
-        Panel de analíticas <span>— todos los datos, en un único sitio</span>
-      </div>
-
-      <div
-        class="estado-conexion"
-        id="estadoConexion"
-      >
-        <span
-          class="punto"
-          style="background:#1a9c6b"
-        ></span>
-
-        Datos reales — article_views / article_reading
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         BUSCADOR DE NOTICIA POR TITULAR
-         ========================================================= -->
-
-    <div class="card" style="margin-bottom:16px" id="cardBuscadorNoticia">
-
-      <h3>Buscar una noticia por su titular</h3>
-      <p class="sub">Escribe (parte de) un titular y verás sus métricas dentro del periodo elegido arriba</p>
-
-      <div class="buscador-noticia-form">
-        <input type="text" id="buscadorNoticiaInput" placeholder="Ej: Real Oviedo, ascenso, derbi..." autocomplete="off">
-        <button type="button" id="buscadorNoticiaBtn">Buscar</button>
-      </div>
-
-      <div id="buscadorNoticiaResultados"></div>
-
-    </div>
-
-
-    <!-- =========================================================
-         KPIs
-         ========================================================= -->
-
-    <div class="kpis">
-
-      <div class="kpi">
-
-        <div class="lbl">
-          👁️ Páginas vistas
-        </div>
-
-        <div
-          class="val"
-          id="kpiVistas"
-        >
-          —
-        </div>
-
-        <div
-          class="delta"
-          id="kpiVistasDelta"
-        >
-          —
-        </div>
-
-      </div>
-
-
-      <div class="kpi">
-
-        <div class="lbl">
-          👤 Visitantes
-        </div>
-
-        <div
-          class="val"
-          id="kpiVisitantes"
-        >
-          —
-        </div>
-
-        <div
-          class="delta"
-          id="kpiVisitantesDelta"
-        >
-          —
-        </div>
-
-      </div>
-
-
-      <div class="kpi">
-
-        <div class="lbl">
-          ⏱️ Tiempo medio
-        </div>
-
-        <div
-          class="val"
-          id="kpiTiempo"
-        >
-          —
-        </div>
-
-        <div
-          class="delta"
-          id="kpiTiempoDelta"
-        >
-          —
-        </div>
-
-      </div>
-
-
-      <div class="kpi">
-
-        <div class="lbl">
-          📖 Lectura completa
-        </div>
-
-        <div
-          class="val"
-          id="kpiCompletitud"
-        >
-          —
-        </div>
-
-        <div
-          class="delta"
-          id="kpiCompletitudDelta"
-        >
-          —
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         EVOLUCIÓN + DISPOSITIVOS
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <div class="card-head">
-
-          <div>
-
-            <h3>
-              Evolución
-            </h3>
-
-            <p class="sub">
-              Visitas y páginas vistas — últimos 28 días
-            </p>
-
-          </div>
-
-        </div>
-
-        <div class="chart-box">
-          <canvas id="chartEvolucion"></canvas>
-        </div>
-
-      </div>
-
-
-      <div class="card">
-
-        <h3>
-          Dispositivos
-        </h3>
-
-        <p class="sub">
-          Distribución de visitas
-        </p>
-
-        <div
-          id="dispositivos"
-          class="dispositivos"
-        >
-          —
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         NOTICIAS + FUENTES
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <h3>
-          Noticias más leídas
-        </h3>
-
-        <p class="sub">
-          Contenido con más visitas en el periodo
-        </p>
-
-        <div style="overflow-x:auto">
-
-          <table class="top-noticias" id="tablaTop">
-
-            <thead>
-              <tr>
-                <th></th>
-                <th>Noticia</th>
-                <th>Vistas</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td
-                  colspan="3"
-                  style="text-align:center;padding:20px"
-                >
-                  Cargando...
-                </td>
-              </tr>
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
-
-      <div class="card">
-
-        <h3>
-          Fuentes de tráfico
-        </h3>
-
-        <p class="sub">
-          De dónde llegan los lectores
-        </p>
-
-        <div id="fuentesLista">
-          Cargando...
-        </div>
-
-        <div id="fuentesDominiosLista" class="fuentes-dominios">
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         MÁS ANÁLISIS: franja horaria, categorías, recurrencia
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <h3>
-          Franja horaria con más tráfico
-        </h3>
-
-        <p class="sub">
-          Vistas por hora del día (hora de Madrid) — te dice cuándo conviene publicar
-        </p>
-
-        <div class="chart-box chart-box-bajo">
-          <canvas id="chartHoras"></canvas>
-        </div>
-
-      </div>
-
-      <div class="card">
-
-        <h3>
-          Rendimiento por categoría
-        </h3>
-
-        <p class="sub">
-          Vistas y visitantes únicos por sección
-        </p>
-
-        <div id="categoriasLista">
-          Cargando...
-        </div>
-
-      </div>
-
-    </div>
-
-    <div class="card" style="margin-top:16px">
-
-      <h3>
-        Lectores nuevos vs. recurrentes
-      </h3>
-
-      <p class="sub">
-        Quiénes vuelven a leer más de una vez dentro del periodo elegido
-      </p>
-
-      <div id="recurrenciaBloque" class="recurrencia-bloque">
-        Cargando...
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         AUTORES + TIEMPO DE LECTURA
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <h3>
-          Rendimiento por autor
-        </h3>
-
-        <p class="sub">
-          Porcentaje de autores a los que supera en vistas por artículo en el periodo. Solo se puntúa con 3 artículos o más
-        </p>
-
-        <details class="rend-info">
-          <summary>ℹ️ ¿Cómo se calcula el rendimiento?</summary>
-          <div class="rend-info-cuerpo">
-            <p>Compara cuántas vistas consigue cada autor <strong>por artículo</strong> (así es justo tanto para quien publica mucho como para quien publica poco) y lo coloca en una posición respecto al resto de autores.</p>
-            <div class="rend-info-formula">% de autores con menos vistas por artículo que él</div>
-            <ul>
-              <li><strong>90 %</strong> significa que rinde más que el 90 % de los autores; <strong>50 %</strong>, que está en la mitad; <strong>10 %</strong>, que casi todos rinden más. Un 100 % es muy difícil de ver: hace falta superar a todos.</li>
-              <li>El resto va en proporción: <strong>50 %</strong> significa la mitad de vistas por artículo que el mejor.</li>
-              <li>Quien tiene menos de 3 artículos en el periodo no se puntúa (aparece "—" y <em>pocos datos</em>), porque con tan pocos artículos el resultado no es fiable. Se compara solo entre autores con al menos 3 artículos (si nadie llega a 3, entre todos).</li>
-              <li>Cuentan los artículos publicados en el periodo y los antiguos que hayan recibido vistas en él.</li>
-            </ul>
-            <table class="rend-info-ejemplo">
-              <thead><tr><th>Ejemplo</th><th>Artículos</th><th>Vistas</th><th>Por artículo</th><th>Rendimiento</th></tr></thead>
-              <tbody>
-                <tr><td>Autor A</td><td>10</td><td>1.000</td><td>100</td><td>83 %</td></tr>
-                <tr><td>Autor B</td><td>5</td><td>250</td><td>50</td><td>50 %</td></tr>
-                <tr><td>Autor C</td><td>4</td><td>100</td><td>25</td><td>17 %</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
-
-        <div id="autoresLista">
-          Cargando...
-        </div>
-
-      </div>
-
-
-      <div class="card">
-
-        <h3>
-          Tiempo de lectura
-        </h3>
-
-        <p class="sub">
-          Tiempo medio por categoría
-        </p>
-
-        <div
-          id="tlLista"
-          class="tl-lista"
-        >
-          Cargando...
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         NUEVO: IDIOMAS + PARTIDOS MÁS SEGUIDOS
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <h3>
-          Idiomas más leídos
-        </h3>
-
-        <p class="sub">
-          Idioma seleccionado al leer una noticia
-        </p>
-
-        <div
-          id="idiomasLista"
-          class="tl-lista"
-        >
-          Cargando...
-        </div>
-
-      </div>
-
-
-      <div class="card">
-
-        <h3>
-          Partidos más seguidos
-        </h3>
-
-        <p class="sub">
-          Más vistas en el minuto a minuto
-        </p>
-
-        <div id="partidosSeguidosLista">
-          Cargando...
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         NUEVO: TIPO DE ARTÍCULO + ENGAGEMENT POR SCROLL
-         ========================================================= -->
-
-    <div class="grid2">
-
-      <div class="card">
-
-        <h3>Rendimiento por tipo de artículo</h3>
-        <p class="sub">Noticia, crónica, opinión y entrevista — qué formato funciona mejor</p>
-
-        <div id="tiposLista">
-          Cargando...
-        </div>
-
-      </div>
-
-      <div class="card">
-
-        <h3>Engagement por scroll</h3>
-        <p class="sub">Cuánto de la noticia llegan a ver los lectores</p>
-
-        <div id="scrollLista">
-          Cargando...
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         NOTICIAS RÁPIDAS (producción editorial)
-         ========================================================= -->
-
-    <div class="card" style="margin-bottom:16px" id="cardNoticiasRapidas">
-
-      <h3>⚡ Noticias rápidas</h3>
-      <p class="sub">
-        Ritmo de publicación en el periodo elegido (las noticias rápidas no tienen
-        contador de lecturas: aquí se mide cuántas se publican, quién y cuándo)
-      </p>
-
-      <div id="nrResumen" class="recurrencia-bloque">
-        Cargando...
-      </div>
-
-      <div class="chart-box chart-box-bajo" style="margin-top:14px">
-        <canvas id="chartNr"></canvas>
-      </div>
-
-      <div class="grid2" style="margin-top:14px">
-        <div>
-          <h3 style="font-size:.95rem">Quién las publica</h3>
-          <div id="nrAutores">Cargando...</div>
-        </div>
-        <div>
-          <h3 style="font-size:.95rem">Horas con más publicaciones</h3>
-          <div id="nrHoras">Cargando...</div>
-        </div>
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         NUEVO: ÚLTIMAS 24 HORAS
-         ========================================================= -->
-
-    <div class="card" style="margin-bottom:16px">
-
-      <h3>Vistas en las últimas 24 horas</h3>
-      <p class="sub">Tráfico reciente hora a hora (hora de Madrid), al margen del periodo elegido arriba</p>
-
-      <div class="chart-box chart-box-bajo">
-        <canvas id="chart24h"></canvas>
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         COMPARATIVA MENSUAL
-         ========================================================= -->
-
-    <div class="card">
-
-      <h3>
-        Páginas vistas vs visitantes
-      </h3>
-
-      <p class="sub">
-        Evolución mensual de los últimos meses
-      </p>
-
-      <div class="chart-box">
-        <canvas id="chartPvVisitas"></canvas>
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         SEARCH CONSOLE
-         ========================================================= -->
-
-    <div class="card" style="margin-top:16px" id="cardGsc">
-
-      <div class="card-head">
-
-        <div>
-
-          <h3>
-            Search Console
-          </h3>
-
-          <p class="sub">
-            Rendimiento orgánico — datos reales de Google
-          </p>
-
-        </div>
-
-        <div
-          class="estado-conexion"
-          id="estadoGscConexion"
-        >
-          <span
-            class="punto"
-            style="background:#e08a1f"
-          ></span>
-          Sin conectar
-        </div>
-
-      </div>
-
-      <div
-        class="kpis"
-        id="gscKpis"
-        style="margin-bottom:16px"
-      >
-
-        <div class="kpi">
-          <div class="lbl">🖱️ Clics</div>
-          <div class="val" id="gscKpiClics">—</div>
-        </div>
-
-        <div class="kpi">
-          <div class="lbl">👁️ Impresiones</div>
-          <div class="val" id="gscKpiImpresiones">—</div>
-        </div>
-
-        <div class="kpi">
-          <div class="lbl">📈 CTR medio</div>
-          <div class="val" id="gscKpiCtr">—</div>
-        </div>
-
-        <div class="kpi">
-          <div class="lbl">🎯 Posición media</div>
-          <div class="val" id="gscKpiPosicion">—</div>
-        </div>
-
-      </div>
-
-      <div
-        class="chart-box sm"
-        id="gscChartBox"
-      >
-
-        <canvas id="chartGsc"></canvas>
-
-      </div>
-
-      <div
-        id="gscLista"
-        style="margin-top:16px"
-      >
-        —
-      </div>
-
-      <div
-        id="gscPaginas"
-        style="margin-top:16px"
-      ></div>
-
+    <div id="anCuerpo" class="an-cuerpo" aria-live="polite"></div>
+    <div class="an-final">
+      <span id="anActualizado"></span><span id="anSinGoogle" hidden>Google Search Console no está conectado.</span>
+      <span class="an-final-acc"><button type="button" id="btnActualizarAnaliticas">Actualizar</button><button type="button" id="btnExportarAnaliticas">Descargar tablas</button><button type="button" id="btnBorrarDatos" class="peligro">Borrar datos guardados</button></span>
     </div>
   </div>
 
@@ -4810,18 +4203,18 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/js/visor-media.js?v=53453932"></script>
 <script src="/js/vendor/purify.min.js?v=fc42f9bf"></script>
 <script src="/js/config.js?v=d4b37ae7"></script>
-<script src="/js/clubs.js?v=66edcfe5"></script>
+<script src="/js/clubs.js?v=bbdbcd61"></script>
 <script src="/js/clubs-redes.js?v=fd46e9ee"></script>
 <script src="/js/corrector-formato.js?v=f2d089f6"></script>
 <script src="/admin/js/foco-selector.js?v=2481f2ab"></script>
 <script src="/js/vendor/qrcode.js"></script>
 <script src="/admin/js/historial-versiones.js?v=f291777a"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
-<script src="/admin/js/admin.js?v=f1bcb6d1"></script>
+<script src="/admin/js/admin.js?v=63889715"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
-<script src="/admin/js/menu-lateral.js?v=e064c80b"></script>
+<script src="/admin/js/menu-lateral.js?v=746f10f2"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
 <script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
@@ -4831,13 +4224,13 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/minuto-a-minuto.js?v=7f3cd1b7"></script>
 <script src="/admin/js/revision-tarjetas.js?v=92a83b8b"></script>
 <script src="/admin/js/acta-pdf.js?v=9d10ffe7"></script>
-<script src="/admin/js/reuniones-oficiales.js?v=c664ba66"></script>
+<script src="/admin/js/reuniones-oficiales.js?v=404f0f4e"></script>
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>
 <script src="/admin/js/tutorial.js?v=86d285bd"></script>
 <script src="/admin/js/primera-tarea.js?v=0d2a0291"></script>
-<script src="/admin/js/nueva-noticia-ui.js?v=9d6da94b"></script>
+<script src="/admin/js/nueva-noticia-ui.js?v=e8332a70"></script>
 <script src="/admin/js/votaciones.js?v=20326437"></script>
 <script src="/admin/js/incidencias.js?v=4874803f"></script>
 <script src="/js/portadas-podcast.js?v=b71f9af1"></script>

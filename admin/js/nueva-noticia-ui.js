@@ -104,3 +104,63 @@
   document.addEventListener("click", function () { setTimeout(actualizar, 250); });
   actualizar();
 })();
+
+// ---------- Google: aviso de los equipos del partido vinculado ----------
+// Quien busca una crónica o una previa escribe los nombres de los dos equipos. Si el titular o el
+// subtítulo no los dicen, se avisa y se enseña cómo saldrá el título en Google (la web lo completa
+// sola con la misma regla que seoTituloPartido en _worker.js; esto es solo una vista previa).
+(function () {
+  "use strict";
+  var titulo = document.getElementById("titulo"), subtitulo = document.getElementById("subtitulo"), tipo = document.getElementById("tipo"), sel = document.getElementById("resultado_id");
+  if (!titulo || !subtitulo || !tipo || !sel) return;
+  var ETIQUETA = { previa: "Previa", cronica: "Crónica", uno_por_uno: "Uno por uno", analisis: "Análisis", rdp_previa: "Rueda de prensa", rdp_post: "Rueda de prensa" };
+  var caja = document.createElement("div");
+  caja.className = "nn-google";
+  caja.setAttribute("role", "status");
+  caja.hidden = true;
+  subtitulo.parentNode.insertBefore(caja, subtitulo.nextSibling);
+  function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  // "CD Lugo" -> "Lugo": sin las siglas del principio y del final.
+  function corto(n) { return String(n || "").replace(/^(?:[A-Z]{2,4}\.?\s+)+/, "").replace(/(?:\s+(?:CF|FC|SAD|CD|UD|SD|SC))+$/, "").trim() || n; }
+  function nombra(texto, equipo) {
+    var t = " " + norm(texto) + " ", c = norm(corto(equipo));
+    if (c && t.indexOf(" " + c + " ") >= 0) return true;
+    var p = c.split(" ").sort(function (a, b) { return b.length - a.length; })[0] || "";
+    return p.length >= 4 && t.indexOf(" " + p + " ") >= 0;
+  }
+  var previo = "";
+  function revisar() {
+    var et = ETIQUETA[tipo.value], id = sel.value;
+    var lista = typeof RESULTADOS_ARTICULO_TODOS !== "undefined" ? RESULTADOS_ARTICULO_TODOS || [] : [];
+    var r = et && id ? lista.filter(function (x) { return String(x.id) === String(id); })[0] : null;
+    var clave = r ? [et, id, titulo.value, subtitulo.value, r.goles_local, r.goles_visitante, r.estado].join("|") : "";
+    if (clave === previo) return;
+    previo = clave;
+    caja.hidden = !r;
+    if (!r) return;
+    var eq = [r.equipo_local, r.equipo_visitante];
+    var falta = function (t) { return eq.filter(function (e) { return !nombra(t, e); }); };
+    var enTitulo = falta(titulo.value), enSub = falta(titulo.value + " " + subtitulo.value);
+    var marcador = r.estado === "finalizado" && r.goles_local != null && r.goles_visitante != null ? " (" + r.goles_local + "-" + r.goles_visitante + ")" : "";
+    var cruce = et + " " + corto(eq[0]) + " - " + corto(eq[1]) + marcador;
+    caja.textContent = "";
+    var p = document.createElement("p"), b = document.createElement("b"), g = document.createElement("span");
+    b.textContent = !enTitulo.length ? "El titular nombra a los dos equipos." : !enSub.length ? "Los dos equipos salen entre el titular y el subtítulo." : "Falta nombrar a " + enSub.join(" y ") + ".";
+    p.appendChild(b);
+    p.appendChild(document.createTextNode(!enTitulo.length ? " Es lo que mejor funciona en Google." : " Ponlos en el titular si puedes: es lo que se busca en Google."));
+    g.className = "nn-google-t";
+    g.textContent = !enTitulo.length && titulo.value.trim() ? titulo.value.trim() : cruce;
+    caja.classList.toggle("bien", !enTitulo.length);
+    caja.appendChild(p);
+    var l = document.createElement("small");
+    l.textContent = "Así saldrá en Google";
+    caja.appendChild(l);
+    caja.appendChild(g);
+  }
+  titulo.addEventListener("input", revisar);
+  subtitulo.addEventListener("input", revisar);
+  tipo.addEventListener("change", revisar);
+  // El partido vinculado se elige por código (sin evento): se comprueba tras cada clic y al volver al campo.
+  document.addEventListener("click", function () { setTimeout(revisar, 300); });
+  document.addEventListener("focusin", function () { setTimeout(revisar, 300); });
+})();

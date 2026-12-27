@@ -52,7 +52,7 @@
     dlg.scrollTop = 0;
     return dlg;
   }
-  const cab = (t, sub = "", antes = "") => `<header class="reof-dlg-cab">${antes}<div><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button type="button" class="reof-x" data-cerrar aria-label="Cerrar">×</button></header>`;
+  const cab = (t, sub = "", antes = "", tipo = "") => `<header class="reof-dlg-cab${tipo ? ` color t-${tipo}` : ""}">${antes}<div><h4>${t}</h4>${sub ? `<p>${sub}</p>` : ""}</div><button type="button" class="reof-x" data-cerrar aria-label="Cerrar">×</button></header>`;
   // Ejecuta una acción con el botón bloqueado; los errores se ven dentro de la ventana (un toast quedaría detrás).
   async function accion(btn, fn) {
     const caja = btn && btn.closest("dialog, .reof-acta");
@@ -174,10 +174,12 @@
       const g = (t, l, clase, f) => l.length ? `<div class="todo"><dt>${t} (${l.length})</dt><dd class="reof-gentes">${l.map((u) => persona(eq.get(u), f ? f(u) : "", clase)).join("")}</dd></div>` : "";
       gente = g("Asistirán", si, "si") + g("No pueden", no, "no", (u) => e(resp.get(u).motivo || "")) + g(si.length || no.length ? "Sin responder" : "Convocados", nada, "");
     }
-    const dd = (t, v, todo) => v ? `<div${todo ? ' class="todo"' : ""}><dt>${t}</dt><dd>${v}</dd></div>` : "";
-    ventana(`${cab(e(r.titulo), `<span class="reof-etq t-${r.tipo}">${TIPO[r.tipo]}</span>${r.estado === "cancelada" ? ' <span class="reof-etq cancelada">Cancelada</span>' : ""}`, hoja(r.fecha))}
-      <dl class="reof-dl">${dd("Fecha", larga(r.fecha))}${dd("Horario", `${r.hora}–${r.fin} (hora de Madrid)`)}${dd("Lugar", e(r.lugar))}${dd("Videollamada", r.enlace ? `<a href="${e(r.enlace)}" target="_blank" rel="noopener">${e(r.enlace)}</a>` : "", 1)}${dd("Motivo", e(r.motivo), 1)}${dd("Motivo de la cancelación", e(r.motivo_cancelacion), 1)}
-      ${dd("Orden del día", r.orden_dia.length ? `<ol>${r.orden_dia.map((x) => `<li>${e(x)}</li>`).join("")}</ol>` : "", 1)}${gente}</dl>
+    const dato = (icono, titulo, valor, nota = "") => valor ? `<li><span>${ico(icono)}</span><div><small>${titulo}</small><b>${valor}</b>${nota ? `<p>${nota}</p>` : ""}</div></li>` : "";
+    const dom = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+    ventana(`${cab(e(r.titulo), `${TIPO[r.tipo]}${r.estado === "cancelada" ? " · Cancelada" : fut ? ` · ${faltan(r.fecha, C.datos.ahora.slice(0, 10))}` : ""}`, hoja(r.fecha), r.tipo)}
+      <ul class="reof-info">${dato("calendario", "Cuándo", `${larga(r.fecha)}, ${r.hora}–${r.fin}`, "Hora de Madrid")}${dato("lugar", "Dónde", e(r.lugar))}${r.enlace ? `<li><span>${ico("video")}</span><div><small>Videollamada</small><b>${e(dom(r.enlace))}</b></div><a class="reof-bt" href="${e(r.enlace)}" target="_blank" rel="noopener">Entrar</a></li>` : ""}${dato("alerta", "Motivo", e(r.motivo))}${dato("alerta", "Motivo de la cancelación", e(r.motivo_cancelacion))}</ul>
+      ${r.orden_dia.length ? `<section class="reof-bloque"><h5>Orden del día</h5><ol class="reof-orden">${r.orden_dia.map((x) => `<li>${e(x)}</li>`).join("")}</ol></section>` : ""}
+      ${gente ? `<section class="reof-bloque"><dl class="reof-dl">${gente}</dl></section>` : ""}
       ${r.convocado && fut && activa ? `<div class="reof-resp"><span>¿Puedes asistir?</span><button type="button" class="an-btn an-btn-sec" data-resp="si" aria-pressed="${r.mi_respuesta === "si"}">Sí, asistiré</button><button type="button" class="an-btn an-btn-sec" data-resp="no" aria-pressed="${r.mi_respuesta === "no"}">No puedo</button><input type="text" class="an-input" maxlength="200" placeholder="Motivo (opcional)" data-resp-motivo hidden aria-label="Motivo"></div>` : ""}
       ${ERR}
       <div class="reof-pie">
@@ -201,7 +203,7 @@
     }));
   }
   function confirmarEnVentana(titulo, texto, boton, { motivo, avisar } = {}, hacer) {
-    ventana(`${cab(titulo)}<p>${texto}</p>${motivo ? `<label class="an-label" for="reofMot">${motivo}</label><input id="reofMot" class="an-input" maxlength="300">` : ""}${avisar ? '<label class="reof-check"><input type="checkbox" id="reofAv" checked> Avisar por correo a los convocados</label>' : ""}${ERR}<div class="reof-pie"><button type="button" class="an-btn an-btn-sec" data-cerrar>Volver</button><button type="button" class="an-btn an-btn-pri" data-ok>${boton}</button></div>`, "peq");
+    ventana(`${cab(titulo)}<p class="reof-texto">${texto}</p>${motivo ? `<label class="an-label" for="reofMot">${motivo}</label><input id="reofMot" class="an-input" maxlength="300">` : ""}${avisar ? '<label class="reof-check"><input type="checkbox" id="reofAv" checked> Avisar por correo a los convocados</label>' : ""}${ERR}<div class="reof-pie"><button type="button" class="an-btn an-btn-sec" data-cerrar>Volver</button><button type="button" class="an-btn an-btn-pri" data-ok>${boton}</button></div>`, "peq");
     const ok = dlg.querySelector("[data-ok]");
     ok.addEventListener("click", () => accion(ok, () => hacer({ motivo: motivo ? dlg.querySelector("#reofMot").value : undefined, avisar: avisar ? dlg.querySelector("#reofAv").checked : false })));
   }
@@ -214,8 +216,8 @@
     const op = (l, sel) => l.map(([k, t]) => `<option value="${k}"${String(k) === String(sel) ? " selected" : ""}>${t}</option>`).join("");
     const nueva = !r;
     ventana(`${cab(serie ? (nueva ? "Nueva reunión periódica" : "Editar la serie") : nueva ? "Convocar una reunión" : "Editar la reunión", !nueva && serie ? "Cambia todas las fechas futuras, salvo las que se hayan movido o cancelado a mano." : "")}
-      <form class="reof-form" novalidate>
-        ${!serie && nueva ? `<div class="reof-seg ancho" role="group" aria-label="Tipo"><button type="button" data-t="extraordinaria" aria-pressed="${tipo === "extraordinaria"}">Extraordinaria</button><button type="button" data-t="ordinaria" aria-pressed="${tipo === "ordinaria"}">Ordinaria</button></div><p class="c2 reof-que" data-que aria-live="polite"></p>` : ""}
+      <form class="reof-conv" novalidate><aside class="reof-previa" data-previa aria-hidden="true"></aside><div class="reof-form">
+        ${!serie && nueva ? `<div class="reof-tipos c2" role="group" aria-label="Tipo">${["extraordinaria", "ordinaria"].map((k) => `<button type="button" class="t-${k}" data-t="${k}" aria-pressed="${tipo === k}"><i aria-hidden="true"></i><span><b>${TIPO[k]}</b><small>${QUE_ES[k][0]}</small></span></button>`).join("")}</div><p class="c2 reof-que" data-que aria-live="polite"></p>` : ""}
         <div class="c2"><label class="an-label">Asunto *<input class="an-input" name="titulo" maxlength="120" required value="${e(v.titulo)}" placeholder="${serie ? "Ej. Reunión de redacción" : "Ej. Cobertura del play-off"}"></label></div>
         <div class="c2" data-motivo><label class="an-label">Motivo de la convocatoria *<textarea class="an-input" name="motivo" rows="2" maxlength="600">${e(v.motivo || "")}</textarea></label></div>
         ${serie ? `
@@ -233,9 +235,9 @@
         </fieldset>
         <label class="c2 reof-check"><input type="checkbox" name="avisar" checked> Avisar por correo a los convocados</label>
         <p class="c2 reof-nota" data-nota hidden></p>
-        <div class="c2">${ERR}</div>
-        <div class="c2 reof-pie"><button type="button" class="an-btn an-btn-sec" data-cerrar>Cancelar</button><button type="submit" class="an-btn an-btn-pri">${nueva ? (serie ? "Crear reuniones" : "Convocar") : "Guardar cambios"}</button></div>
-      </form>`, "ancha");
+        <div class="c2">${ERR}</div></div>
+        <div class="reof-pie"><button type="button" class="an-btn an-btn-sec" data-cerrar>Cancelar</button><button type="submit" class="an-btn an-btn-pri">${nueva ? (serie ? "Crear reuniones" : "Convocar") : "Guardar cambios"}</button></div>
+      </form>`, "ancha conv");
     const f = dlg.querySelector("form"), el = f.elements;
     let t = tipo;
     const ver = () => {
@@ -250,6 +252,19 @@
         else if (h < 48) n = "Se convoca con menos de 48 horas de antelación.";
       }
       nota.textContent = n; nota.hidden = !n;
+      previa();
+    };
+    // Así lo verá el equipo: se actualiza mientras se escribe.
+    const previa = () => {
+      const caja = f.querySelector("[data-previa]"), k = serie ? "periodica" : t, puntos = el.orden.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      const dia = serie ? el.desde.value : el.fecha.value, n = el.todos.checked ? C.datos.equipo.length : f.querySelectorAll(".reof-personas input:checked").length;
+      const hora = el.hora.value && `${el.hora.value}, ${el.duracion_min.selectedOptions[0].textContent}`;
+      const p = serie ? el.patron.value.slice(1) : "", cada = serie ? el.patron.selectedOptions[0].textContent + (p === "s" ? `, ${DIAS[el.dia_semana.value - 1].toLowerCase()}` : p === "o" ? `: ${el.semana_mes.selectedOptions[0].textContent.toLowerCase()} ${DIAS[el.dia_semana.value - 1].toLowerCase()}` : `: día ${Number(el.dia_mes.value) || 1}`) : "";
+      caja.className = `reof-previa t-${k}`;
+      caja.innerHTML = `${dia ? hoja(dia) : ""}<small class="reof-previa-k">${TIPO[k]}</small><h5>${e(el.titulo.value.trim()) || "Sin asunto"}</h5>
+        <ul>${serie ? `<li>${ico("repetir")}<span>${e(cada)}</span></li>` : dia ? `<li>${ico("calendario")}<span>${larga(dia)}</span></li>` : ""}${hora ? `<li>${ico("reloj")}<span>${hora}</span></li>` : ""}${el.lugar.value.trim() ? `<li>${ico("lugar")}<span>${e(el.lugar.value.trim())}</span></li>` : ""}${el.enlace.value.trim() ? `<li>${ico("video")}<span>Con videollamada</span></li>` : ""}</ul>
+        ${puntos.length ? `<ol class="reof-orden">${puntos.slice(0, 6).map((x) => `<li>${e(x)}</li>`).join("")}</ol>${puntos.length > 6 ? `<p>y ${puntos.length - 6} más</p>` : ""}` : ""}
+        <p class="reof-previa-n">${n} ${n === 1 ? "persona convocada" : "personas convocadas"}</p>`;
     };
     f.addEventListener("input", ver); ver();
     f.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { t = b.dataset.t; f.querySelectorAll("[data-t]").forEach((x) => x.setAttribute("aria-pressed", x === b)); ver(); }));

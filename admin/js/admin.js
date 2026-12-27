@@ -163,10 +163,10 @@ function actualizarPreviewResultado() {
 
   const escudoLocalWrap = document.getElementById("marcadorPreviewEscudoLocal");
   const escudoVisitanteWrap = document.getElementById("marcadorPreviewEscudoVisitante");
-  const escudoLocalUrl = nombreLocal && nombreLocal !== VALOR_OTRO_EQUIPO ? escudoUrlAdmin(nombreLocal) : (escudoLocalOtroUrl || "");
-  const escudoVisitanteUrl = nombreVisitante && nombreVisitante !== VALOR_OTRO_EQUIPO ? escudoUrlAdmin(nombreVisitante) : (escudoVisitanteOtroUrl || "");
-  escudoLocalWrap.innerHTML = escudoLocalUrl ? `<img src="${escudoLocalUrl}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='🛡️'">` : "🛡️";
-  escudoVisitanteWrap.innerHTML = escudoVisitanteUrl ? `<img src="${escudoVisitanteUrl}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='🛡️'">` : "🛡️";
+  const escudoLocalUrl = nombreLocal && nombreLocal !== VALOR_OTRO_EQUIPO ? escudoUrlAdmin(nombreLocal) : (escudoLocalOtroUrl || (rLocalOtroNombre.value.trim() ? escudoUrlAdmin(rLocalOtroNombre.value.trim()) : ""));
+  const escudoVisitanteUrl = nombreVisitante && nombreVisitante !== VALOR_OTRO_EQUIPO ? escudoUrlAdmin(nombreVisitante) : (escudoVisitanteOtroUrl || (rVisitanteOtroNombre.value.trim() ? escudoUrlAdmin(rVisitanteOtroNombre.value.trim()) : ""));
+  escudoLocalWrap.innerHTML = escudoLocalUrl ? `<img src="${escudoLocalUrl}" alt="" loading="lazy" onerror="if(this.parentElement)this.parentElement.innerHTML='🛡️'">` : "🛡️";
+  escudoVisitanteWrap.innerHTML = escudoVisitanteUrl ? `<img src="${escudoVisitanteUrl}" alt="" loading="lazy" onerror="if(this.parentElement)this.parentElement.innerHTML='🛡️'">` : "🛡️";
 
   const mostrarGoles = estado !== "programado";
   document.getElementById("marcadorPreviewGolesLocal").textContent =
@@ -7114,12 +7114,19 @@ async function eliminarArticulo(id) {
 const GRUPOS_POR_COMPETICION = {
   primera_federacion: ["Grupo 1", "Grupo 2"],
   segunda_federacion: ["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4", "Grupo 5"],
+  tercera_federacion: Array.from({ length: 18 }, (_, i) => `Grupo ${i + 1}`),
 };
+// Territorio de cada grupo de Tercera Federación: con 18 grupos, el número solo no dice nada.
+const TERRITORIO_TERCERA = ["Galicia", "Asturias", "Cantabria", "País Vasco", "Cataluña", "Comunitat Valenciana", "Madrid", "Castilla y León", "Andalucía Oriental y Melilla", "Andalucía Occidental y Ceuta", "Illes Balears", "Canarias", "Región de Murcia", "Extremadura", "Navarra", "La Rioja", "Aragón", "Castilla-La Mancha"];
+function etiquetaGrupoPanel(competicion, grupo) {
+  const n = competicion === "tercera_federacion" ? parseInt(String(grupo).replace(/\D/g, ""), 10) : 0;
+  return n && TERRITORIO_TERCERA[n - 1] ? `${grupo} · ${TERRITORIO_TERCERA[n - 1]}` : grupo;
+}
 
 function actualizarCampoGrupo(valorPrevio) {
   const grupos = GRUPOS_POR_COMPETICION[rCompeticion.value] || [];
   rGrupo.innerHTML = `<option value="">— Sin grupo —</option>` +
-    grupos.map(g => `<option value="${g}">${g}</option>`).join("");
+    grupos.map(g => `<option value="${g}">${etiquetaGrupoPanel(rCompeticion.value, g)}</option>`).join("");
   const tieneGrupos = grupos.length > 0;
   rGrupo.disabled = !tieneGrupos;
   if (tieneGrupos && valorPrevio && grupos.includes(valorPrevio)) rGrupo.value = valorPrevio;
@@ -7187,6 +7194,104 @@ const rVisitanteOtroPreview = document.getElementById("r_visitante_otro_preview"
 // en el body del POST/PUT junto con el resto de campos del resultado.
 let escudoLocalOtroUrl = null;
 let escudoVisitanteOtroUrl = null;
+
+// ---------- Ficha para dar de alta un equipo o ponerle escudo ----------
+// Debajo de cada selector (local y visitante). Sirve para dos cosas: crear un equipo que no
+// existe y poner o cambiar el escudo de uno que ya está en la lista. "Guardar equipo" lo
+// guarda en ese momento, sin esperar a guardar el partido.
+function clubPersonalizado(nombre) {
+  const todos = Object.values(CUSTOM_CLUBS_BY_CATEGORY).flat().filter(c => c.nombre === nombre);
+  return todos.find(c => c.escudo_url) || todos[0] || null;
+}
+const EQUIPO_NUEVO_LADOS = ["local", "visitante"].map((lado) => {
+  const $ = (s) => document.getElementById(`r_${lado}_${s}`);
+  const esLocal = lado === "local";
+  const L = {
+    lado, editando: "",
+    picker: () => (esLocal ? rLocalPicker : rVisitantePicker),
+    url: () => (esLocal ? escudoLocalOtroUrl : escudoVisitanteOtroUrl),
+    ponerUrl(u) { if (esLocal) escudoLocalOtroUrl = u; else escudoVisitanteOtroUrl = u; L.pintar(); actualizarPreviewResultado(); },
+    nombre: () => $("otro_nombre").value.replace(/\s+/g, " ").trim(),
+    pintar() {
+      const valor = L.picker().obtenerValor();
+      const nuevo = valor === VALOR_OTRO_EQUIPO;
+      if (L.editando && L.editando !== valor) L.editando = "";
+      const abierto = nuevo || !!L.editando;
+      $("otro_wrap").style.display = abierto ? "flex" : "none";
+      $("otro_nombre").hidden = !nuevo;
+      $("otro_titulo").textContent = nuevo ? "Equipo nuevo" : `Escudo de ${L.editando}`;
+      $("otro_guardar").textContent = nuevo ? "Guardar equipo" : "Guardar escudo";
+      $("otro_guardar").disabled = nuevo ? L.nombre().length < 2 : !L.url();
+      const nombre = nuevo ? L.nombre() : L.editando;
+      $("otro_img").src = L.url() || clubPersonalizado(nombre)?.escudo_url || escudoGenerado(nombre || "Equipo");
+      // Atajo "Poner escudo" para equipos propios y para los que solo tienen el escudo provisional.
+      const cambiar = $("cambiar_escudo");
+      const propio = !nuevo && valor ? clubPersonalizado(valor) : null;
+      const provisional = propio && !propio.escudo_url;
+      cambiar.hidden = abierto || !propio;
+      cambiar.textContent = provisional ? "＋ Poner escudo a este equipo" : "Cambiar escudo";
+    },
+    async subir(file) {
+      if (!file) return;
+      if (!/^image\//.test(file.type)) return EOF.toast("Eso no es una imagen", "error");
+      $("otro_guardar").disabled = true;
+      await manejarSubidaEscudoOtro(file, $("otro_preview"), (u) => L.ponerUrl(u));
+      L.pintar();
+    },
+    async guardar() {
+      const nuevo = L.picker().obtenerValor() === VALOR_OTRO_EQUIPO;
+      const escrito = nuevo ? L.nombre() : L.editando;
+      const categoria = rCompeticion.value;
+      if (!categoria) return EOF.toast("Elige antes la competición", "error");
+      if (escrito.length < 2) return EOF.toast("Escribe el nombre del equipo", "error");
+      const nombre = (nuevo && L.picker().resolverExistente(escrito)) || escrito;
+      const url = L.url();
+      const boton = $("otro_guardar");
+      boton.disabled = true; boton.textContent = "Guardando…";
+      try {
+        // El escudo se cambia en todas las competiciones en las que ese equipo ya estuviera dado de alta.
+        const categorias = Object.keys(CUSTOM_CLUBS_BY_CATEGORY).filter(k => CUSTOM_CLUBS_BY_CATEGORY[k].some(c => c.nombre === nombre));
+        if (!categorias.length) categorias.push(categoria);
+        for (const cat of categorias) {
+          await apiFetch("/api/custom-clubs", { method: "POST", body: JSON.stringify({ nombre, categoria: cat, escudo_url: url || null }) });
+        }
+        await cargarCustomClubs();
+        const sinPermiso = url && clubPersonalizado(nombre)?.escudo_url !== url;
+        const elegido = (l) => l === L ? nombre : (l.picker().obtenerValor() === VALOR_OTRO_EQUIPO ? null : l.picker().obtenerValor());
+        L.editando = "";
+        if (esLocal) escudoLocalOtroUrl = null; else escudoVisitanteOtroUrl = null;
+        $("otro_nombre").value = ""; $("otro_escudo").value = ""; $("otro_preview").innerHTML = "";
+        // Se vuelve a pintar solo lo necesario: si el otro lado tiene un equipo nuevo a medias, se respeta.
+        const [vl, vv] = EQUIPO_NUEVO_LADOS.map(elegido);
+        poblarSelectsEquipo(vl === null ? VALOR_OTRO_EQUIPO : vl, vv === null ? VALOR_OTRO_EQUIPO : vv);
+        if (esLocal && nuevo) autorellenarUbicacionPorLocal();
+        actualizarPreviewResultado();
+        EOF.toast(sinPermiso ? "Ese escudo lo puso otra persona: solo ella o un Responsable puede cambiarlo" : `${nombre} guardado. Ya sale en la lista de equipos`, sinPermiso ? "error" : "exito");
+      } catch (err) {
+        EOF.toast("No se pudo guardar el equipo: " + err.message, "error");
+        L.pintar();
+      }
+    },
+  };
+  const zona = $("otro_zona");
+  $("otro_nombre").addEventListener("input", () => L.pintar());
+  $("otro_nombre").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); L.guardar(); } });
+  $("otro_guardar").addEventListener("click", () => L.guardar());
+  $("cambiar_escudo").addEventListener("click", () => { L.editando = L.picker().obtenerValor(); L.pintar(); zona.focus(); });
+  $("otro_cerrar").addEventListener("click", () => {
+    if (L.editando) { L.editando = ""; L.ponerUrl(null); $("otro_preview").innerHTML = ""; return; }
+    L.picker().limpiar();
+  });
+  zona.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("otro_escudo").click(); } });
+  ["dragenter", "dragover"].forEach(t => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("encima"); }));
+  ["dragleave", "drop"].forEach(t => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
+  zona.addEventListener("drop", (e) => L.subir(e.dataTransfer.files[0]));
+  $("otro_wrap").addEventListener("paste", (e) => {
+    const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); L.subir(f); }
+  });
+  return L;
+});
 
 // ---------- Team picker: combo con buscador + escudo ----------
 // Sustituye al <select> nativo por un desplegable propio que muestra el
@@ -7363,7 +7468,7 @@ function crearTeamPicker(contenedor, { onChange, onNuevo } = {}) {
     poblar(nuevosClubes, valorPrevio, permiteOtro = true) {
       clubes = nuevosClubes;
       permitirOtro = permiteOtro;
-      if (valorPrevio && clubes.includes(valorPrevio)) {
+      if (valorPrevio && (clubes.includes(valorPrevio) || (valorPrevio === VALOR_OTRO_EQUIPO && permitirOtro))) {
         valor = valorPrevio;
       } else if (valorPrevio && permitirOtro) {
         valor = VALOR_OTRO_EQUIPO; // nombre guardado que no está en la lista actual
@@ -7377,6 +7482,7 @@ function crearTeamPicker(contenedor, { onChange, onNuevo } = {}) {
       actualizarBoton();
     },
     obtenerValor: () => valor,
+    limpiar() { seleccionar(""); },
     // Devuelve el nombre EXACTO del club de la lista que coincide con el
     // texto (sin distinguir mayúsculas, tildes ni espacios), o null.
     resolverExistente(nombre) {
@@ -7472,6 +7578,12 @@ function poblarSelectsEquipo(valorLocalPrevio, valorVisitantePrevio) {
     : esCopa
       ? [...new Set([...getClubsForCategoria(rCompeticion.value), ...listaTodosLosClubesFederativos()])].sort((a, b) => a.localeCompare(b))
       : getClubsForCategoria(rCompeticion.value);
+  // Equipos añadidos por el medio en cualquier competición (tercera, copas, amistosos):
+  // un equipo creado una vez sale siempre, sin tener que volver a escribirlo.
+  if (esAmistoso || esCopa || rCompeticion.value === "tercera_federacion") {
+    const propios = Object.values(CUSTOM_CLUBS_BY_CATEGORY).flat().map(c => c.nombre);
+    clubes = [...new Set([...clubes, ...propios])].sort((a, b) => a.localeCompare(b, "es"));
+  }
   // Si la competición tiene grupos (Primera/Segunda Federación) y ya hay
   // uno elegido en "Grupo", se acota la lista de equipos a los de ese
   // grupo (usando GRUPO_POR_CLUB, clubs.js): así, por ejemplo, al crear
@@ -7479,7 +7591,8 @@ function poblarSelectsEquipo(valorLocalPrevio, valorVisitantePrevio) {
   // equipos de ese grupo, en vez de los 90 de toda la competición. Sin
   // grupo elegido ("— Sin grupo —") se mantiene la lista completa de la
   // competición, igual que antes.
-  if (!esAmistoso && rGrupo.value && !rGrupo.disabled) {
+  // (En Tercera no hay reparto de clubes por grupo en clubs.js: se enseñan todos.)
+  if (!esAmistoso && rCompeticion.value !== "tercera_federacion" && rGrupo.value && !rGrupo.disabled) {
     clubes = clubes.filter(c => getGrupoClub(c) === rGrupo.value);
   }
   // "Otro equipo (no está en la lista)" solo se ofrece en amistosos: en
@@ -7497,6 +7610,7 @@ function poblarSelectsEquipo(valorLocalPrevio, valorVisitantePrevio) {
 
 function actualizarVisibilidadOtro(picker, wrap) {
   wrap.style.display = picker.obtenerValor() === VALOR_OTRO_EQUIPO ? "flex" : "none";
+  EQUIPO_NUEVO_LADOS.forEach(l => l.pintar());
 }
 
 // ---------- Escudos personalizados: recorte ajustado + fondo transparente ----------
@@ -7728,7 +7842,7 @@ async function manejarSubidaEscudoOtro(file, preview, guardarUrl) {
     guardarUrl(url);
     preview.className = "preview-escudo-otro";
     const aviso = mensajeCorreccionEscudo(seRecorto, seQuitoFondo);
-    preview.innerHTML = `<img src="${url}" alt="" loading="lazy"> Escudo subido correctamente`
+    preview.innerHTML = `Escudo listo.`
       + (aviso ? `<span class="preview-escudo-aviso">${aviso}</span>` : "");
   } catch (err) {
     guardarUrl(null);
@@ -7737,12 +7851,8 @@ async function manejarSubidaEscudoOtro(file, preview, guardarUrl) {
   }
 }
 
-rLocalOtroEscudo.addEventListener("change", () => {
-  manejarSubidaEscudoOtro(rLocalOtroEscudo.files[0], rLocalOtroPreview, (url) => { escudoLocalOtroUrl = url; });
-});
-rVisitanteOtroEscudo.addEventListener("change", () => {
-  manejarSubidaEscudoOtro(rVisitanteOtroEscudo.files[0], rVisitanteOtroPreview, (url) => { escudoVisitanteOtroUrl = url; });
-});
+rLocalOtroEscudo.addEventListener("change", () => EQUIPO_NUEVO_LADOS[0].subir(rLocalOtroEscudo.files[0]));
+rVisitanteOtroEscudo.addEventListener("change", () => EQUIPO_NUEVO_LADOS[1].subir(rVisitanteOtroEscudo.files[0]));
 
 // Devuelve { nombre, escudo_url } listos para mandar al backend a partir
 // del estado actual del picker + (si aplica) el bloque "otro equipo".
@@ -7754,13 +7864,15 @@ function leerEquipoDelFormulario(picker, nombreOtroInput, escudoOtroUrl) {
     const existente = picker.resolverExistente ? picker.resolverExistente(escrito) : null;
     return { nombre: existente || escrito, escudo_url: escudoOtroUrl };
   }
-  return { nombre: picker.obtenerValor(), escudo_url: null };
+  // Equipo creado antes por el medio: el partido se guarda también con su escudo.
+  const nombre = picker.obtenerValor();
+  return { nombre, escudo_url: clubPersonalizado(nombre)?.escudo_url || null };
 }
 
 // Competiciones que tienen su propia lista de clubes en clubs.js (y por
 // tanto tiene sentido guardarles ahí un club "personalizado" nuevo). Un
 // amistoso no pertenece a ninguna de ellas, así que no aparece aquí.
-const CATEGORIAS_CON_LISTA_CLUBES = ["hypermotion", "primera_federacion", "segunda_federacion", "tercera_federacion", "copa_del_rey", "copa_federacion"];
+const CATEGORIAS_CON_LISTA_CLUBES = ["hypermotion", "primera_federacion", "segunda_federacion", "tercera_federacion", "copa_del_rey", "copa_federacion", "amistoso"];
 
 // Si el equipo se ha introducido mediante "Otro equipo (no está en la
 // lista)", lo guarda en el servidor (tabla custom_clubs) para que a
@@ -7800,6 +7912,7 @@ function resetearBloqueOtroEquipo() {
   rVisitanteOtroPreview.className = "preview-escudo-otro";
   escudoLocalOtroUrl = null;
   escudoVisitanteOtroUrl = null;
+  EQUIPO_NUEVO_LADOS.forEach(l => { l.editando = ""; l.pintar(); });
 }
 
 poblarSelectsEquipo();
@@ -8182,6 +8295,24 @@ formResultado.addEventListener("submit", async (e) => {
       return;
     }
 
+    // Varios partidos sueltos seguidos: se vacía el formulario pero se conservan competición,
+    // grupo, jornada, fecha y estado para que solo haya que elegir los equipos.
+    if (!id && document.getElementById("r_seguir").checked) {
+      const previo = { grupo: rGrupo.value, jornada: rJornada.value, fecha: document.getElementById("r_fecha").value, estado: rEstado.value };
+      cancelarEdicionResultado();
+      rCompeticion.value = body.competicion;
+      rCompeticion.dispatchEvent(new Event("change", { bubbles: true }));
+      if (previo.grupo) { rGrupo.value = previo.grupo; rGrupo.dispatchEvent(new Event("change", { bubbles: true })); }
+      rJornada.value = previo.jornada;
+      document.getElementById("r_fecha").value = previo.fecha;
+      rEstado.value = previo.estado;
+      rEstado.dispatchEvent(new Event("change", { bubbles: true }));
+      document.getElementById("r_seguir").checked = true;
+      document.getElementById("r_local_picker").scrollIntoView({ block: "center", behavior: "smooth" });
+      EOF.toast("Resultado creado. Elige los equipos del siguiente", "exito");
+      return;
+    }
+
     // Al guardar un resultado (tanto si se ha CREADO como si se ha EDITADO)
     // se sale del formulario y se vuelve a "Ver resultados" con la lista
     // actualizada. Los goles, tarjetas y demás eventos se añaden después
@@ -8204,6 +8335,7 @@ function cancelarEdicionResultado() {
   dpLimpiar();
   fechaOriginalSinHora = false;
   document.getElementById("btnCancelarResultado").style.display = "none";
+  document.getElementById("r_seguir_wrap").hidden = false;
   actualizarCampoGrupo();
   actualizarCampoJornada();
   actualizarBloqueoGoles();
@@ -9251,17 +9383,19 @@ function editarResultado(r) {
     rLocalOtroNombre.value = r.equipo_local;
     if (r.escudo_local_url) {
       escudoLocalOtroUrl = r.escudo_local_url;
-      rLocalOtroPreview.innerHTML = `<img src="${r.escudo_local_url}" alt="" loading="lazy"> Escudo ya subido`;
+      rLocalOtroPreview.innerHTML = "Escudo ya subido";
     }
   }
   if (rVisitantePicker.obtenerValor() === VALOR_OTRO_EQUIPO) {
     rVisitanteOtroNombre.value = r.equipo_visitante;
     if (r.escudo_visitante_url) {
       escudoVisitanteOtroUrl = r.escudo_visitante_url;
-      rVisitanteOtroPreview.innerHTML = `<img src="${r.escudo_visitante_url}" alt="" loading="lazy"> Escudo ya subido`;
+      rVisitanteOtroPreview.innerHTML = "Escudo ya subido";
     }
   }
 
+  EQUIPO_NUEVO_LADOS.forEach(l => l.pintar());
+  document.getElementById("r_seguir_wrap").hidden = true;
   document.getElementById("r_goles_local").value = r.goles_local ?? "";
   document.getElementById("r_goles_visitante").value = r.goles_visitante ?? "";
   actualizarBloqueoGoles();

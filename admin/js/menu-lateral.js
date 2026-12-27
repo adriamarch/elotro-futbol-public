@@ -243,11 +243,154 @@
     var superior = document.documentElement.getAttribute("data-eof-menu") === "superior";
     var tabs = document.querySelector(".tabs");
     var fn = document.getElementById("subtabsFuncionalidades");
-    [tabs, fn].forEach(function (el) {
-      if (!el) return;
-      if (superior) el.removeAttribute("inert"); else el.setAttribute("inert", "");
+    // Las pestañas originales nunca se ven (se usan por dentro): en los dos modos fuera del teclado.
+    [tabs, fn].forEach(function (el) { if (el) el.setAttribute("inert", ""); });
+    if (superior) { cerrar(); if (!sup) construirSuperior(); refrescar(); } else cerrarSup();
+  }
+
+  // ---------- MENÚ SUPERIOR (preferencia "menu" = superior) ----------
+  // Mismos grupos, permisos y numeritos que el lateral: una barra con un desplegable por grupo.
+  // Solo se construye si se usa. En el móvil, el desplegable ocupa el ancho de la pantalla.
+  var sup = null, supAbierto = null;
+  var AYUDA = {
+    "Resumen": "Lo importante de hoy", "Noticias": "Escribir, editar y rápidas", "Resultados": "Partidos, goles y tarjetas",
+    "Contenido": "Fotos y vídeos", "Podcast": "Programas y episodios", "Encuestas": "Preguntas a los lectores", "Equipos": "Fichas de los clubes",
+    "Propuestas de fichas": "Cambios por revisar", "Papelera": "Recuperar lo borrado", "Calendario de reuniones": "Periódicas y extraordinarias",
+    "Actas oficiales": "Redactar, firmar y consultar", "Solicitudes de edición": "Recibidas y enviadas", "Feedback": "Comentarios sobre tu trabajo",
+    "Votaciones": "Decisiones del equipo", "Incidencias": "Avisar de un problema", "Tienda": "Productos y pedidos", "Información y organigrama": "Quién es quién",
+    "Formulario de acreditaciones": "Pedir una acreditación", "Mis acreditaciones": "Estado de las tuyas", "Solicitar reunión": "Con un Responsable",
+    "Mi currículum": "Crear y descargar", "Comentarios": "Moderar a los lectores", "Newsletter": "Envíos y suscriptores", "Anuncios": "Avisos por correo y web",
+    "Comunicados oficiales": "Publicar en nombre del medio", "Lectores": "Cuentas registradas", "Colaboradores": "Cuentas, roles y niveles", "Formularios": "Respuestas recibidas",
+    "Citas": "Individuales y grupales", "Responsabilidades": "Reparto de tareas", "Redes sociales": "Cuentas y publicaciones", "Decoraciones": "Aspecto de la web",
+    "Historial": "Quién ha hecho qué", "Analíticas": "Visitas y lectores"
+  };
+  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
+  function construirSuperior() {
+    sup = document.createElement("nav");
+    sup.id = "menuSuperior";
+    sup.setAttribute("aria-label", "Secciones del panel");
+    var fila = document.createElement("div");
+    fila.className = "ms-fila";
+    sup.appendChild(fila);
+    sup.grupos = GRUPOS.map(function (g, gi) {
+      var caja = document.createElement("div");
+      caja.className = "ms-grupo";
+      var solo = g.items.length === 1;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ms-btn";
+      b.innerHTML = (solo ? svg(ICONOS[g.items[0].ic]) : "") + '<span class="ms-tit"></span><span class="ms-num tab-badge-pendientes" hidden></span>' + (solo ? "" : '<svg class="ms-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+      b.querySelector(".ms-tit").textContent = g.titulo;
+      caja.appendChild(b);
+      fila.appendChild(caja);
+      var gr = { g: g, caja: caja, b: b, num: b.querySelector(".ms-num"), items: [] };
+      if (solo) {
+        b.addEventListener("click", function () { cerrarSup(); ir(g.items[0]); });
+        gr.items.push({ it: g.items[0], el: null });
+        return gr;
+      }
+      var panel = document.createElement("div");
+      panel.className = "ms-panel";
+      panel.id = "msPanel" + gi;
+      panel.hidden = true;
+      b.setAttribute("aria-expanded", "false");
+      b.setAttribute("aria-controls", panel.id);
+      g.items.forEach(function (it) {
+        var el = document.createElement("button");
+        el.type = "button";
+        el.className = "ms-item";
+        el.innerHTML = '<span class="ms-ico">' + svg(ICONOS[it.ic] || "") + '</span><span class="ms-txt"><b></b><small></small></span><span class="ms-num tab-badge-pendientes" hidden></span>';
+        el.querySelector("b").textContent = it.t;
+        el.querySelector("small").textContent = AYUDA[it.t] || "";
+        el.addEventListener("click", function () { cerrarSup(); ir(it); });
+        panel.appendChild(el);
+        gr.items.push({ it: it, el: el, num: el.querySelector(".ms-num") });
+      });
+      caja.appendChild(panel);
+      gr.panel = panel;
+      b.addEventListener("click", function () { supAbierto === gr ? cerrarSup() : abrirSup(gr); });
+      // Con un desplegable ya abierto, pasar el ratón por otro grupo lo cambia.
+      caja.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse" && supAbierto && supAbierto !== gr) abrirSup(gr); });
+      return gr;
     });
-    if (superior) cerrar();
+    var cab = document.querySelector(".admin-header");
+    cab.parentNode.insertBefore(sup, cab.nextSibling);
+    document.addEventListener("click", function (e) { if (supAbierto && !sup.contains(e.target)) cerrarSup(); });
+    sup.addEventListener("keydown", tecladoSup);
+    sup.addEventListener("focusout", function (e) { if (supAbierto && e.relatedTarget && !sup.contains(e.relatedTarget)) cerrarSup(); });
+    fila.addEventListener("scroll", function () { if (window.innerWidth >= 760) cerrarSup(); }, { passive: true });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 760) cerrarSup(); });
+  }
+  function abrirSup(gr) {
+    cerrarSup();
+    supAbierto = gr;
+    gr.b.setAttribute("aria-expanded", "true");
+    gr.panel.hidden = false;
+    // El desplegable va fijo a la barra: se coloca bajo su botón sin salirse de la pantalla.
+    var r = gr.b.getBoundingClientRect(), base = sup.getBoundingClientRect(), ancho = document.documentElement.clientWidth;
+    gr.panel.style.left = ancho < 760 ? "" : Math.max(16, Math.min(r.left, ancho - gr.panel.offsetWidth - 16)) - base.left + "px";
+    document.body.classList.toggle("ms-abierto", ancho < 760);
+  }
+  function cerrarSup() {
+    if (!supAbierto) return;
+    supAbierto.b.setAttribute("aria-expanded", "false");
+    supAbierto.panel.hidden = true;
+    supAbierto = null;
+    document.body.classList.remove("ms-abierto");
+  }
+  function tecladoSup(e) {
+    if (e.key === "Escape" && supAbierto) { var b = supAbierto.b; cerrarSup(); b.focus(); e.stopPropagation(); return; }
+    if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"].indexOf(e.key) < 0) return;
+    var enPanel = supAbierto && supAbierto.panel.contains(document.activeElement);
+    var lista, i;
+    if (enPanel) {
+      lista = supAbierto.items.map(function (x) { return x.el; }).filter(function (x) { return !x.hidden; });
+    } else {
+      if (e.key === "ArrowDown") {
+        var gr = sup.grupos.filter(function (x) { return x.b === document.activeElement && x.panel; })[0];
+        if (gr) { e.preventDefault(); if (supAbierto !== gr) abrirSup(gr); var p = gr.items.filter(function (x) { return !x.el.hidden; })[0]; if (p) p.el.focus(); }
+        return;
+      }
+      if (e.key === "ArrowUp") return;
+      lista = sup.grupos.filter(function (x) { return !x.caja.hidden; }).map(function (x) { return x.b; });
+    }
+    i = lista.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    lista[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : lista.length - 1)) % lista.length].focus();
+  }
+  function ponerNum(el, n) {
+    var t = n > 0 ? tope(n) : "";
+    if (el.textContent !== t) el.textContent = t;
+    el.hidden = !t;
+  }
+  function refrescarSup() {
+    if (!sup) return;
+    sup.grupos.forEach(function (gr) {
+      var hay = 0, suma = 0, actual = null;
+      gr.items.forEach(function (x) {
+        var v = visible(x.it), on = v && activa(x.it), n = 0;
+        if (v) hay++;
+        if (on) actual = x.it;
+        if (v && x.it.badge) {
+          var o = document.getElementById(x.it.badge);
+          n = o && o.style.display !== "none" ? parseInt(o.textContent, 10) || 0 : 0;
+        }
+        suma += n;
+        if (!x.el) return;
+        x.el.hidden = !v;
+        x.el.classList.toggle("activo", on);
+        if (on) x.el.setAttribute("aria-current", "page"); else x.el.removeAttribute("aria-current");
+        ponerNum(x.num, n);
+      });
+      gr.caja.hidden = !hay;
+      gr.b.classList.toggle("activo", !!actual);
+      ponerNum(gr.num, suma);
+      if (gr.panel) gr.panel.classList.toggle("dos", hay > 4);
+      // El botón del grupo en el que estás dice también la sección abierta.
+      var tit = gr.g.titulo, h = actual && gr.panel ? tit + "<i>" + actual.t + "</i>" : tit, el = gr.b.querySelector(".ms-tit");
+      if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    });
   }
 
   function menuOculto() {
@@ -403,10 +546,11 @@
       }
       grupoActivoPrevio = actualGrupo;
       if (bar_txt) bar_txt.textContent = actual || "Menú";
-      // La cabecera dice el mismo grupo que el menú lateral (antes alternaba entre
+      refrescarSup();
+      // La cabecera dice el mismo grupo que el menú (antes alternaba entre
       // "Redacción" y "Colaboración" sin relación con los grupos del menú).
       var tit = document.getElementById("tituloSeccion");
-      if (tit && actualGrupo && document.documentElement.getAttribute("data-eof-menu") !== "superior" && tit.textContent !== actualGrupo) tit.textContent = actualGrupo;
+      if (tit && actualGrupo && tit.textContent !== actualGrupo) tit.textContent = actualGrupo;
     });
   }
 

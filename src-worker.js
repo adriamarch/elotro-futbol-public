@@ -600,83 +600,127 @@ function seoFechaPartidoIso(valor) {
   return `${f.y}-${f.mo}-${f.d}T${f.h}:${f.mi}:00${offset}`;
 }
 
-// Datos normalizados de la previa/crónica para construir título,
-// descripción y JSON-LD. null si no es previa/crónica o no tiene los dos
-// equipos. etiquetaCompeticion: función clave -> nombre legible.
-function seoDatosPartido(article, etiquetaCompeticion) {
+// Tipos de noticia que hablan DE un partido vinculado: [etiqueta, ¿se escribe con el partido ya jugado?].
+// Una noticia, opinión o entrevista con partido vinculado conserva su propio titular, pero también dice de
+// qué partido y equipos habla (JSON-LD y sección «datos del partido»): seoDatosPartido(..., true).
+const SEO_TIPOS_PARTIDO = {
+  previa: ["Previa", false], cronica: ["Crónica", true], uno_por_uno: ["Uno por uno", true],
+  analisis: ["Análisis", true], rdp_previa: ["Rueda de prensa previa", false], rdp_post: ["Rueda de prensa", true],
+};
+
+// Datos normalizados del partido vinculado para construir título, descripción, JSON-LD y la sección visible.
+// null si no hay partido con los dos equipos o si el tipo no es de partido (salvo cualquierTipo).
+function seoDatosPartido(article, etiquetaCompeticion, cualquierTipo) {
   const tipo = article && article.tipo;
   const r = article && article.resultado;
-  if ((tipo !== "previa" && tipo !== "cronica") || !r || !r.equipo_local || !r.equipo_visitante) return null;
+  const def = SEO_TIPOS_PARTIDO[tipo] || (cualquierTipo ? ["Noticia", true] : null);
+  if (!def || !r || !r.equipo_local || !r.equipo_visitante) return null;
   const clave = r.competicion || article.categoria || "";
   const base = etiquetaCompeticion(clave) || "";
   const grupoCrudo = r.grupo ? String(r.grupo).trim() : "";
   const grupo = grupoCrudo ? (/^grupo/i.test(grupoCrudo) ? grupoCrudo : `Grupo ${grupoCrudo}`) : "";
   const finalizado = r.estado === "finalizado" && r.goles_local != null && r.goles_visitante != null;
   // Partido aplazado (estado "anulado": pendiente de reprogramar): la fecha/hora que
-  // quede guardada ya no vale, así que previas y crónicas no deben anunciar horario.
+  // quede guardada ya no vale, así que no se anuncia horario.
   const aplazado = r.estado === "anulado";
   const f = aplazado ? null : seoPartesFecha(r.fecha_partido);
   const mes = f ? SEO_MESES[parseInt(f.mo, 10) - 1] : "";
   const jornadaNum = parseInt(r.jornada, 10);
   return {
     tipo,
-    etiqueta: tipo === "cronica" ? "Crónica" : "Previa",
+    etiqueta: def[0],
     local: String(r.equipo_local).trim(),
     visitante: String(r.equipo_visitante).trim(),
     localCorto: seoNombreCortoEquipo(r.equipo_local),
     visitanteCorto: seoNombreCortoEquipo(r.equipo_visitante),
-    marcador: tipo === "cronica" && finalizado ? `${r.goles_local}-${r.goles_visitante}` : "",
+    marcador: def[1] && finalizado ? `${r.goles_local}-${r.goles_visitante}` : "",
     competicion: grupo ? `${base} ${grupo}`.trim() : base,
     jornada: SEO_COMPETICIONES_CON_JORNADA.has(clave) && jornadaNum > 0 ? jornadaNum : 0,
     fechaTxt: f && mes ? `${parseInt(f.d, 10)} de ${mes}` : "",
     fechaCompletaTxt: f && mes ? `${parseInt(f.d, 10)} de ${mes} de ${f.y}` : "",
     hora: f && f.h && `${f.h}:${f.mi}` !== "00:00" ? `${f.h}:${f.mi}` : "",
     ubicacion: r.ubicacion ? String(r.ubicacion).trim() : "",
+    categoria: article.categoria || r.competicion || "",
     resultado: r,
   };
 }
 
-// <title>: si el titular del redactor ya nombra a los dos equipos se deja
-// tal cual; si no, se antepone "Crónica Local - Visitante (2-1): ". Nunca
+// ¿Nombra este texto al equipo? Vale el nombre corto o su palabra más larga ("Ponferradina", "Pontevedra").
+function seoNombraEquipo(texto, nombre) {
+  const norm = ` ${seoNormalizar(texto)} `;
+  const corto = seoNormalizar(seoNombreCortoEquipo(nombre));
+  if (corto && norm.includes(` ${corto} `)) return true;
+  const palabra = corto.split(" ").sort((a, b) => b.length - a.length)[0] || "";
+  return palabra.length >= 4 && norm.includes(` ${palabra} `);
+}
+
+// "Crónica Lugo - Pontevedra (2-1)": lo que se escribe en Google para buscar el partido.
+function seoCabeceraPartido(p) {
+  return `${p.etiqueta} ${p.localCorto} - ${p.visitanteCorto}${p.marcador ? ` (${p.marcador})` : ""}`;
+}
+
+// <title>. Si el titular ya nombra a los dos equipos se respeta, y si cabe se le añade qué es y el marcador
+// ("… | Crónica 2-1"), que es la otra mitad de la búsqueda. Si no los nombra, se antepone el cruce. Nunca
 // pasa de ~66 caracteres (se descartan primero el titular y luego la marca).
 function seoTituloPartido(p, titulo, marca) {
   const t = String(titulo ?? "").trim();
   const MAX = 66;
-  const norm = ` ${seoNormalizar(t)} `;
-  const nombra = (nombre) => {
-    const corto = seoNormalizar(seoNombreCortoEquipo(nombre));
-    if (corto && norm.includes(` ${corto} `)) return true;
-    const palabra = corto.split(" ").sort((a, b) => b.length - a.length)[0] || "";
-    return palabra.length >= 4 && norm.includes(` ${palabra} `);
-  };
-  if (t && nombra(p.local) && nombra(p.visitante)) {
-    const conMarca = marca ? `${t} — ${marca}` : t;
-    return conMarca.length <= MAX ? conMarca : t;
-  }
-  const cab = `${p.etiqueta} ${p.localCorto} - ${p.visitanteCorto}${p.marcador ? ` (${p.marcador})` : ""}`;
   const candidatos = [];
+  if (t && seoNombraEquipo(t, p.local) && seoNombraEquipo(t, p.visitante)) {
+    const norm = seoNormalizar(t);
+    const dicho = norm.includes(seoNormalizar(p.etiqueta));
+    const conMarcador = !p.marcador || new RegExp(`(^|\\D)${p.marcador}(\\D|$)`).test(t);
+    const coletilla = [dicho ? "" : p.etiqueta, conMarcador ? "" : p.marcador].filter(Boolean).join(" ");
+    if (coletilla) candidatos.push(`${t} | ${coletilla}`);
+    if (coletilla && !dicho) candidatos.push(`${t} | ${p.etiqueta}`);
+    if (!coletilla && marca) candidatos.push(`${t} — ${marca}`);
+    return candidatos.find((c) => c.length <= MAX) || t;
+  }
+  const cab = seoCabeceraPartido(p);
   if (t) candidatos.push(`${cab}: ${t}`);
   if (p.jornada && p.competicion) candidatos.push(`${cab} — ${p.competicion}, jornada ${p.jornada}`);
   if (p.competicion) candidatos.push(`${cab} — ${p.competicion}`);
   return candidatos.find((c) => c.length <= MAX) || cab;
 }
 
-// Description: empieza SIEMPRE por "Crónica/Previa Local - Visitante ..."
-// (la parte que Google resalta cuando se busca el cruce) y sigue con el
-// subtítulo del redactor o, si no hay, con el arranque del texto.
+// Goleadores por equipo: [{ jugador, minutos: ["23'", "90+3'"], propia }]. En propia puerta, "equipo" es el del
+// jugador que marca y el gol sube al rival.
+function seoGoleadores(r, lado) {
+  const orden = [];
+  const por = new Map();
+  for (const ev of Array.isArray(r.eventos) ? r.eventos : []) {
+    const propia = ev.tipo === "gol_pp";
+    if ((ev.tipo !== "gol" && !propia) || !ev.jugador || !ev.equipo || (propia ? ev.equipo === lado : ev.equipo !== lado)) continue;
+    const clave = `${ev.jugador}|${propia}`;
+    if (!por.has(clave)) { por.set(clave, { jugador: String(ev.jugador).trim(), minutos: [], propia }); orden.push(clave); }
+    if (ev.minuto != null) por.get(clave).minutos.push(`${ev.minuto}${ev.minuto_extra ? `+${ev.minuto_extra}` : ""}'`);
+  }
+  return orden.map((c) => por.get(c));
+}
+function seoTextoGoles(p) {
+  const uno = (g) => `${g.jugador}${g.propia ? " en propia puerta" : ""}${g.minutos.length ? ` (${g.minutos.join(", ")})` : ""}`;
+  const lista = (l) => l.length > 1 ? `${l.slice(0, -1).map(uno).join(", ")} y ${uno(l[l.length - 1])}` : l.map(uno).join("");
+  const a = seoGoleadores(p.resultado, "local"), b = seoGoleadores(p.resultado, "visitante");
+  if (!a.length && !b.length) return "";
+  const partes = [a.length ? `${lista(a)} para ${p.local}` : "", b.length ? `${lista(b)} para ${p.visitante}` : ""].filter(Boolean);
+  return `Goles: ${partes.join("; ")}.`;
+}
+
+// Description: empieza SIEMPRE por "Crónica/Previa Local - Visitante ..." (la parte que Google resalta cuando se
+// busca el cruce) y sigue con el subtítulo del redactor o, si no hay, con los goles o el arranque del texto.
 function seoDescripcionPartido(p, subtitulo, contenidoPlano, resumir) {
   const par = `${p.local} - ${p.visitante}`;
   const jor = p.jornada ? `${p.jornada}ª jornada de ` : "";
   let cab;
-  if (p.tipo === "cronica") {
-    cab = `Crónica ${par}${p.marcador ? ` (${p.marcador})` : ""}, ${jor}${p.competicion}.`;
+  if (p.tipo !== "previa" && p.tipo !== "rdp_previa") {
+    cab = `${p.etiqueta} ${par}${p.marcador ? ` (${p.marcador})` : ""}, ${jor}${p.competicion}.`;
   } else {
     const cuando = p.fechaTxt ? `, el ${p.fechaTxt}${p.hora ? ` a las ${p.hora}` : ""}` : "";
     const donde = p.ubicacion ? ` en ${p.ubicacion}` : "";
-    cab = `Previa ${par}: ${jor}${p.competicion}${cuando}${donde}.`;
+    cab = `${p.etiqueta} ${par}: ${jor}${p.competicion}${cuando}${donde}.`;
   }
   const sub = resumir(subtitulo, 160);
-  const resto = sub.length >= 30 ? sub : resumir(contenidoPlano, 160);
+  const resto = sub.length >= 30 ? sub : ((p.marcador && seoTextoGoles(p)) || resumir(contenidoPlano, 160));
   return resumir(`${cab} ${resto}`.trim(), 160);
 }
 
@@ -685,11 +729,128 @@ function seoKeywordsPartido(p) {
     `${p.local} - ${p.visitante}`,
     `${p.localCorto} - ${p.visitanteCorto}`,
     `${p.localCorto} vs ${p.visitanteCorto}`,
-    `${p.etiqueta} ${p.localCorto} ${p.visitanteCorto}`,
+    p.tipo in SEO_TIPOS_PARTIDO ? `${p.etiqueta} ${p.localCorto} ${p.visitanteCorto}` : "",
+    p.marcador ? `resultado ${p.localCorto} ${p.visitanteCorto}` : "",
+    p.local,
+    p.visitante,
     p.competicion,
     p.jornada ? `jornada ${p.jornada}` : "",
   ].filter(Boolean);
   return Array.from(new Set(claves)).join(", ");
+}
+
+function seoRutaClub(p, nombre) {
+  return p.categoria ? `/categoria?cat=${encodeURIComponent(p.categoria)}&club=${encodeURIComponent(nombre)}` : "";
+}
+
+// Propiedades del NewsArticle que dicen de qué partido y equipos habla. "tieneEvento": en la página hay además
+// un SportsEvent completo, y about apunta a él por @id para que Google los una.
+function seoEntidadesPartido(p, urlCanonica, urlAbs, tieneEvento) {
+  const equipo = (nombre, corto) => {
+    const ruta = seoRutaClub(p, nombre);
+    return { "@type": "SportsTeam", "name": nombre, "alternateName": corto !== nombre ? corto : undefined, "sport": "Fútbol", "url": ruta ? urlAbs(ruta) : undefined };
+  };
+  return {
+    "alternativeHeadline": p.tipo in SEO_TIPOS_PARTIDO ? seoCabeceraPartido(p) : undefined,
+    "keywords": seoKeywordsPartido(p),
+    "about": { "@type": "SportsEvent", "@id": tieneEvento ? `${urlCanonica}#partido` : undefined, "name": `${p.local} - ${p.visitante}` },
+    "mentions": [equipo(p.local, p.localCorto), equipo(p.visitante, p.visitanteCorto)],
+    "contentLocation": p.ubicacion ? { "@type": "Place", "name": p.ubicacion } : undefined,
+  };
+}
+
+function seoEsc(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Enlaza la primera vez que el texto nombra a cada equipo con la página de ese club. No toca enlaces, titulares
+// ni pies de foto. El nombre corto solo cuenta tras "el/del/al" ("del Lugo"): suelto puede ser la ciudad.
+function seoEnlazarEquipos(html, p) {
+  if (!p || !html || !p.categoria) return html;
+  let salida = String(html);
+  for (const [nombre, corto] of [[p.local, p.localCorto], [p.visitante, p.visitanteCorto]]) {
+    const re = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const patron = new RegExp(`(^|[^\\p{L}\\p{N}])(${re(seoEsc(nombre))})(?![\\p{L}\\p{N}])${corto && corto.length > 2 ? `|(\\b(?:[Ee]l|del|al) )(${re(seoEsc(corto))})(?![\\p{L}\\p{N}])` : ""}`, "u");
+    let dentro = 0, hecho = false;
+    salida = salida.split(/(<[^>]+>)/).map((trozo) => {
+      if (hecho) return trozo;
+      if (trozo[0] === "<") {
+        const m = /^<(\/?)(a|h[1-6]|figure|figcaption|blockquote|button)\b/i.exec(trozo);
+        if (m) dentro = Math.max(0, dentro + (m[1] ? -1 : 1));
+        return trozo;
+      }
+      if (dentro) return trozo;
+      return trozo.replace(patron, (_, a, b, c, d) => {
+        hecho = true;
+        return `${a ?? c ?? ""}<a class="enlace-equipo" href="${seoEsc(seoRutaClub(p, nombre))}">${b ?? d}</a>`;
+      });
+    }).join("");
+  }
+  return salida;
+}
+
+// Frase con lo esencial del partido, para quien llega buscando "cómo quedó" o "cuándo juegan".
+function seoFrasePartido(p) {
+  const r = p.resultado;
+  const donde = p.ubicacion ? ` en ${p.ubicacion}` : "";
+  const torneo = p.competicion ? (p.jornada ? `, en la jornada ${p.jornada} de ${p.competicion}` : `, en ${p.competicion}`) : "";
+  const cuando = p.fechaCompletaTxt ? ` el ${p.fechaCompletaTxt}` : "";
+  if (r.estado === "finalizado" && r.goles_local != null && r.goles_visitante != null) {
+    const m = `${r.goles_local}-${r.goles_visitante}`, dif = r.goles_local - r.goles_visitante;
+    const tanda = r.penaltis_local != null && r.penaltis_visitante != null ? ` y ${r.penaltis_local > r.penaltis_visitante ? p.local : p.visitante} pasó en los penaltis (${r.penaltis_local}-${r.penaltis_visitante})` : "";
+    const que = dif > 0 ? `${p.local} ganó ${m} a ${p.visitante}` : dif < 0 ? `${p.visitante} ganó ${m} a ${p.local}` : `${p.local} y ${p.visitante} empataron ${m}`;
+    return `${que}${donde}${cuando}${torneo}${tanda}. ${seoTextoGoles(p)}`.trim();
+  }
+  if (r.estado === "anulado") return `El partido entre ${p.local} y ${p.visitante}${torneo} está aplazado, a la espera de nueva fecha.`;
+  if (r.estado === "en_juego") return `${p.local} y ${p.visitante} se enfrentan ahora mismo${donde}${torneo}.`;
+  if (!cuando) return `${p.local} y ${p.visitante} se enfrentan${donde}${torneo}.`;
+  return `${p.local} y ${p.visitante} tienen fijado su partido para${cuando}${p.hora ? ` a las ${p.hora}` : ""}${donde}${torneo}.`;
+}
+
+// Sección visible «datos y antecedentes» al final de la noticia. MISMO HTML en el navegador (noticia.html) y en
+// lo que reciben los buscadores: por eso vive aquí, en el bloque compartido. rutaNoticia(categoria, slug) -> ruta.
+function seoSeccionPartidoHtml(article, etiquetaCompeticion, rutaNoticia) {
+  const p = seoDatosPartido(article, etiquetaCompeticion, true);
+  if (!p) return "";
+  const c = article.contexto_partido || {}, r = p.resultado, L = p.local, V = p.visitante;
+  const a = (href, texto, clase) => `<a${clase ? ` class="${clase}"` : ""} href="${seoEsc(href)}">${seoEsc(texto)}</a>`;
+  const club = (n) => seoRutaClub(p, n) ? a(seoRutaClub(p, n), n) : seoEsc(n);
+  const fecha = (v) => { const f = seoPartesFecha(v); return f ? `${parseInt(f.d, 10)} ${SEO_MESES[parseInt(f.mo, 10) - 1].slice(0, 3)} ${f.y}` : ""; };
+  const minuto = (x) => `/minuto-a-minuto?id=${encodeURIComponent(x.id)}`;
+  const signo = (x, eq) => { const d = x.local === eq ? x.gl - x.gv : x.gv - x.gl; return d > 0 ? "V" : d < 0 ? "D" : "E"; };
+  const NOMBRE = { V: "Victoria", E: "Empate", D: "Derrota" };
+
+  const equipo = (n, racha, prox) => {
+    const rival = (x) => x.local === n ? x.visitante : x.local;
+    const chapas = (racha || []).slice().reverse().map((x) => `<li><a class="pdat-${signo(x, n)}" href="${seoEsc(minuto(x))}" title="${seoEsc(`${x.local} ${x.gl}-${x.gv} ${x.visitante}`)}"><b>${signo(x, n)}</b><span class="pdat-sr">${NOMBRE[signo(x, n)]}: </span><small>${x.gl}-${x.gv}</small></a></li>`).join("");
+    const f = prox && seoPartesFecha(prox.fecha);
+    const sig = prox ? `<p class="pdat-prox"><span>Próximo partido</span> ${a(minuto(prox), `${prox.local === n ? "en casa ante" : "en el campo de"} ${rival(prox)}`)}${f ? `, el ${parseInt(f.d, 10)} de ${SEO_MESES[parseInt(f.mo, 10) - 1]}` : ""}</p>` : "";
+    return chapas || sig ? `<div class="pdat-eq"><h3>${club(n)}</h3>${chapas ? `<p class="pdat-et">Últimos partidos</p><ol class="pdat-racha">${chapas}</ol>` : ""}${sig}</div>` : "";
+  };
+
+  let previos = "";
+  const hist = c.previos || [];
+  if (hist.length) {
+    const g = { V: 0, E: 0, D: 0 };
+    hist.forEach((x) => { g[signo(x, L)] += 1; });
+    const n = (v, s, pl) => `${v} ${v === 1 ? s : pl}`;
+    previos = `<div class="pdat-prev"><h3>Enfrentamientos anteriores entre ${seoEsc(L)} y ${seoEsc(V)}</h3>
+      <p>${hist.length === 1 ? "Un partido registrado" : `Últimos ${hist.length} partidos registrados`}: ${n(g.V, "victoria", "victorias")} de ${seoEsc(L)}, ${n(g.E, "empate", "empates")} y ${n(g.D, "victoria", "victorias")} de ${seoEsc(V)}.</p>
+      <ul>${hist.map((x) => `<li><a href="${seoEsc(minuto(x))}"><span>${seoEsc(x.local)}</span><b>${x.gl}-${x.gv}</b><span>${seoEsc(x.visitante)}</span></a><small>${seoEsc([fecha(x.fecha), etiquetaCompeticion(x.competicion || "")].filter(Boolean).join(" · "))}</small></li>`).join("")}</ul></div>`;
+  }
+
+  const enlaces = (Array.isArray(article.relacionados_partido) ? article.relacionados_partido : []).filter((x) => x && x.slug && x.titulo)
+    .map((x) => `<li><small>${x.tipo === "cronica" ? "Crónica" : "Previa"}</small>${a(rutaNoticia(x.categoria || p.categoria, x.slug), x.titulo)}</li>`);
+  if (r.id) enlaces.push(`<li><small>Partido</small>${a(minuto(r), `Minuto a minuto de ${L} - ${V}`)}</li>`);
+  if (r.url_galeria && r.galeria_disponible) enlaces.push(`<li><small>Fotos</small>${a(r.url_galeria, `Galería de ${L} - ${V}`)}</li>`);
+  const noticias = (n, l) => l && l.length ? `<div class="pdat-not"><h3>Más noticias de ${seoEsc(n)}</h3><ul>${l.map((x) => `<li>${a(rutaNoticia(x.categoria, x.slug), x.titulo)}</li>`).join("")}</ul></div>` : "";
+
+  const eqs = equipo(L, c.racha_local, c.proximo_local) + equipo(V, c.racha_visitante, c.proximo_visitante);
+  const mas = noticias(L, c.noticias_local) + noticias(V, c.noticias_visitante);
+  return `<section class="pdat" aria-labelledby="pdatTitulo"><h2 id="pdatTitulo">${seoEsc(L)} - ${seoEsc(V)}: datos y antecedentes</h2>
+    <p class="pdat-intro">${seoEsc(seoFrasePartido(p))}</p>
+    ${enlaces.length ? `<ul class="pdat-enlaces">${enlaces.join("")}</ul>` : ""}
+    ${eqs ? `<div class="pdat-eqs">${eqs}</div>` : ""}${previos}${mas ? `<div class="pdat-mas">${mas}</div>` : ""}</section>`;
 }
 
 // JSON-LD SportsEvent del partido. OJO: schema.org NO tiene
@@ -711,6 +872,7 @@ function seoSportsEventJsonLd(p, urlCanonica, urlAbs) {
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
+    "@id": `${urlCanonica}#partido`,
     "name": `${p.local} - ${p.visitante}`,
     "description": `${p.competicion}${p.jornada ? `, jornada ${p.jornada}` : ""}`,
     "sport": "Fútbol",
@@ -837,7 +999,8 @@ function construirMetaNoticia(article, idiomaQuery, imagenSocial = null, variant
   // Para previas/crónicas de partido se mantienen las de seoKeywordsPartido().
   const clubsNoticia = listaClubsSeo(article.club);
   const etiquetaCatSeo = article.categoria ? etiquetaCategoriaWorker(article.categoria) : "";
-  const palabrasClave = Array.from(new Set([...clubsNoticia, etiquetaCatSeo].filter(Boolean)));
+  const equiposPartido = article.resultado ? [article.resultado.equipo_local, article.resultado.equipo_visitante] : [];
+  const palabrasClave = Array.from(new Set([...clubsNoticia, ...equiposPartido, etiquetaCatSeo].filter(Boolean)));
 
   // Con crédito de foto, las imágenes del JSON-LD pasan a ImageObject con
   // creditText (Google lo muestra en imágenes y Discover).
@@ -876,25 +1039,18 @@ function construirMetaNoticia(article, idiomaQuery, imagenSocial = null, variant
     },
   };
 
-  if (!partido && palabrasClave.length) {
-    jsonLdArticulo.keywords = palabrasClave.join(", ");
-    if (clubsNoticia.length) {
-      jsonLdArticulo.mentions = clubsNoticia.map((nombre) => ({ "@type": "SportsTeam", "name": nombre }));
-    }
-  }
-
-  if (partido) {
-    jsonLdArticulo.keywords = seoKeywordsPartido(partido);
-    jsonLdArticulo.about = { "@type": "SportsEvent", "name": `${partido.local} - ${partido.visitante}` };
-    jsonLdArticulo.mentions = [
-      { "@type": "SportsTeam", "name": partido.local },
-      { "@type": "SportsTeam", "name": partido.visitante },
-    ];
-  }
   // Google exige fecha y lugar en un SportsEvent: sin alguno de los dos el bloque sale como error en
   // Search Console, así que no se emite (el partido sigue descrito en "about" y "mentions").
   const eventoPartido = partido ? seoSportsEventJsonLd(partido, urlCanonica, seoUrlAbsolutaWorker) : null;
   const jsonLdPartido = eventoPartido && eventoPartido.startDate && eventoPartido.location ? eventoPartido : null;
+  // Entidades: cualquier noticia con partido vinculado dice de qué partido y equipos habla, en todos los idiomas.
+  const partidoEnt = seoDatosPartido(article, etiquetaCategoriaWorker, true);
+  if (partidoEnt) {
+    Object.assign(jsonLdArticulo, seoEntidadesPartido(partidoEnt, urlCanonica, seoUrlAbsolutaWorker, !!jsonLdPartido));
+  } else if (palabrasClave.length) {
+    jsonLdArticulo.keywords = palabrasClave.join(", ");
+    if (clubsNoticia.length) jsonLdArticulo.mentions = clubsNoticia.map((nombre) => ({ "@type": "SportsTeam", "name": nombre }));
+  }
 
   const migas = [{ "@type": "ListItem", "position": 1, "name": "Inicio", "item": seoUrlAbsolutaWorker("/") }];
   if (article.categoria) {
@@ -1885,37 +2041,9 @@ function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = [], es
   <p class="meta">${fechaTexto}${autorTexto}</p>
 </div>
 ${imagenUrl ? `<div class="article-img"><img src="${escapeHtmlSeo(!esBot && seoEsUrlR2(imagenUrl) ? `/cdn-cgi/image/format=auto,quality=85,fit=scale-down,width=900/${imagenUrl}` : seoUrlAbsolutaWorker(imagenUrl))}" alt="${escapeHtmlSeo(titulo)}"></div>` : ""}
-<div class="article-body">${cuerpoBasicoParaBot(contenidoHtml)}</div>
-${construirFichaPartidoParaBot(article)}
+<div class="article-body">${seoEnlazarEquipos(cuerpoBasicoParaBot(contenidoHtml), seoDatosPartido(article, etiquetaCategoriaWorker, true))}</div>
+${seoSeccionPartidoHtml(article, etiquetaCategoriaWorker, urlNoticiaWorker)}
 ${construirEnlacesInternosParaBot(article, recientes)}`;
-}
-
-// Ficha del partido (solo versión para bots): texto con los dos equipos,
-// competición, jornada, fecha, estadio y marcador, más enlaces internos a
-// los dos clubes, a la previa/crónica "hermana" del mismo partido, al minuto
-// a minuto y a la galería. Es lo que convierte la crónica en la página
-// de referencia del cruce "Local - Visitante" para el rastreador.
-function construirFichaPartidoParaBot(article) {
-  const p = seoDatosPartido(article, etiquetaCategoriaWorker);
-  if (!p) return "";
-  const r = p.resultado;
-  const cat = article.categoria || r.competicion || "";
-  const esc = escapeHtmlSeo;
-  const enlace = (href, texto) => `<a href="${esc(seoUrlAbsolutaWorker(href))}">${esc(texto)}</a>`;
-  const club = (nombre) => cat ? enlace(`/categoria?cat=${encodeURIComponent(cat)}&club=${encodeURIComponent(nombre)}`, nombre) : esc(nombre);
-  const filas = [`<li>Partido: ${club(p.local)} - ${club(p.visitante)}</li>`];
-  if (p.competicion) filas.push(`<li>Competición: ${esc(p.competicion)}${p.jornada ? ` · Jornada ${p.jornada}` : ""}</li>`);
-  if (p.marcador) filas.push(`<li>Resultado final: ${esc(`${p.local} ${p.marcador} ${p.visitante}`)}</li>`);
-  if (p.fechaTxt) filas.push(`<li>Fecha: ${esc(p.fechaCompletaTxt || p.fechaTxt)}${p.hora ? ` · ${esc(p.hora)} h` : ""}</li>`);
-  if (p.ubicacion) filas.push(`<li>Estadio: ${esc(p.ubicacion)}</li>`);
-  const relacionados = Array.isArray(article.relacionados_partido) ? article.relacionados_partido : [];
-  relacionados.filter((x) => x && x.slug && x.titulo).forEach((x) => {
-    const nombre = x.tipo === "cronica" ? "Crónica" : "Previa";
-    filas.push(`<li>${nombre} del partido: ${enlace(urlNoticiaWorker(x.categoria || cat, x.slug), x.titulo)}</li>`);
-  });
-  if (r.id) filas.push(`<li>${enlace(`/minuto-a-minuto?id=${encodeURIComponent(r.id)}`, `Minuto a minuto ${p.local} - ${p.visitante}`)}</li>`);
-  if (r.url_galeria && r.galeria_disponible) filas.push(`<li>${enlace(r.url_galeria, `Galería de fotos ${p.local} - ${p.visitante}`)}</li>`);
-  return `<section class="ficha-partido-bot"><h2>${esc(p.etiqueta)} ${esc(p.local)} - ${esc(p.visitante)}: datos del partido</h2><ul>${filas.join("")}</ul></section>`;
 }
 
 // Enlaces internos al final de la noticia (solo versión para bots): hacia

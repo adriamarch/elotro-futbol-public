@@ -6,10 +6,10 @@
    hueco del menú desde el primer pintado (#menuLateralReserva, ver panel.html), y el modo
    "superior" sigue funcionando porque todo cuelga de html:not([data-eof-menu="superior"]),
    atributo que preferencias.js pone en <head> antes de que se pinte nada.
-   Preferencia "Posición del menú" (html[data-eof-menu="superior"]): vuelve a la barra de pestañas.
-   En modo lateral las pestañas originales siguen en el DOM, fuera de pantalla: el tutorial y ?ir= las usan. */
-html:not([data-eof-menu="superior"]) body .tabs,
-html:not([data-eof-menu="superior"]) body #subtabsFuncionalidades{
+   Preferencia "Posición del menú" (html[data-eof-menu="superior"]): barra con desplegables (#menuSuperior, al final).
+   En los dos modos las pestañas originales siguen en el DOM, fuera de pantalla: el tutorial y ?ir= las usan. */
+html body .tabs,
+html body #subtabsFuncionalidades{
   position:absolute !important;left:-9999px !important;top:0 !important;width:1px !important;height:1px !important;overflow:hidden !important;
 }
 html[data-eof-menu="superior"] #menuLateral,
@@ -210,3 +210,50 @@ html:not([data-eof-menu="superior"]) body .admin-header ~ .wrap{
 @media (prefers-reduced-motion:reduce){
   #menuLateralAlternar,#menuLateralAlternar svg,html:not([data-eof-menu="superior"]) body .admin-header ~ .wrap{transition:none !important;}
 }
+
+/* ================= MENÚ SUPERIOR =================
+   Barra con un desplegable por grupo. La construye menu-lateral.js con los mismos grupos del lateral. */
+html:not([data-eof-menu="superior"]) #menuSuperior{display:none;}
+#menuSuperior{position:sticky;top:0;z-index:95;background:var(--tarjeta,#fff);border-bottom:1px solid var(--borde,#e3e7ee);}
+#menuSuperior [hidden]{display:none !important;}
+#menuSuperior .ms-fila{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 6px;box-sizing:border-box;overflow-x:auto;scrollbar-width:none;}
+#menuSuperior .ms-fila::-webkit-scrollbar{display:none;}
+#menuSuperior button{font-family:var(--font-text);cursor:pointer;margin:0;text-transform:none;letter-spacing:0;}
+#menuSuperior .ms-btn{position:relative;display:flex;align-items:center;gap:8px;height:56px;padding:0 14px;border:0;background:none;color:var(--texto-suave,#5b6577);font-size:.92rem;font-weight:600;white-space:nowrap;}
+#menuSuperior .ms-btn>svg:first-child{width:18px;height:18px;}
+#menuSuperior .ms-btn:hover,#menuSuperior .ms-btn[aria-expanded="true"],#menuSuperior .ms-btn.activo{color:var(--texto,#0c1b2e);}
+#menuSuperior .ms-btn::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:transparent;}
+#menuSuperior .ms-btn[aria-expanded="true"]::after{background:var(--borde,#cfd6e0);}
+#menuSuperior .ms-btn.activo::after{background:var(--rojo,#d1132e);}
+#menuSuperior .ms-tit i{font-style:normal;font-weight:500;color:var(--texto-suave,#5b6577);}
+#menuSuperior .ms-tit i::before{content:"/";margin:0 7px;opacity:.5;}
+#menuSuperior .ms-chev{width:14px;height:14px;transition:transform .18s ease;}
+#menuSuperior .ms-btn[aria-expanded="true"] .ms-chev{transform:rotate(180deg);}
+#menuSuperior .ms-num{position:static;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--rojo,#d1132e);color:#fff;font-size:.72rem;font-weight:700;line-height:1;margin:0;}
+#menuSuperior .ms-panel{position:absolute;top:calc(100% + 1px);display:grid;gap:2px;width:300px;padding:10px;box-sizing:border-box;border:1px solid var(--borde,#e3e7ee);border-radius:0 0 14px 14px;background:var(--tarjeta,#fff);box-shadow:0 22px 44px -18px rgba(12,27,46,.38);animation:msBaja .16s ease-out;}
+#menuSuperior .ms-panel.dos{width:560px;grid-template-columns:repeat(2,minmax(0,1fr));}
+@keyframes msBaja{from{opacity:0;transform:translateY(-6px);}}
+#menuSuperior .ms-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--texto,#0c1b2e);text-align:left;}
+#menuSuperior .ms-item:hover{background:rgba(91,184,232,.13);}
+#menuSuperior .ms-item.activo{background:var(--marino,#0c1b2e);color:#fff;}
+#menuSuperior .ms-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(91,184,232,.15);}
+#menuSuperior .ms-ico svg{width:19px;height:19px;}
+#menuSuperior .ms-item.activo .ms-ico{background:rgba(255,255,255,.14);}
+#menuSuperior .ms-txt{display:grid;gap:2px;min-width:0;}
+#menuSuperior .ms-txt b{font-size:.9rem;font-weight:600;line-height:1.25;}
+#menuSuperior .ms-txt small{font-size:.77rem;font-weight:400;line-height:1.3;color:var(--texto-suave,#5b6577);}
+#menuSuperior .ms-item.activo small{color:rgba(255,255,255,.75);}
+#menuSuperior button:focus-visible{outline:2px solid var(--celeste,#5bb8e8);outline-offset:-2px;}
+[data-theme="dark"] #menuSuperior .ms-item.activo{background:rgba(91,184,232,.24);}
+/* Lo que se queda pegado arriba dentro de las secciones va debajo de esta barra. */
+html[data-eof-menu="superior"] .nn-nav{top:57px;}
+html[data-eof-menu="superior"] body .admin-header ~ .wrap{padding-top:26px;}
+@media (max-width:1180px){#menuSuperior .ms-tit i{display:none;}}
+@media (max-width:759px){
+  #menuSuperior .ms-fila{padding:0 8px;}
+  #menuSuperior .ms-btn{height:50px;padding:0 11px;font-size:.88rem;}
+  #menuSuperior .ms-panel,#menuSuperior .ms-panel.dos{left:0 !important;right:0;width:auto;grid-template-columns:minmax(0,1fr);max-height:calc(100dvh - 60px);overflow-y:auto;border-width:0 0 1px;}
+  html[data-eof-menu="superior"] .nn-nav{top:51px;}
+  body.ms-abierto{overflow:hidden;}
+}
+@media (prefers-reduced-motion:reduce){#menuSuperior .ms-panel{animation:none;}#menuSuperior .ms-chev{transition:none;}}
