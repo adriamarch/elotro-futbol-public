@@ -697,10 +697,13 @@ function seoKeywordsPartido(p) {
 // partido ya jugado sigue siendo EventScheduled.
 function seoSportsEventJsonLd(p, urlCanonica, urlAbs) {
   const r = p.resultado;
+  // «anulado» es un APLAZADO pendiente de nueva fecha (EventPostponed), no una cancelación. Un
+  // «retrasado» con nueva hora es EventRescheduled, con la hora original en previousStartDate.
+  const nuevaHora = r.estado === "retrasado" && r.fecha_partido_retrasado ? seoFechaPartidoIso(r.fecha_partido_retrasado) : undefined;
   const estadoSchema = {
-    retrasado: "https://schema.org/EventPostponed",
+    retrasado: nuevaHora ? "https://schema.org/EventRescheduled" : "https://schema.org/EventPostponed",
     suspendido: "https://schema.org/EventCancelled",
-    anulado: "https://schema.org/EventCancelled",
+    anulado: "https://schema.org/EventPostponed",
   };
   const equipo = (nombre, escudo) => ({ "@type": "SportsTeam", "name": nombre, "logo": escudo ? urlAbs(escudo) : undefined });
   const local = equipo(p.local, r.escudo_local_url);
@@ -711,7 +714,8 @@ function seoSportsEventJsonLd(p, urlCanonica, urlAbs) {
     "name": `${p.local} - ${p.visitante}`,
     "description": `${p.competicion}${p.jornada ? `, jornada ${p.jornada}` : ""}`,
     "sport": "Fútbol",
-    "startDate": r.estado === "anulado" ? undefined : seoFechaPartidoIso(r.fecha_partido),
+    "startDate": r.estado === "anulado" ? undefined : (nuevaHora || seoFechaPartidoIso(r.fecha_partido)),
+    "previousStartDate": nuevaHora ? seoFechaPartidoIso(r.fecha_partido) : undefined,
     "eventStatus": estadoSchema[r.estado] || "https://schema.org/EventScheduled",
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
     "location": p.ubicacion ? { "@type": "Place", "name": p.ubicacion, "address": p.ubicacion } : undefined,
@@ -887,7 +891,10 @@ function construirMetaNoticia(article, idiomaQuery, imagenSocial = null, variant
       { "@type": "SportsTeam", "name": partido.visitante },
     ];
   }
-  const jsonLdPartido = partido ? seoSportsEventJsonLd(partido, urlCanonica, seoUrlAbsolutaWorker) : null;
+  // Google exige fecha y lugar en un SportsEvent: sin alguno de los dos el bloque sale como error en
+  // Search Console, así que no se emite (el partido sigue descrito en "about" y "mentions").
+  const eventoPartido = partido ? seoSportsEventJsonLd(partido, urlCanonica, seoUrlAbsolutaWorker) : null;
+  const jsonLdPartido = eventoPartido && eventoPartido.startDate && eventoPartido.location ? eventoPartido : null;
 
   const migas = [{ "@type": "ListItem", "position": 1, "name": "Inicio", "item": seoUrlAbsolutaWorker("/") }];
   if (article.categoria) {
@@ -1961,7 +1968,23 @@ function inyectarCuerpoEnHtml(html, cuerpoHtml) {
 // dado. request/env/url son los de la petición actual; noticiaRequest es
 // la request (ya reescrita a /noticia si venía de la URL bonita) que se
 // le pasa a env.ASSETS.fetch().
-async function servirNoticiaConSeo(noticiaRequest, env, slug, idiomaQuery, esBot, ctx) {
+// UNA SOLA URL POR NOTICIA: /noticia?slug=x, una categoría equivocada o antigua
+// (/futbol/general/x cuando la noticia es de Primera Federación) y la barra final se llevan con 301 a
+// /futbol/{categoria}/{slug}. Solo noticias ya publicadas; se conservan los demás parámetros (utm_*, lang, v).
+// No puede formar bucle: el destino es exactamente la ruta con la que se compara.
+function redireccionCanonicaNoticia(urlOriginal, article) {
+  try {
+    const actual = new URL(urlOriginal);
+    if (actual.searchParams.has("preview") || !article || !article.slug) return null;
+    const ruta = urlNoticiaWorker(article.categoria, article.slug);
+    if (actual.pathname === ruta || decodeURIComponent(actual.pathname) === decodeURIComponent(ruta)) return null;
+    const destino = new URL(ruta, actual);
+    for (const [k, v] of actual.searchParams) if (k !== "slug") destino.searchParams.append(k, v);
+    return Response.redirect(destino.toString(), 301);
+  } catch { return null; }
+}
+
+async function servirNoticiaConSeo(noticiaRequest, env, slug, idiomaQuery, esBot, ctx, urlOriginal = null) {
   // Rastreadores: si ya tenemos fresca la programada, respuesta inmediata
   // (sin API ni noticia.html). Ver "VISTA PREVIA RÁPIDA" más arriba.
   let copiaProg = null;
@@ -2053,6 +2076,9 @@ async function servirNoticiaConSeo(noticiaRequest, env, slug, idiomaQuery, esBot
     headersProg.set("Vary", "User-Agent");
     return new Response(htmlFinalProg, { status: 200, headers: headersProg });
   }
+
+  const redireccion = urlOriginal ? redireccionCanonicaNoticia(urlOriginal, article) : null;
+  if (redireccion) return redireccion;
 
   const contentType = respuestaAssets.headers.get("Content-Type") || "";
   if (!contentType.includes("text/html")) return respuestaAssets;
@@ -2455,8 +2481,40 @@ function fechaLegibleSeo(valor) {
 
 const _cacheCategoriaBot = new Map();
 
-async function obtenerNoticiasCategoriaParaBot(cat, club) {
-  const clave = club ? `club:${club}` : `cat:${cat}`;
+// Noticias por página en /categoria. Debe coincidir con CATEGORIA_POR_PAGINA de categoria.html.
+const CATEGORIA_POR_PAGINA = 40;
+const CATEGORIA_MAX_PAGINA = 100;
+function paginaDeUrl(url) {
+  const n = parseInt(url.searchParams.get("pagina") || "1", 10);
+  return Number.isInteger(n) && n > 1 ? Math.min(n, CATEGORIA_MAX_PAGINA) : 1;
+}
+
+// Título y descripción de una categoría o club. MISMO texto en categoria.html (seoTextosCategoria): si el
+// navegador y el servidor dijeran cosas distintas, Google vería señales contradictorias.
+const SEO_CATEGORIAS_COMPETICION = new Set(["hypermotion", "primera_federacion", "segunda_federacion", "tercera_federacion", "copa_del_rey", "copa_federacion"]);
+function seoTextosCategoria(cat, club, etiqueta, pagina) {
+  const marca = SEO_NOMBRE_SITIO;
+  const sufijo = pagina > 1 ? ` · Página ${pagina}` : "";
+  const nombre = club || etiqueta;
+  const deCompeticion = !!club || SEO_CATEGORIAS_COMPETICION.has(cat);
+  const candidatos = [
+    ...(deCompeticion ? [`${nombre}: noticias, crónicas y resultados${sufijo} — ${marca}`] : []),
+    `${nombre}: últimas noticias${sufijo} — ${marca}`,
+  ];
+  const titulo = candidatos.find((t) => t.length <= 68) || `${nombre}${sufijo} — ${marca}`;
+  const descripcion = (club
+    ? `Toda la actualidad del ${club}: noticias, previas, crónicas, resultados, próximos partidos y plantilla.`
+    : deCompeticion
+      ? `Actualidad de ${etiqueta}: noticias, previas y crónicas de cada jornada, resultados y clasificación en ${marca}.`
+      : `Últimas noticias de ${etiqueta} en el fútbol no profesional español, en ${marca}.`) + (pagina > 1 ? ` Página ${pagina}.` : "");
+  return { titulo, descripcion };
+}
+
+// Devuelve las noticias de esa página, con dos marcas: "haySiguiente" y "fallo" (la API no respondió).
+// Distinguir el fallo de «no hay noticias» evita mandar un noindex por una caída puntual.
+async function obtenerNoticiasCategoriaParaBot(cat, club, pagina = 1) {
+  const conFallo = (previo) => previo ? previo.articulos : Object.assign([], { fallo: true });
+  const clave = (club ? `club:${club}` : `cat:${cat}`) + `|${pagina}`;
   const ahora = Date.now();
   const previo = _cacheCategoriaBot.get(clave);
   if (previo && ahora - previo.t < 60000) return previo.articulos;
@@ -2466,20 +2524,22 @@ async function obtenerNoticiasCategoriaParaBot(cat, club) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 3000);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.eu/api/articles?${consulta}&limit=40`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/articles?${consulta}&limit=${CATEGORIA_POR_PAGINA + 1}${pagina > 1 ? `&offset=${(pagina - 1) * CATEGORIA_POR_PAGINA}` : ""}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
-    if (!resp.ok) return previo ? previo.articulos : [];
+    if (!resp.ok) return conFallo(previo);
     const data = await resp.json().catch(() => null);
-    const articulos = (data && Array.isArray(data.articles)) ? data.articles.filter((a) => a && a.slug && a.titulo) : [];
+    if (!data || !Array.isArray(data.articles)) return conFallo(previo);
+    const todas = data.articles.filter((a) => a && a.slug && a.titulo);
+    const articulos = Object.assign(todas.slice(0, CATEGORIA_POR_PAGINA), { haySiguiente: data.articles.length > CATEGORIA_POR_PAGINA });
     if (articulos.length) {
       if (_cacheCategoriaBot.size >= 60) _cacheCategoriaBot.clear();
       _cacheCategoriaBot.set(clave, { t: ahora, articulos });
     }
     return articulos.length ? articulos : (previo ? previo.articulos : []);
   } catch {
-    return previo ? previo.articulos : [];
+    return conFallo(previo);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -2491,16 +2551,19 @@ function slugRssWorker(texto) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
 }
 
-function inyectarCategoriaParaBot(html, cat, club, articulos) {
+function inyectarCategoriaParaBot(html, cat, club, articulos, pagina = 1) {
   if (!articulos.length) return html;
   const etiqueta = etiquetaCategoriaWorker(cat);
   const titulo = club || etiqueta;
-  const tituloCompleto = `${titulo} — ${SEO_NOMBRE_SITIO}`;
-  const descripcion = club
-    ? `Noticias, crónicas y resultados del ${club} en ${SEO_NOMBRE_SITIO}.`
-    : `Noticias y crónicas de ${etiqueta} en ${SEO_NOMBRE_SITIO}.`;
-  // Misma URL que fija js/seo.js en cliente (pathname sin ".html" + query).
-  const canonica = seoUrlAbsolutaWorker(`/categoria?cat=${encodeURIComponent(cat)}${club ? `&club=${encodeURIComponent(club)}` : ""}`);
+  const { titulo: tituloCompleto, descripcion } = seoTextosCategoria(cat, club, etiqueta, pagina);
+  // Misma URL que fija categoria.html en el navegador. Cada página es canónica de sí misma.
+  const urlPagina = (n) => seoUrlAbsolutaWorker(`/categoria?cat=${encodeURIComponent(cat)}${club ? `&club=${encodeURIComponent(club)}` : ""}${n > 1 ? `&pagina=${n}` : ""}`);
+  const canonica = urlPagina(pagina);
+  // Enlaces reales a las demás páginas: sin ellos, las noticias antiguas solo se descubrían por el sitemap.
+  const paginacion = [
+    pagina > 1 ? `<a rel="prev" href="${escapeHtmlSeo(urlPagina(pagina - 1))}">Noticias más recientes</a>` : "",
+    articulos.haySiguiente && pagina < CATEGORIA_MAX_PAGINA ? `<a rel="next" href="${escapeHtmlSeo(urlPagina(pagina + 1))}">Noticias anteriores</a>` : "",
+  ].filter(Boolean).join(" · ");
 
   const lista = `<nav aria-label="Noticias de ${escapeHtmlSeo(titulo)}"><ul class="lista-ultimas-bot">\n${articulos.map((a) => {
     const href = seoUrlAbsolutaWorker(urlNoticiaWorker(a.categoria, a.slug));
@@ -2510,7 +2573,7 @@ function inyectarCategoriaParaBot(html, cat, club, articulos) {
       + (fechaIso ? ` <time datetime="${fechaIso}">${escapeHtmlSeo(fechaLegibleSeo(fechaIso))}</time>` : "")
       + (resumen ? `<p>${escapeHtmlSeo(resumen)}</p>` : "")
       + `</li>`;
-  }).join("\n")}\n</ul></nav>`;
+  }).join("\n")}\n</ul></nav>${paginacion ? `<nav aria-label="Paginación"><p>${paginacion}</p></nav>` : ""}`;
 
   // JSON-LD: CollectionPage + ItemList con las noticias listadas, y miga de
   // pan Inicio > Categoría (> Club). Ayuda a Google a entender la página
@@ -2678,7 +2741,9 @@ function inyectarAutorParaBot(html, id, autor, articulos) {
   let salida = quitarMetaImagenGenerica(html);
   salida = salida.replace(/<title id="pageTitle">[\s\S]*?<\/title>/, () =>
     bloqueMetaPaginaBot({ titulo, descripcion, canonica, imagen, ancho, alto, tipoOg: "profile", extra }));
-  salida = salida.replace('<div class="estado-info"><div class="spinner"></div><p>Cargando...</p></div>', () => cuerpo);
+  // El perfil se inyecta entre #perfilAutor y #destacadosAutorWrap, sea cual sea el esqueleto de carga
+  // (antes se buscaba un "Cargando..." que la plantilla dejó de tener y los bots veían el perfil vacío).
+  salida = salida.replace(/(<div id="perfilAutor">)[\s\S]*?(<\/div>\s*<div id="destacadosAutorWrap")/, (_m, ab, ce) => `${ab}\n${cuerpo}\n${ce}`);
   return salida;
 }
 
@@ -3041,6 +3106,51 @@ ${rojas.length ? `<h3>Tarjetas rojas</h3><ul>${rojas.join("")}</ul>` : ""}
 </article>`;
 }
 
+// Minuto a minuto como LiveBlogPosting (el formato de «En directo» de Google). Solo con el partido en
+// juego o terminado y con eventos fechados: cada actualización lleva la hora REAL a la que se publicó
+// (created_at), nunca una estimada.
+const TEXTOS_EVENTO_DIRECTO = {
+  gol: "Gol", gol_pp: "Gol en propia puerta", gol_var: "Gol anulado", amarilla: "Tarjeta amarilla",
+  doble_amarilla: "Doble amarilla y expulsión", roja: "Tarjeta roja", tarjeta_anulada: "Tarjeta anulada", cambio: "Cambio",
+  penalti_fallado: "Penalti fallado", var: "Revisión de vídeo", inicio_partido: "Comienza el partido", descanso: "Descanso",
+  fin_descanso: "Comienza la segunda parte", fin_partido: "Final del partido", penalti_marcado: "Penalti marcado en la tanda",
+  penalti_fallado_tanda: "Penalti fallado en la tanda", otro: "Incidencia", nota: "Apunte",
+};
+function construirLiveBlogJsonLd(d, canonica, titulo, descripcion, eventos) {
+  if (d.estado !== "en_juego" && d.estado !== "finalizado") return null;
+  const lista = (Array.isArray(eventos) ? eventos : []).filter((e) => e && TEXTOS_EVENTO_DIRECTO[e.tipo] && aFechaIsoSeo(e.created_at));
+  if (lista.length < 2) return null;
+  const fechas = lista.map((e) => aFechaIsoSeo(e.created_at)).sort();
+  const enTanda = (e) => e.tipo === "penalti_marcado" || e.tipo === "penalti_fallado_tanda";
+  const updates = lista.slice(-100).map((e) => {
+    const min = e.minuto == null || enTanda(e) ? "" : `${e.minuto}${e.minuto_extra ? `+${e.minuto_extra}` : ""}' `;
+    const equipo = e.equipo === "local" ? d.local : e.equipo === "visitante" ? d.visitante : "";
+    const texto = `${min}${TEXTOS_EVENTO_DIRECTO[e.tipo]}${e.jugador ? `: ${e.jugador}` : ""}${equipo ? ` (${equipo})` : ""}`;
+    return { "@type": "BlogPosting", "headline": texto, "articleBody": texto, "datePublished": aFechaIsoSeo(e.created_at) };
+  });
+  const organizacion = { "@type": "Organization", "@id": `${SEO_DOMINIO_WORKER}/#organizacion`, "name": SEO_NOMBRE_SITIO };
+  const fin = lista.find((e) => e.tipo === "fin_partido");
+  return {
+    "@context": "https://schema.org",
+    "@type": "LiveBlogPosting",
+    "@id": `${canonica}#directo`,
+    "url": canonica,
+    "mainEntityOfPage": canonica,
+    "headline": titulo,
+    "description": descripcion,
+    "inLanguage": "es",
+    "image": [seoUrlAbsolutaWorker("img/og-default.png")],
+    "datePublished": fechas[0],
+    "dateModified": fechas[fechas.length - 1],
+    "coverageStartTime": fechas[0],
+    "coverageEndTime": d.estado === "finalizado" ? aFechaIsoSeo(fin ? fin.created_at : "") || fechas[fechas.length - 1] : undefined,
+    "author": organizacion,
+    "publisher": { ...organizacion, "logo": { "@type": "ImageObject", "url": seoUrlAbsolutaWorker("img/logo.png") } },
+    "about": { "@type": "SportsEvent", "name": `${d.local} - ${d.visitante}` },
+    "liveBlogUpdate": updates,
+  };
+}
+
 function inyectarMinutoAMinutoParaBot(html, id, partido, eventos = []) {
   const d = seoDatosCentroPartido(partido);
   if (!d) return html;
@@ -3082,9 +3192,10 @@ function inyectarMinutoAMinutoParaBot(html, id, partido, eventos = []) {
       { "@type": "ListItem", "position": 3, "name": nombreCruce },
     ],
   };
+  const directo = sinCubrir ? null : construirLiveBlogJsonLd(d, canonica, titulo, descripcion, eventos);
   // Mismos id que usa seo.js en el navegador: al ejecutarse el JS se sustituyen, no se duplican.
   const ld = (idScript, objeto) => `<script type="application/ld+json" id="${idScript}">${ldSeguroBot(objeto)}</script>`;
-  const extra = [ld("seo-jsonld-pagina", pagina), ld("seo-jsonld-sportsevent", sportsEvent), ld("seo-jsonld-breadcrumb", migas)].join("\n");
+  const extra = [ld("seo-jsonld-pagina", pagina), ld("seo-jsonld-sportsevent", sportsEvent), ld("seo-jsonld-breadcrumb", migas), ...(directo ? [ld("seo-jsonld-directo", directo)] : [])].join("\n");
 
   let salida = quitarMetaImagenGenerica(html);
   // La plantilla repite og:title/og:description/og:url/twitter:title/twitter:description
@@ -3230,6 +3341,18 @@ const FEEDS_API = {
   // Solo anuncia etiquetas con 2+ noticias: puede estar vacío mientras no haya ninguna.
   "/sitemap-etiquetas.xml": { tipo: "application/xml; charset=UTF-8", ttl: 3600 },
 };
+
+// Índice con todos los sitemaps: basta con dar de alta esta URL en Search Console y Bing.
+const SITEMAPS_DEL_SITIO = [
+  "/sitemap.xml", "/sitemap-news.xml", "/sitemap-noticias.xml", "/sitemap-clubes.xml",
+  "/sitemap-jugadores.xml", "/sitemap-partidos.xml", "/sitemap-etiquetas.xml",
+];
+function sitemapIndice() {
+  const cuerpo = SITEMAPS_DEL_SITIO.map((r) => `  <sitemap><loc>${SEO_DOMINIO_WORKER}${r}</loc></sitemap>`).join("\n");
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${cuerpo}\n</sitemapindex>\n`, {
+    headers: { "Content-Type": "application/xml; charset=UTF-8", "Cache-Control": "public, max-age=86400" },
+  });
+}
 
 // RSS filtrados: /rss/categoria|club|autor|etiqueta/<x>.xml (los genera la API). Un filtro
 // que no existe o no tiene noticias responde 404 en la API y aquí también (no un 503).
@@ -3562,6 +3685,7 @@ const RUTAS_PRIVADAS = [
   /^\/(herramientas|\.github|__pycache__)(\/|$)/,
   /\.(py|pyc|ps1|sh|ya?ml|bak|orig|swp|log)$/,
   /(^|\/)desktop\.ini$/,
+  /^\/_t(\.html)?$/, // página de pruebas
   /^\/(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml)$/,
 ];
 
@@ -3790,6 +3914,14 @@ const manejadorPrincipal = {
       return servirFeedDesdeApi(path, ctx, CFG_RSS_FILTRADO);
     }
 
+    if (request.method === "GET" && path === "/sitemap-index.xml") return sitemapIndice();
+
+    // Las eliminatorias viven en la clasificación: 301 real en vez de la redirección por JavaScript.
+    if (request.method === "GET" && /^\/eliminatorias(\.html)?\/?$/.test(path)) {
+      const compElim = (url.searchParams.get("c") || "").trim();
+      return Response.redirect(`${url.origin}/clasificacion${/^[a-z0-9_-]{1,40}$/i.test(compElim) ? `?cat=${encodeURIComponent(compElim)}` : ""}`, 301);
+    }
+
     // --- URL bonita: /futbol/{categoria}/{slug} -> sirve noticia ---
     // IMPORTANTE: se reescribe hacia "/noticia" (SIN extensión .html).
     // Con html_handling "auto-trailing-slash", la URL canónica de un
@@ -3818,7 +3950,8 @@ const manejadorPrincipal = {
         destino.pathname = `/futbol/${encodeURIComponent(categoriaNormalizada)}/${matchBonita[2]}`;
         return Response.redirect(destino.toString(), 301);
       }
-      const slug = decodeURIComponent(matchBonita[2]);
+      let slug = matchBonita[2];
+      try { slug = decodeURIComponent(slug); } catch { return servir404Real(env, url.toString()); }
       const noticiaUrl = new URL("/noticia", url);
       noticiaUrl.searchParams.set("slug", slug);
       // Conserva otros parámetros que ya podía llevar la noticia bonita
@@ -3828,7 +3961,7 @@ const manejadorPrincipal = {
       }
       const noticiaRequest = new Request(noticiaUrl.toString(), request);
       const esBot = esUserAgentBot(request.headers.get("User-Agent"));
-      return servirNoticiaConSeo(noticiaRequest, env, slug, noticiaUrl.searchParams.get("lang"), esBot, ctx);
+      return servirNoticiaConSeo(noticiaRequest, env, slug, noticiaUrl.searchParams.get("lang"), esBot, ctx, request.url);
     }
 
     // --- URL bonita: /galeria/{slug} -> sirve galeria.html ---
@@ -4029,8 +4162,8 @@ const manejadorPrincipal = {
     }
 
     // --- Formato antiguo /noticia.html?slug=... o /noticia?slug=...,
-    // servido tal cual (SIN redirigir a la URL bonita): igual que en el
-    // caso anterior, se le inyecta el SEO en servidor antes de servirlo.
+    // se lleva con 301 a la URL bonita si la noticia está publicada (ver
+    // redireccionCanonicaNoticia); si no, se sirve con el SEO en servidor.
     if ((path === "/noticia" || path === "/noticia.html") && request.method === "GET") {
       // La previsualización del editor no tiene slug porque el artículo
       // todavía no está publicado. Debe servirse la plantilla noticia.html
@@ -4054,7 +4187,7 @@ const manejadorPrincipal = {
       const slug = url.searchParams.get("slug");
       if (slug) {
         const esBot = esUserAgentBot(request.headers.get("User-Agent"));
-        return servirNoticiaConSeo(request, env, slug, url.searchParams.get("lang"), esBot, ctx);
+        return servirNoticiaConSeo(request, env, slug, url.searchParams.get("lang"), esBot, ctx, request.url);
       }
       // /noticia sin ?slug= no es una página: 404 real en vez de un 200 vacío (soft 404).
       return servir404Real(env, url.toString());
@@ -4099,13 +4232,23 @@ const manejadorPrincipal = {
       if (/^[a-z0-9_-]{1,40}$/i.test(cat) && clubParam.length <= 80) {
         const respuestaCat = await env.ASSETS.fetch(request);
         if (respuestaCat.status === 200 && (respuestaCat.headers.get("Content-Type") || "").includes("text/html")) {
-          const articulosCat = await obtenerNoticiasCategoriaParaBot(cat.toLowerCase(), clubParam);
+          const paginaCat = paginaDeUrl(url);
+          const articulosCat = await obtenerNoticiasCategoriaParaBot(cat.toLowerCase(), clubParam, paginaCat);
           if (articulosCat.length) {
-            const htmlCat = inyectarCategoriaParaBot(await respuestaCat.text(), cat.toLowerCase(), clubParam, articulosCat);
+            const htmlCat = inyectarCategoriaParaBot(await respuestaCat.text(), cat.toLowerCase(), clubParam, articulosCat, paginaCat);
             const headersCat = new Headers(respuestaCat.headers);
             headersCat.delete("Content-Length");
             headersCat.set("Vary", "User-Agent");
             return new Response(htmlCat, { status: 200, headers: headersCat });
+          }
+          // La API respondió bien y no hay nada publicado: una categoría inventada o una página que no
+          // existe es un 404 real; una sección o un club conocidos pero aún vacíos, noindex por ahora.
+          if (!articulosCat.fallo) {
+            if ((!clubParam && !CATEGORIAS_ETIQUETA_WORKER[cat.toLowerCase()]) || paginaCat > 1) return servir404Real(env, url.toString());
+            const headersVacia = new Headers(respuestaCat.headers);
+            headersVacia.set("X-Robots-Tag", "noindex, follow");
+            headersVacia.set("Vary", "User-Agent");
+            return new Response(respuestaCat.body, { status: 200, headers: headersVacia });
           }
         }
         return respuestaCat;
@@ -4389,7 +4532,18 @@ const RUTAS_NOINDEX = [
   /^\/newsletter_preview(\.html)?$/,
   /^\/formulario(\.html)?$/,
   /^\/acreditacion(\.html)?$/,
+  /^\/(reuniones|reunions)(\.html)?$/,
 ];
+
+// Plantillas que sin su parámetro no muestran nada («enlace no válido»): se rastrean pero no se indexan,
+// para que no salgan como «Soft 404» en Search Console.
+const PLANTILLAS_CON_PARAMETRO = {
+  "/categoria": "cat", "/autor": "id", "/etiqueta": "e", "/jugador": "f", "/plantilla": "club", "/galeria": "slug",
+};
+function esPlantillaSinDatos(url) {
+  const parametro = PLANTILLAS_CON_PARAMETRO[url.pathname.replace(/\.html$/, "").replace(/\/$/, "")];
+  return !!parametro && !(url.searchParams.get(parametro) || "").trim();
+}
 
 function esRutaNoIndexable(url) {
   if (url.searchParams.has("preview")) return true;
@@ -4430,10 +4584,12 @@ export default {
     respuesta = permitirMarcoMismoOrigen(respuesta, new URL(request.url), request.method);
     try {
       if (respuesta.status === 101 || respuesta.headers.has("X-Robots-Tag")) return respuesta;
-      if (!esRutaNoIndexable(new URL(request.url))) return respuesta;
+      const urlPedida = new URL(request.url);
+      const noIndexable = esRutaNoIndexable(urlPedida);
+      if (!noIndexable && !(respuesta.status === 200 && esPlantillaSinDatos(urlPedida))) return respuesta;
       // Response.redirect() y otras respuestas tienen cabeceras inmutables.
       const conCabecera = new Response(respuesta.body, respuesta);
-      conCabecera.headers.set("X-Robots-Tag", "noindex, nofollow");
+      conCabecera.headers.set("X-Robots-Tag", noIndexable ? "noindex, nofollow" : "noindex, follow");
       return conCabecera;
     } catch {
       return respuesta;

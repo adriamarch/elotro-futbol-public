@@ -27,7 +27,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=79562982">
+<link rel="stylesheet" href="css/style.css?v=a939245a">
 <link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 <link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="css/comparador-equipos.css?v=8b882485">
@@ -45,6 +45,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="css/animaciones-web.css?v=96e0f44d">
 <link rel="stylesheet" href="css/mejoras-globales.css?v=1786b165">
 <link rel="stylesheet" href="css/detalles.css?v=d2a5e960">
+<style>#paginacionCategoria:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin:28px 0}.paginacion-actual{opacity:.7;font-size:.9rem}</style>
 </head>
 <body>
 <script>document.body.dataset.page = new URLSearchParams(location.search).get("cat") || "general";</script>
@@ -77,6 +78,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
   </div>
   <section class="pc" id="plantillaEquipo" aria-label="Plantilla del equipo" hidden></section>
   <div class="grid-noticias" id="grid"></div>
+  <nav id="paginacionCategoria" aria-label="Páginas de noticias" hidden></nav>
   <div data-eof-ad="pie"></div>
 </main>
 
@@ -213,9 +215,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 
 <script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
-<script src="js/config.js?v=6cc1c766"></script>
+<script src="js/config.js?v=d4b37ae7"></script>
 <script src="js/en-vivo.js?v=3e8f8994"></script>
-<script src="js/seo.js?v=32aed145"></script>
+<script src="js/seo.js?v=6fba96cc"></script>
 <script src="js/clubs.js?v=66edcfe5"></script>
 <script src="js/info-club-estatica.js?v=08a14607"></script>
 <script src="js/clubs-redes.js?v=fd46e9ee"></script>
@@ -229,14 +231,47 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/plantilla-club.js?v=179db1f0"></script>
 <script src="js/main.js?v=4b79d5d4"></script>
 <script src="js/cookies.js?v=e910b476"></script>
-<script src="js/ads.js?v=f14fdb73"></script>
+<script src="js/ads.js?v=9da30cde"></script>
 <script src="js/antiadblock.js?v=3507c017"></script>
 <script>
 document.getElementById("ad-cabecera-categoria").innerHTML = adSlot("cabecera");
+// Noticias por página, títulos y descripciones: MISMOS valores que en src-worker.js (seoTextosCategoria).
+const CATEGORIA_POR_PAGINA = 40;
+const CATEGORIA_MAX_PAGINA = 100;
+const SEO_CATEGORIAS_COMPETICION = new Set(["hypermotion", "primera_federacion", "segunda_federacion", "tercera_federacion", "copa_del_rey", "copa_federacion"]);
+function seoTextosCategoria(cat, club, etiqueta, pagina) {
+  const marca = "ELOTROFÚTBOLTV";
+  const sufijo = pagina > 1 ? ` · Página ${pagina}` : "";
+  const nombre = club || etiqueta;
+  const deCompeticion = !!club || SEO_CATEGORIAS_COMPETICION.has(cat);
+  const candidatos = [
+    ...(deCompeticion ? [`${nombre}: noticias, crónicas y resultados${sufijo} — ${marca}`] : []),
+    `${nombre}: últimas noticias${sufijo} — ${marca}`,
+  ];
+  const titulo = candidatos.find((t) => t.length <= 68) || `${nombre}${sufijo} — ${marca}`;
+  const descripcion = (club
+    ? `Toda la actualidad del ${club}: noticias, previas, crónicas, resultados, próximos partidos y plantilla.`
+    : deCompeticion
+      ? `Actualidad de ${etiqueta}: noticias, previas y crónicas de cada jornada, resultados y clasificación en ${marca}.`
+      : `Últimas noticias de ${etiqueta} en el fútbol no profesional español, en ${marca}.`) + (pagina > 1 ? ` Página ${pagina}.` : "");
+  return { titulo, descripcion };
+}
+function pintarPaginacionCategoria(urlPagina, pagina, haySiguiente) {
+  const nav = document.getElementById("paginacionCategoria");
+  if (!nav) return;
+  const enlaces = [
+    pagina > 1 ? `<a class="btn-volver" rel="prev" href="${escapeHtml(urlPagina(pagina - 1))}">← Más recientes</a>` : "",
+    haySiguiente && pagina < CATEGORIA_MAX_PAGINA ? `<a class="btn-volver" rel="next" href="${escapeHtml(urlPagina(pagina + 1))}">Noticias anteriores →</a>` : "",
+  ].filter(Boolean);
+  nav.innerHTML = enlaces.length ? enlaces.join("") + `<span class="paginacion-actual">Página ${pagina}</span>` : "";
+  nav.hidden = !enlaces.length;
+}
+
 async function cargaCategoria() {
   const params = new URLSearchParams(location.search);
   const cat = params.get("cat") || "general";
   const club = params.get("club");
+  const pagina = Math.min(Math.max(parseInt(params.get("pagina"), 10) || 1, 1), CATEGORIA_MAX_PAGINA);
   // ?tipo=cronica|previa|opinion|...: solo ese tipo de noticia (enlaces de los
   // hashtags de la cabecera de una noticia). Se ignora si no es un tipo conocido.
   const tipoParam = params.get("tipo");
@@ -313,14 +348,14 @@ async function cargaCategoria() {
   const migas = [{ nombre: categoriaLabel(cat), urlPath: `categoria.html?cat=${encodeURIComponent(cat)}` }];
   if (club) migas.push({ nombre: club });
 
+  // URL limpia: solo los parámetros que cambian el contenido y siempre en el mismo orden. Antes el
+  // canonical copiaba la dirección entera (utm_*, fbclid...) y creaba duplicados en Google.
+  const urlPagina = (n) => `/categoria?cat=${encodeURIComponent(cat)}${club ? `&club=${encodeURIComponent(club)}` : ""}${tipo && !club ? `&tipo=${encodeURIComponent(tipo)}` : ""}${n > 1 ? `&pagina=${n}` : ""}`;
+  const textosSeo = seoTextosCategoria(cat, club, categoriaLabel(cat), pagina);
   fijarSeoBasico({
-    titulo: `${titulo} — ELOTROFÚTBOLTV`,
-    descripcion: club
-      ? `Noticias, crónicas y resultados del ${club} en ELOTROFÚTBOLTV.`
-      : tipo
-        ? `${TIPO_NOTICIA_PLURAL[tipo]} de ${categoriaLabel(cat)} en ELOTROFÚTBOLTV.`
-        : `Noticias y crónicas de ${categoriaLabel(cat)} en ELOTROFÚTBOLTV.`,
-    urlPath: location.pathname + location.search,
+    titulo: tipo && !club ? `${titulo}${pagina > 1 ? ` · Página ${pagina}` : ""} — ELOTROFÚTBOLTV` : textosSeo.titulo,
+    descripcion: tipo && !club ? `${TIPO_NOTICIA_PLURAL[tipo]} de ${categoriaLabel(cat)} en ELOTROFÚTBOLTV.` : textosSeo.descripcion,
+    urlPath: urlPagina(pagina),
     migas,
   });
   // RSS propio: el del club si se está viendo un club; si no, el de la categoría.
@@ -339,13 +374,17 @@ async function cargaCategoria() {
     // noticias del club que fueran de otra competición o de amistosos).
     // Sin club (viendo la categoría entera), sí se sigue filtrando por
     // categoría como siempre.
+    // Se pide una de más solo para saber si hay página siguiente.
+    const trozo = `&limit=${CATEGORIA_POR_PAGINA + 1}${pagina > 1 ? `&offset=${(pagina - 1) * CATEGORIA_POR_PAGINA}` : ""}`;
     let path = club
-      ? `/api/articles?club=${encodeURIComponent(club)}&limit=40`
-      : `/api/articles?categoria=${encodeURIComponent(cat)}${tipo ? `&tipo=${encodeURIComponent(tipo)}` : ""}&limit=40`;
-    const { articles } = await conReintento(async () => {
+      ? `/api/articles?club=${encodeURIComponent(club)}${trozo}`
+      : `/api/articles?categoria=${encodeURIComponent(cat)}${tipo ? `&tipo=${encodeURIComponent(tipo)}` : ""}${trozo}`;
+    const { articles: recibidas } = await conReintento(async () => {
       const res = await apiFetch(path);
       return res.json();
     });
+    const articles = recibidas.slice(0, CATEGORIA_POR_PAGINA);
+    pintarPaginacionCategoria(urlPagina, pagina, recibidas.length > CATEGORIA_POR_PAGINA);
     if (!articles.length) _seoMeta("name", "robots", "noindex, follow");
     grid.innerHTML = articles.length
       ? articles.map(cardHTML).join("")
@@ -446,8 +485,9 @@ function iniciarCategoriaEnVivo(path, articulosIniciales) {
   EOF_VIVO.cada("categoria", async () => {
     const res = await apiFetch(path);
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const { articles } = await res.json();
-    if (!Array.isArray(articles)) throw new Error("respuesta inesperada");
+    const { articles: recibidas } = await res.json();
+    if (!Array.isArray(recibidas)) throw new Error("respuesta inesperada");
+    const articles = recibidas.slice(0, CATEGORIA_POR_PAGINA);
     const f = firmaArticulos(articles);
     if (f === firmaLista) return;
     firmaLista = f;

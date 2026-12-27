@@ -1616,7 +1616,7 @@ function cargaSubtabFuncionalidades(subtab) {
   if (subtab === "newsletter") cargaNewsletter();
   if (subtab === "anuncios") cargaAnuncios();
   if (subtab === "historial") cargaHistorial();
-  if (subtab === "reuniones") cargaReunionesAjustes();
+  if (subtab === "reuniones") { cargaReunionesAjustes(); if (typeof cargaReunionesOficiales === "function") cargaReunionesOficiales(); }
   if (subtab === "redesSociales") cargaRedesSociales();
   if (subtab === "decoraciones") { cargaLutoWeb(); if (window.EOFDecoraciones) window.EOFDecoraciones.cargar(); }
   if (subtab === "equipos") cargaEquiposInfo();
@@ -9322,6 +9322,7 @@ const ETIQUETAS_EVENTO = {
   amarilla: "Tarjeta amarilla",
   doble_amarilla: "Doble amarilla",
   roja: "Tarjeta roja",
+  tarjeta_anulada: "Tarjeta anulada",
   cambio: "Cambio",
   penalti_fallado: "Penalti fallado",
   var: "Revisión VAR",
@@ -9378,6 +9379,12 @@ function iconoEvento(tipo) {
       <path d="M12 3c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 9 7 12 3z"/>
     </svg>`;
   }
+  if (tipo === "var") {
+    return `<svg class="ev-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l4 2-4 2zM9 21h6"/></svg>`;
+  }
+  if (tipo === "tarjeta_anulada") {
+    return `<svg class="ev-icono" viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="8" height="12" rx="1.5" fill="#9aa3af" transform="rotate(8 11 10)"/><path d="M4 19L20 4" stroke="var(--rojo)" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
   const color = tipo === "roja" ? "var(--rojo)" : "#e8b923";
   const doble = tipo === "doble_amarilla";
   return `<svg class="ev-icono" viewBox="0 0 24 24">
@@ -9426,6 +9433,7 @@ async function cargarEventosPartido(resultadoId) {
     const { eventos = [] } = await apiFetch(`/api/results/${resultadoId}/eventos`);
     EVENTOS_PARTIDO_CACHE = {};
     eventos.forEach((ev) => { EVENTOS_PARTIDO_CACHE[ev.id] = ev; });
+    if (window.EOFRevision) EOFRevision.eventosCargados(eventos);
     renderEventosPartido(eventos);
     await cargarAlineacionesParaSelectorCambio(resultadoId, eventos);
   } catch (err) {
@@ -9497,7 +9505,7 @@ document.getElementById("ev_equipo")?.addEventListener("change", actualizarSelec
 function renderEventosPartido(eventos) {
   const cont = document.getElementById("listaEventosPartido");
   if (!eventos.length) {
-    cont.innerHTML = `<p class="sin-eventos-partido">Todavía no se ha añadido ningún gol ni tarjeta.</p>`;
+    cont.innerHTML = `<p class="sin-eventos-partido">Todavía no se ha añadido ningún evento.</p>`;
     return;
   }
   cont.innerHTML = eventos.map(ev => `
@@ -9507,12 +9515,13 @@ function renderEventosPartido(eventos) {
       <span class="ev-detalle">
         ${ev.tipo === "nota"
           ? escapeHtml(ev.jugador || "")
-          : `${escapeHtml(ETIQUETAS_EVENTO[ev.tipo] || ev.tipo)}${ev.tipo === "cambio"
-              ? `${ev.jugador ? " — Entra: " + escapeHtml(ev.jugador) : ""}${ev.jugador_asistencia ? " · Sale: " + escapeHtml(ev.jugador_asistencia) : ""}`
+          : `${escapeHtml(window.EOFRevision ? EOFRevision.etiqueta(ev) : (ETIQUETAS_EVENTO[ev.tipo] || ev.tipo))}${ev.tipo === "cambio"
+              ? `${ev.jugador ? " — Entra: " + escapeHtml(ev.jugador) : ""}${ev.jugador_sale || ev.jugador_asistencia ? " · Sale: " + escapeHtml(ev.jugador_sale || ev.jugador_asistencia) : ""}`
               : `${ev.jugador ? " — " + escapeHtml(ev.jugador) : ""}${ev.jugador_asistencia ? " (asist. " + escapeHtml(ev.jugador_asistencia) + ")" : ""}`}`}
         ${ev.tipo !== "nota" && (ev.equipo === "local" || ev.equipo === "visitante")
           ? `<span class="ev-equipo-tag">${ev.equipo === "local" ? "Local" : "Visitante"}${ev.tipo === "gol_pp" ? " (gol para el rival)" : ""}</span>`
           : ""}
+        ${window.EOFRevision ? EOFRevision.detalle(ev) : ""}
       </span>
       <span class="ev-acciones">
         <button type="button" data-accion="editar-evento" data-id="${ev.id}">Editar</button>
@@ -9578,7 +9587,7 @@ const TIPOS_EVENTO_SIN_EQUIPO = [
   "inicio_partido", "descanso", "fin_descanso",
   "pausa_hidratacion", "fin_pausa_hidratacion",
   "partido_retrasado", "partido_anulado",
-  "fin_partido", "otro", "anadido",
+  "fin_partido", "otro", "anadido", "nota",
 ];
 
 // De los anteriores, los que además arrancan/pausan/reanudan el
@@ -9691,6 +9700,7 @@ function actualizarVisibilidadAsistencia() {
     document.getElementById("ev_nota").value = "";
   }
   if (esCambio) actualizarSelectorSaleCambio();
+  if (window.EOFRevision) EOFRevision.visibilidad(tipo);
 }
 document.getElementById("ev_tipo").addEventListener("change", actualizarVisibilidadAsistencia);
 
@@ -9713,7 +9723,10 @@ function cargarEventoEnFormulario(ev) {
   document.getElementById("ev_asistencia").value = ev.jugador_asistencia || "";
   actualizarVisibilidadAsistencia();
   document.getElementById("ev_es_penalti").checked = ev.tipo === "gol" && !!ev.es_penalti;
-  if (ev.tipo === "cambio") document.getElementById("ev_sale").value = ev.jugador_asistencia || "";
+  // Sin esto, corregir un gol anulado que restaba lo dejaba de restar y cambiaba el marcador.
+  document.getElementById("ev_bajar_gol").checked = ev.tipo === "gol_var" && !!ev.bajar_gol;
+  if (ev.tipo === "cambio") document.getElementById("ev_sale").value = ev.jugador_sale || ev.jugador_asistencia || "";
+  if (window.EOFRevision) EOFRevision.cargar(ev);
   document.querySelector("#formEventoPartido .btn-anadir-evento").textContent = "Guardar cambios del evento";
   document.getElementById("btnCancelarEvento").style.display = "inline-block";
 }
@@ -9778,8 +9791,9 @@ document.getElementById("formEventoPartido").addEventListener("submit", async (e
     jugador: esTextoLibre
       ? document.getElementById("ev_nota").value.trim()
       : (esSinEquipoNiJugador ? null : combinarDorsalYJugador(document.getElementById("ev_dorsal").value, document.getElementById("ev_jugador").value)),
+    jugador_sale: tipoEvento === "cambio" ? (document.getElementById("ev_sale").value.trim() || null) : null,
     jugador_asistencia: tipoEvento === "cambio"
-      ? (document.getElementById("ev_sale").value || null)
+      ? null
       : (["gol", "gol_var"].includes(tipoEvento) ? (document.getElementById("ev_asistencia").value.trim() || null) : null),
     // Solo aplica a "gol_var": si el gol ya se había sumado al marcador
     // antes de la revisión, el backend resta un gol al equipo del evento.
@@ -9792,6 +9806,8 @@ document.getElementById("formEventoPartido").addEventListener("submit", async (e
     // "Comienza la 2ª parte" siempre por detrás de "Descanso").
     orden: id ? EVENTO_PARTIDO_EDITANDO_ORDEN : (ordenForzado ?? 0),
   };
+  // Motivo de la tarjeta, revisión FVS/VAR, cambio de tarjeta y aviso de segunda amarilla.
+  if (window.EOFRevision && !(await EOFRevision.completar(body, id))) return;
   try {
     if (id) {
       await apiFetch(`/api/results/${EVENTOS_PARTIDO_RESULTADO_ID}/eventos/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -9805,7 +9821,7 @@ document.getElementById("formEventoPartido").addEventListener("submit", async (e
     // esos datos, para que quede coherente con lo que se acaba de hacer.
     await refrescarResultadoParaEventosPartido();
     if (typeof actualizarPreviewResultado === "function") actualizarPreviewResultado();
-    EOF.toast(`${ETIQUETAS_EVENTO[tipoEvento] || tipoEvento} registrado${tocaCronometro ? ` (${formatMinutoEvento({ minuto: minutoForzado, minuto_extra: minutoExtraForzado })})` : ""}`, "exito");
+    EOF.toast(`Guardado: ${window.EOFRevision ? EOFRevision.etiqueta(body).toLowerCase().replace(/\b(fvs|var)\b/g, (x) => x.toUpperCase()) : (ETIQUETAS_EVENTO[body.tipo] || body.tipo)}${tocaCronometro ? ` (${formatMinutoEvento({ minuto: minutoForzado, minuto_extra: minutoExtraForzado })})` : ""}`, "exito");
   } catch (err) {
     EOF.toast("Error: " + err.message, "error");
   }
@@ -9813,7 +9829,7 @@ document.getElementById("formEventoPartido").addEventListener("submit", async (e
 
 async function eliminarEventoPartido(eventoId) {
   if (!EVENTOS_PARTIDO_RESULTADO_ID) return;
-  if (!(await EOF.confirmar("¿Seguro que quieres eliminar este evento?", { peligroso: true, textoConfirmar: "Eliminar" }))) return;
+  if (!(await EOF.confirmar(window.EOFRevision ? EOFRevision.textoEliminar(EVENTOS_PARTIDO_CACHE[eventoId]) : "¿Seguro que quieres eliminar este evento?", { peligroso: true, textoConfirmar: "Eliminar" }))) return;
   try {
     await apiFetch(`/api/results/${EVENTOS_PARTIDO_RESULTADO_ID}/eventos/${eventoId}`, { method: "DELETE" });
     await cargarEventosPartido(EVENTOS_PARTIDO_RESULTADO_ID);
@@ -29084,7 +29100,7 @@ function reunPintarListas() {
       <button type="button" class="an-btn an-btn-sec" data-reun-det="${g.grup}">Editar</button>
       <button type="button" class="an-btn an-btn-sec reun-peligro" data-reun-cancelar="${g.grup}">Cancelar</button>
     </div></div>`;
-  }).join("") : '<p class="reun-vacio">No hay reuniones confirmadas. Confírmalas desde la pestaña Calendario con la herramienta «Confirmar reunión».</p>';
+  }).join("") : '<p class="reun-vacio">No hay reuniones confirmadas. Confírmalas desde la pestaña Disponibilidad con la herramienta «Confirmar reunión».</p>';
   if (idx.finalizadas.length) {
     lr.innerHTML += `<h5 class="reun-sub-fin">Finalizadas (${idx.finalizadas.length})</h5>` + idx.finalizadas.map((g) => {
       const quien = (idx.votos.get(g.ini) || []).map((pid) => escapeHtml(idx.nombre.get(pid) || "?"));

@@ -67,7 +67,7 @@
       // Páginas públicas que se abren dentro del panel, en un frame (ver marcos-enlaces.js).
       { t: "Formulario de acreditaciones", ic: "comunicado", tab: "formAcreditaciones" },
       { t: "Mis acreditaciones", ic: "check", tab: "misAcreditaciones" },
-      { t: "Solicitar reunión", ic: "calendario", tab: "formReuniones" },
+      { t: "Mis reuniones y actas", ic: "calendario", tab: "formReuniones" },
       { t: "Mi currículum", ic: "curriculum", tab: "curriculum" }
     ]},
     { titulo: "Audiencia", items: [

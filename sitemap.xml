@@ -11,25 +11,21 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://elotrofutbol.eu/</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://elotrofutbol.eu/calendario</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://elotrofutbol.eu/noticias-rapidas</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://elotrofutbol.eu/galerias</loc>
-    <lastmod>2026-11-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -50,13 +46,11 @@
   </url>
   <url>
     <loc>https://elotrofutbol.eu/resumenes</loc>
-    <lastmod>2026-11-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://elotrofutbol.eu/galeria-general</loc>
-    <lastmod>2026-11-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
@@ -97,13 +91,11 @@
   </url>
   <url>
     <loc>https://elotrofutbol.eu/clasificacion</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://elotrofutbol.eu/estadisticas</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -121,7 +113,6 @@
   </url>
   <url>
     <loc>https://elotrofutbol.eu/predicciones</loc>
-    <lastmod>2026-10-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
   </url>

@@ -1,0 +1,31 @@
+/* Edición del partido: motivo de tarjeta, segunda amarilla y revisión FVS/VAR con cambio de tarjeta. */
+#ev_motivo_wrap{max-width:420px;}
+.rev-caja{border:1px solid var(--borde);border-radius:12px;padding:12px 14px 14px;margin:14px 0 0;min-width:0;}
+.rev-caja legend{padding:0 6px;font-weight:700;font-size:.85rem;color:var(--marino);}
+.rev-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;}
+.rev-fila label{font-size:.75rem;}
+.rev-tarjeta{margin-top:12px;padding-top:12px;border-top:1px dashed var(--borde);display:grid;gap:10px;}
+.rev-tarjeta[hidden],.rev-caja[hidden],#ev_tarjeta_quien[hidden]{display:none;}
+.rev-resumen{margin:0;font-weight:600;font-size:.9rem;}
+.rev-resumen:empty{display:none;}
+.rev-aviso,.rev-avisos{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #e8b923;background:rgba(232,185,35,.12);font-size:.86rem;line-height:1.45;color:inherit;}
+.rev-aviso[hidden],.rev-avisos[hidden]{display:none;}
+.rev-avisos{margin:0 0 12px;}
+.rev-avisos strong{display:block;margin-bottom:4px;}
+.rev-avisos ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;}
+.rev-avisos li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
+.rev-avisos button{border:1px solid currentColor;background:none;color:inherit;border-radius:8px;padding:4px 10px;font:inherit;font-weight:600;cursor:pointer;}
+.rev-sub{display:block;font-size:.8rem;opacity:.8;margin-top:2px;}
+.rev-chip{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid var(--borde);font-size:.75rem;font-weight:700;margin-right:4px;}
+[data-theme="dark"] .rev-caja legend{color:inherit;}
+/* Fila del evento: equipo, tipo, minuto, descuento y dorsal arriba; jugador y asistencia, a lo ancho debajo
+   (antes el nombre del jugador quedaba en una casilla de 100 px). */
+#formEventoPartido .row-evento{grid-template-columns:repeat(12,minmax(0,1fr));}
+#formEventoPartido .row-evento>div{grid-column:span 2;}
+#formEventoPartido .row-evento>div:nth-child(2){grid-column:span 4;}
+#formEventoPartido #ev_jugador_wrap,#formEventoPartido #ev_asistencia_wrap{grid-column:span 6;}
+#formEventoPartido #ev_asistencia_wrap{flex-direction:column;align-items:stretch;}
+@media (max-width:700px){
+  #formEventoPartido .row-evento>div{grid-column:span 6;}
+  #formEventoPartido .row-evento>div:nth-child(2),#formEventoPartido #ev_jugador_wrap,#formEventoPartido #ev_asistencia_wrap{grid-column:1/-1;}
+}

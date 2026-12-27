@@ -74,6 +74,8 @@ const MAM_ETIQUETAS = {
   amarilla: "Tarjeta amarilla",
   doble_amarilla: "Doble amarilla",
   roja: "Tarjeta roja",
+  tarjeta_anulada: "Tarjeta anulada",
+  nota: "Nota",
   cambio: "Cambio",
   penalti_fallado: "Penalti fallado",
   var: "Revisión VAR",
@@ -101,6 +103,8 @@ const MAM_VAR_MOTIVOS = {
   penalti: "Posible penalti",
   roja: "Posible tarjeta roja",
   amarilla: "Posible tarjeta amarilla",
+  doble_amarilla: "Segunda amarilla",
+  identidad: "Confusión de identidad",
   falta: "Posible falta",
   fuera_juego: "Posible fuera de juego",
   mano: "Posible mano",
@@ -116,7 +120,7 @@ const MAM_TIPOS_SIN_EQUIPO = [
   "inicio_partido", "descanso", "fin_descanso",
   "pausa_hidratacion", "fin_pausa_hidratacion",
   "partido_retrasado", "partido_anulado",
-  "fin_partido", "otro", "anadido",
+  "fin_partido", "otro", "anadido", "nota",
 ];
 
 // Tipos de la tanda de penaltis: se registran con su propio botón/modal

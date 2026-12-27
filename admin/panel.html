@@ -31,7 +31,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=79562982">
+<link rel="stylesheet" href="/css/style.css?v=a939245a">
 <link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 <!-- Sistema de foco de imagen (mismo CSS que la web pública, ver js/foco.js). -->
 <link rel="stylesheet" href="/css/foco.css?v=c8652610">
@@ -108,6 +108,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/movil-responsive.css?v=82f177ab">
 <link rel="stylesheet" href="/admin/css/movil-app.css?v=ac9989d1">
 <link rel="stylesheet" href="/admin/css/movil-app-pro.css?v=90df552d">
+<link rel="stylesheet" href="/admin/css/revision-tarjetas.css?v=58554c33">
+<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=921cb6b2">
 <link rel="stylesheet" href="/admin/css/reuniones-panel.css?v=1abf3ab9">
 <link rel="stylesheet" href="/admin/css/cargos-equipo.css?v=17198da1">
 <link rel="stylesheet" href="/admin/css/excepcionalidades.css?v=17b14950">
@@ -228,7 +230,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <button data-grupo="comunidad" data-tab="comunicados" id="tabComunicados" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14.5 2 2 4-4.5"/></svg>Comunicados</button>
     <button data-grupo="comunidad" data-tab="formAcreditaciones" id="tabFormAcreditaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14.5 2 2 4-4.5"/></svg>Acreditaciones</button>
     <button data-grupo="comunidad" data-tab="misAcreditaciones" id="tabMisAcreditaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/><path d="m15 16 1.5 1.5L19 15"/></svg>Mis acreditaciones</button>
-    <button data-grupo="comunidad" data-tab="formReuniones" id="tabFormReuniones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Solicitar reunión</button>
+    <button data-grupo="comunidad" data-tab="formReuniones" id="tabFormReuniones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Mis reuniones y actas</button>
     <button data-grupo="comunidad" data-tab="curriculum" id="tabCurriculum" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M8.8 17c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4"/></svg>Currículum</button>
     <button data-grupo="admin" data-tab="usuarios" id="tabUsuarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Usuarios</button>
     <button data-grupo="admin" data-tab="funcionalidades" id="tabFuncionalidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1.5 7-6.5-3.5L5 21.5l1.5-7-5-5 7-1z"/></svg>Funcionalidades<span class="tab-badge-pendientes" id="badgeFuncionalidadesPendientes" style="display:none;">0</span></button>
@@ -1024,8 +1026,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
              que se muestra en modo edición o justo después de crear un
              resultado que no esté "Por jugar". -->
         <div id="bloqueEventosPartido" style="display:none">
-          <h4 class="titulo-eventos-partido">Goles y tarjetas</h4>
-          <p class="ayuda-editor">Añade aquí los goles, amarillas y rojas del partido, con el minuto y (opcionalmente) el dorsal y/o el nombre del jugador. Puedes rellenar solo el dorsal, solo el nombre, o los dos. Se mostrarán al hacer clic en el partido en la web pública.</p>
+          <h4 class="titulo-eventos-partido">Goles, tarjetas y revisiones</h4>
+          <div id="avisosEventosPartido" class="rev-avisos" hidden></div>
+          <p class="ayuda-editor">Añade aquí los goles, tarjetas, cambios y revisiones FVS o VAR del partido, con el minuto y (opcionalmente) el dorsal y/o el nombre del jugador. Si una revisión cambia una tarjeta, elige «Revisión FVS / VAR»: la tarjeta se corrige sola. Se mostrarán al hacer clic en el partido en la web pública.</p>
           <button type="button" class="btn-minuto-a-minuto btn-minuto-a-minuto-destacado" id="btnAbrirMinutoAMinutoDesdeForm" style="display:none">⚽ Abrir panel de Minuto a Minuto</button>
 
           <div id="listaEventosPartido" class="lista-eventos-partido"></div>
@@ -1045,13 +1048,14 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
                 <select id="ev_tipo">
                   <option value="gol">Gol</option>
                   <option value="gol_pp">Gol en propia puerta</option>
-                  <option value="gol_var">Gol anulado (VAR)</option>
+                  <option value="gol_var">Gol anulado (VAR / FVS)</option>
                   <option value="amarilla">Tarjeta amarilla</option>
-                  <option value="doble_amarilla">Doble amarilla</option>
+                  <option value="doble_amarilla">Doble amarilla (segunda y expulsión)</option>
                   <option value="roja">Tarjeta roja</option>
+                  <option value="var">Revisión FVS / VAR (y cambio de tarjeta)</option>
                   <option value="cambio">Cambio</option>
                   <option value="penalti_fallado">Penalti fallado</option>
-                  <option value="var">Revisión VAR</option>
+                  <option value="tarjeta_anulada">Tarjeta anulada (tras revisión)</option>
                   <option value="nota">Nota</option>
                   <option value="pausa_hidratacion">Pausa de hidratación</option>
                   <option value="fin_pausa_hidratacion">Se reanuda el partido (tras hidratación)</option>
@@ -1091,6 +1095,35 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
               <label for="ev_nota" id="ev_nota_label">Nota</label>
               <textarea id="ev_nota" rows="2" maxlength="500" placeholder="Comentario o apunte sobre el minuto (no suma gol ni tarjeta)"></textarea>
             </div>
+            <!-- Tarjetas: motivo y aviso de segunda amarilla. Revisión FVS/VAR: ver admin/js/revision-tarjetas.js -->
+            <div id="ev_motivo_wrap" style="display:none">
+              <label for="ev_motivo">Motivo de la tarjeta (opcional)</label>
+              <input type="text" id="ev_motivo" maxlength="80" list="ev_motivo_lista" placeholder="Ej. Protestas">
+              <datalist id="ev_motivo_lista"><option value="Falta"><option value="Juego peligroso"><option value="Protestas"><option value="Pérdida de tiempo"><option value="Simulación"><option value="Mano"><option value="Conducta antideportiva"><option value="Ocasión manifiesta de gol"><option value="Conducta violenta"></datalist>
+            </div>
+            <div id="ev_aviso_tarjeta" class="rev-aviso" role="status" hidden></div>
+            <fieldset id="ev_revision" class="rev-caja" hidden>
+              <legend>Revisión de vídeo</legend>
+              <div class="rev-fila">
+                <div><label for="ev_var_sistema">Sistema</label>
+                  <select id="ev_var_sistema"><option value="fvs">FVS (la piden los entrenadores)</option><option value="var">VAR</option></select></div>
+                <div><label for="ev_var_motivo">Qué se revisa *</label>
+                  <select id="ev_var_motivo"><option value="">Elige la jugada…</option><option value="gol">Gol / no gol</option><option value="penalti">Penalti / no penalti</option><option value="roja">Tarjeta roja</option><option value="doble_amarilla">Segunda amarilla</option><option value="amarilla">Tarjeta amarilla</option><option value="identidad">Confusión de identidad</option><option value="fuera_juego">Fuera de juego</option><option value="mano">Mano</option><option value="falta">Falta</option><option value="otra">Otra jugada</option></select></div>
+                <div><label for="ev_var_decision">Resultado</label>
+                  <select id="ev_var_decision"><option value="revisando">En revisión</option><option value="mantiene">Se mantiene la decisión</option><option value="cambia">Se cambia la decisión</option></select></div>
+              </div>
+              <div id="ev_tarjeta_bloque" class="rev-tarjeta" hidden>
+                <div class="rev-fila">
+                  <div><label for="ev_tarjeta_evento">Tarjeta que cambia</label><select id="ev_tarjeta_evento"></select></div>
+                  <div id="ev_tarjeta_despues_wrap"><label for="ev_tarjeta_despues">Se queda en</label><select id="ev_tarjeta_despues"></select></div>
+                </div>
+                <div id="ev_tarjeta_quien" class="rev-fila">
+                  <div><label for="ev_tarjeta_jugador" id="ev_tarjeta_jugador_label">Jugador</label><input type="text" id="ev_tarjeta_jugador" maxlength="120" list="ev_tarjeta_jugadores" autocomplete="off"><datalist id="ev_tarjeta_jugadores"></datalist></div>
+                  <div><label for="ev_tarjeta_equipo">Equipo del jugador</label><select id="ev_tarjeta_equipo"><option value="local">Local</option><option value="visitante">Visitante</option></select></div>
+                </div>
+                <p id="ev_tarjeta_resumen" class="rev-resumen" aria-live="polite"></p>
+              </div>
+            </fieldset>
             <div id="ev_bajar_gol_wrap" class="checkbox-line" style="display:none">
               <input type="checkbox" id="ev_bajar_gol">
               <label for="ev_bajar_gol" style="margin:0;">El gol ya se había sumado al marcador (bajar 1 gol al equipo elegido arriba)</label>
@@ -1868,18 +1901,25 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 
     <!-- HISTORIAL DE ACCIONES (solo admins) -->
     <div class="subpanel" id="subpanel-reuniones">
-      <header class="func-head"><span class="func-head-ico celeste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><div class="func-head-txt"><h3>Reuniones</h3><p>Convoca reuniones con el equipo: abre franjas, mira quién puede y cuándo, y confirma con enlace de videollamada. Se actualiza en vivo.</p></div><div class="func-head-acc"><span class="reun-vivo" title="Los datos se actualizan solos"><i aria-hidden="true"></i>En vivo</span></div></header>
+      <header class="func-head"><span class="func-head-ico celeste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><div class="func-head-txt"><h3>Reuniones</h3><p>Reuniones periódicas y extraordinarias con sus actas oficiales. Para citas sueltas, abre franjas en Disponibilidad y confirma cuando el equipo responda.</p></div><div class="func-head-acc"><span class="reun-vivo" title="Los datos se actualizan solos"><i aria-hidden="true"></i>En vivo</span></div></header>
       <p id="reunAjEstado" class="an-aviso" style="display:none;"></p>
       <nav class="reun-tabs" id="reunTabs" aria-label="Secciones de reuniones">
-        <button type="button" class="reun-tab activo" data-sec="agenda">Agenda</button>
-        <button type="button" class="reun-tab" data-sec="calendario">Calendario</button>
-        <button type="button" class="reun-tab" data-sec="reuniones">Reuniones <span class="reun-n" id="reunNReuniones">0</span></button>
+        <button type="button" class="reun-tab activo" data-sec="oficial">Calendario</button>
+        <button type="button" class="reun-tab" data-sec="actas">Actas</button>
+        <span class="reun-tab-sep" aria-hidden="true"></span>
+        <button type="button" class="reun-tab" data-sec="agenda">Agenda de citas</button>
+        <button type="button" class="reun-tab" data-sec="calendario">Disponibilidad</button>
+        <button type="button" class="reun-tab" data-sec="reuniones">Citas <span class="reun-n" id="reunNReuniones">0</span></button>
         <button type="button" class="reun-tab" data-sec="participantes">Participantes <span class="reun-n" id="reunNPersonas">0</span></button>
         <button type="button" class="reun-tab" data-sec="ajustes">Ajustes</button>
         <button type="button" class="an-btn an-btn-sec reun-actualizar" id="reunActualizar">Actualizar</button>
       </nav>
 
-      <div class="reun-sec" data-sec="agenda">
+      <!-- Reuniones oficiales y actas: admin/js/reuniones-oficiales.js -->
+      <div class="reun-sec" data-sec="oficial" id="reofCalendario"><p class="reun-vacio">Cargando calendario…</p></div>
+      <div class="reun-sec" data-sec="actas" id="reofActas" hidden></div>
+
+      <div class="reun-sec" data-sec="agenda" hidden>
         <div id="reunAgenda"><p class="reun-vacio">Cargando agenda…</p></div>
       </div>
 
@@ -3266,7 +3306,12 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
   </div>
 
   <!-- Solicitar reunión: página pública incrustada en un frame (se carga al abrir la pestaña por primera vez; admin/js/marcos-enlaces.js) -->
-  <div class="panel" id="panel-formReuniones" aria-label="Solicitar reunión">
+  <div class="panel" id="panel-formReuniones" aria-label="Reuniones">
+    <div id="reofEquipo">
+      <nav class="reof-eq-tabs" aria-label="Reuniones"><button type="button" class="activo" data-eq="oficial">Mis reuniones</button><button type="button" data-eq="actas">Actas y tareas</button><button type="button" data-eq="solicitar">Solicitar una cita</button></nav>
+      <div data-eq-sec="oficial"></div>
+      <div data-eq-sec="actas" hidden></div>
+    </div>
     <div class="marco-enlace" data-marco-url="/reuniones">
       <div class="marco-barra">
         <strong>Solicitar reunión</strong>
@@ -4763,7 +4808,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/notis-vivo.js?v=4240b32f"></script>
 <script src="/js/visor-media.js?v=53453932"></script>
 <script src="/js/vendor/purify.min.js?v=fc42f9bf"></script>
-<script src="/js/config.js?v=6cc1c766"></script>
+<script src="/js/config.js?v=d4b37ae7"></script>
 <script src="/js/clubs.js?v=66edcfe5"></script>
 <script src="/js/clubs-redes.js?v=fd46e9ee"></script>
 <script src="/js/corrector-formato.js?v=f2d089f6"></script>
@@ -4771,18 +4816,21 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/js/vendor/qrcode.js"></script>
 <script src="/admin/js/historial-versiones.js?v=f291777a"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
-<script src="/admin/js/admin.js?v=419bbe38"></script>
+<script src="/admin/js/admin.js?v=4392796a"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
-<script src="/admin/js/menu-lateral.js?v=c7c8c2da"></script>
+<script src="/admin/js/menu-lateral.js?v=a7c9de96"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
 <script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
 <script src="/admin/js/movil-app-pro.js?v=c7f2990e" defer></script>
 <script src="/admin/js/selector-fecha-modal.js?v=c42480c2"></script>
 <script src="/admin/js/dropzone-global.js?v=190691b5"></script>
-<script src="/admin/js/minuto-a-minuto.js?v=4e03c6be"></script>
+<script src="/admin/js/minuto-a-minuto.js?v=7f3cd1b7"></script>
+<script src="/admin/js/revision-tarjetas.js?v=92a83b8b"></script>
+<script src="/admin/js/acta-pdf.js?v=9d10ffe7"></script>
+<script src="/admin/js/reuniones-oficiales.js?v=d5c8da0c"></script>
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>

@@ -2,14 +2,11 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /panel
-Disallow: /newsletter_preview
-Disallow: /mantenimiento
 Disallow: /api/
-Disallow: /contenido
-Disallow: /panel-analiticas
 Disallow: /*?preview=
 Disallow: /*&preview=
 
+Sitemap: https://elotrofutbol.eu/sitemap-index.xml
 Sitemap: https://elotrofutbol.eu/sitemap.xml
 Sitemap: https://elotrofutbol.eu/sitemap-noticias.xml
 Sitemap: https://elotrofutbol.eu/sitemap-clubes.xml

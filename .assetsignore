@@ -40,3 +40,4 @@ __pycache__
 *.swp
 package.json
 package-lock.json
+_t.html

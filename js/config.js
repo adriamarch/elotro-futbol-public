@@ -1063,6 +1063,7 @@ const ETIQUETAS_EVENTO_PUBLICO = {
   amarilla: "Tarjeta amarilla",
   doble_amarilla: "Doble amarilla",
   roja: "Tarjeta roja",
+  tarjeta_anulada: "Tarjeta anulada",
   cambio: "Cambio",
   penalti_fallado: "Penalti fallado",
   var: "Revisión VAR",
@@ -1090,6 +1091,8 @@ const VAR_MOTIVOS_PUBLICO = {
   penalti: "Posible penalti",
   roja: "Posible tarjeta roja",
   amarilla: "Posible tarjeta amarilla",
+  doble_amarilla: "Segunda amarilla",
+  identidad: "Confusión de identidad",
   falta: "Posible falta",
   fuera_juego: "Posible fuera de juego",
   mano: "Posible mano",
@@ -1100,6 +1103,14 @@ const VAR_DECISIONES_PUBLICO = {
   mantiene: "Se mantiene la decisión",
   cambia: "Se cambia la decisión",
 };
+// Cambio de tarjeta tras una revisión (VAR o FVS): «Roja → Amarilla», «Segunda amarilla → Anulada»...
+const TARJETA_REVISION_PUBLICO = { ninguna: "Sin tarjeta", amarilla: "Amarilla", doble_amarilla: "Segunda amarilla", roja: "Roja" };
+function cambioTarjetaTexto(ev) {
+  if (!ev || !ev.tarjeta_antes || !ev.tarjeta_despues) return "";
+  const antes = TARJETA_REVISION_PUBLICO[ev.tarjeta_antes] || "";
+  if (ev.tarjeta_antes === ev.tarjeta_despues) return `${antes}: cambia de jugador`;
+  return `${antes} → ${ev.tarjeta_despues === "ninguna" ? "Anulada" : TARJETA_REVISION_PUBLICO[ev.tarjeta_despues] || ""}`;
+}
 
 // Eventos que son un hito del propio partido (no de un equipo/jugador
 // concreto): se pintan sin escudo/etiqueta de equipo.
@@ -1136,6 +1147,9 @@ function iconoEventoPublico(tipo) {
       <rect x="${doble ? 11 : 7}" y="4" width="8" height="12" rx="1.5" fill="${color}" transform="rotate(8 ${doble ? 15 : 11} 10)"/>
     </svg>`;
   }
+  if (tipo === "tarjeta_anulada") {
+    return `<svg class="mev-icono" viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="8" height="12" rx="1.5" fill="#9aa3af" transform="rotate(8 11 10)"/><path d="M4 19L20 4" stroke="#d1132e" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
   if (tipo === "cambio") {
     return `<svg class="mev-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>`;
   }
@@ -1170,6 +1184,9 @@ function iconoEventoPublico(tipo) {
 // el gol de penalti (gol con es_penalti = 1), que se rotula aparte.
 function etiquetaEventoPublico(ev) {
   if (ev.tipo === "gol" && ev.es_penalti) return "Gol de penalti";
+  // FVS (Football Video Support): la revisión a petición de los entrenadores, en Primera Federación.
+  if (ev.var_sistema === "fvs" && ev.tipo === "var") return "Revisión FVS";
+  if (ev.var_sistema === "fvs" && ev.tipo === "gol_var") return "Gol anulado (FVS)";
   return ETIQUETAS_EVENTO_PUBLICO[ev.tipo] || ev.tipo;
 }
 
@@ -1212,12 +1229,12 @@ function detalleJugadorEventoPublico(ev) {
   if (ev.tipo === "var") {
     const partes = [
       VAR_MOTIVOS_PUBLICO[ev.var_motivo],
-      VAR_DECISIONES_PUBLICO[ev.var_decision],
+      cambioTarjetaTexto(ev) || VAR_DECISIONES_PUBLICO[ev.var_decision],
       ev.jugador ? escapeHtml(ev.jugador) : "",
     ].filter(Boolean);
     return partes.length ? " · " + partes.join(" · ") : "";
   }
-  if (ev.tipo === "amarilla" || ev.tipo === "doble_amarilla" || ev.tipo === "roja") {
+  if (["amarilla", "doble_amarilla", "roja", "tarjeta_anulada"].includes(ev.tipo)) {
     const partes = [ev.jugador ? escapeHtml(ev.jugador) : "", ev.motivo_tarjeta ? "Motivo: " + escapeHtml(ev.motivo_tarjeta) : ""].filter(Boolean);
     return partes.length ? " · " + partes.join(" · ") : "";
   }
@@ -1434,7 +1451,7 @@ function alineacionesHTML(alineaciones) {
 // entrando realmente, se recalcula un once "en vivo" a partir de esa
 // alineación inicial más los eventos de tipo "cambio" ya registrados:
 // - "jugador" en el evento de cambio es quien ENTRA.
-// - "jugador_asistencia" en el evento de cambio es quien SALE.
+// - "jugador_sale" en el evento de cambio es quien SALE (en eventos muy antiguos, "jugador_asistencia").
 // El que entra hereda la posición (x/y) del que sale en el campo, para
 // no tener que guardar coordenadas nuevas a mano en cada cambio; si no
 // se pudo identificar al que sale (nombre no coincide con nadie de la
@@ -1456,7 +1473,7 @@ function alineacionesConCambiosAplicados(alineaciones, eventos, estado) {
   return alineaciones.map((a) => {
     const jugadores = (a.jugadores || []).map((j) => ({ ...j }));
     cambiosOrdenados.forEach((ev) => {
-      const { dorsal: dorsalSale, nombre: nombreSale } = separarDorsalYJugadorPublico(ev.jugador_asistencia);
+      const { dorsal: dorsalSale, nombre: nombreSale } = separarDorsalYJugadorPublico(ev.jugador_sale || ev.jugador_asistencia);
       const { dorsal: dorsalEntra, nombre: nombreEntra } = separarDorsalYJugadorPublico(ev.jugador);
       if (!nombreSale && !dorsalSale) return; // sin jugador identificado que sale, no se puede saber a quién sustituye en el campo
       const sale = jugadores.find((j) =>
