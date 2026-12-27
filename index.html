@@ -80,10 +80,10 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 .eof-rail-portada{display:none;}
 @media (min-width:1620px){
   main.wrap:has(> .eof-rail-portada){position:relative;}
-  .eof-rail-portada{display:block;position:absolute;top:0;bottom:0;width:160px;}
+  .eof-rail-portada{display:block;position:absolute;top:220px;bottom:0;width:160px;}
   .eof-rail-portada-izq{left:-185px;}
   .eof-rail-portada-der{right:-185px;}
-  .eof-rail-portada > [data-eof-ad]{position:sticky;top:110px;}
+  .eof-rail-portada > [data-eof-ad]{position:sticky;top:max(150px, calc((100vh - 600px) / 2));}
 }
 </style>
 <link rel="stylesheet" href="css/mejoras-globales.css?v=1786b165">
