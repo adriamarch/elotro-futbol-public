@@ -41,7 +41,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
      "mam-abierto" sí se añadía) pero sin ningún estilo aplicado: sin
      position:fixed, sin z-index, sin fondo... por eso el clic parecía
      "no hacer nada" (solo el salto del overflow:hidden del body). -->
-<meta name="eof-analiticas-js" content="/admin/js/analiticas-panel.js?v=30cf0a0e">
+<meta name="eof-analiticas-js" content="/admin/js/analiticas-panel.js?v=855f4fb7">
+<meta name="eof-mapas-js" content="/admin/js/mapas-analiticas.js?v=25dff630">
 <link rel="stylesheet" href="/admin/css/admin.css?v=e4635a9d">
 <link rel="stylesheet" href="/admin/css/lectores.css?v=2bc5897b">
 <link rel="stylesheet" href="/admin/css/modales.css?v=3e09f655">
@@ -97,7 +98,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/ruta-bienvenida.css?v=8c3eb99c">
 <link rel="stylesheet" href="/admin/css/insignias-hitos.css?v=b300326f">
 <link rel="stylesheet" href="/admin/css/racha-celebracion.css?v=7b1f9b28">
-<link rel="stylesheet" href="/admin/css/analiticas-panel.css?v=0f094eca">
+<link rel="stylesheet" href="/admin/css/analiticas-panel.css?v=1379301f">
 <link rel="stylesheet" href="/admin/css/menu-lateral.css?v=b2c16837">
 <link rel="stylesheet" href="/admin/css/resultados-mejoras.css?v=76c13c57">
 <link rel="stylesheet" href="/admin/css/estadisticas-cuenta.css?v=56eb2dc6">
@@ -3354,6 +3355,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
       </div>
       <nav class="an-tabs" role="tablist" aria-label="Secciones de analíticas">
         <button type="button" role="tab" data-vista="resumen">Resumen</button>
+        <button type="button" role="tab" data-vista="directo">En directo</button>
+        <button type="button" role="tab" data-vista="lugares">De dónde son</button>
         <button type="button" role="tab" data-vista="noticias">Noticias</button>
         <button type="button" role="tab" data-vista="audiencia">Lectores</button>
         <button type="button" role="tab" data-vista="contenido">Contenido</button>
@@ -3361,10 +3364,10 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
         <button type="button" role="tab" data-vista="google" id="anTabGoogle" hidden>Google</button>
       </nav>
     </div>
-    <div id="anCuerpo" class="an-cuerpo" aria-live="polite"></div>
+    <div id="anCuerpo" class="an-cuerpo"></div>
     <div class="an-final">
-      <span id="anActualizado"></span><span id="anSinGoogle" hidden>Google Search Console no está conectado.</span>
-      <span class="an-final-acc"><button type="button" id="btnActualizarAnaliticas">Actualizar</button><button type="button" id="btnExportarAnaliticas">Descargar tablas</button><button type="button" id="btnBorrarDatos" class="peligro">Borrar datos guardados</button></span>
+      <span id="anActualizado"></span><span id="anEstado" role="status"></span><span id="anSinGoogle" hidden>Google Search Console no está conectado.</span>
+      <span class="an-final-acc"><button type="button" id="btnPausaAnaliticas">Pausar el directo</button><button type="button" id="btnActualizarAnaliticas">Actualizar</button><button type="button" id="btnExportarAnaliticas">Descargar tablas</button><button type="button" id="btnBorrarDatos" class="peligro">Borrar datos guardados</button></span>
     </div>
   </div>
 
