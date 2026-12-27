@@ -4396,8 +4396,35 @@ function esRutaNoIndexable(url) {
   return RUTAS_NOINDEX.some((patron) => patron.test(url.pathname));
 }
 
+// BLOQUEO DE ESTADÍSTICAS: los datos de estas categorías no son correctos, así que no se sirven
+// (ni las estadísticas de la liga ni las plantillas de sus clubes). Para reactivarlas: dejar la
+// lista vacía y volver a poner la categoría en estadisticas.html y js/estadisticas.js.
+const COMPETICIONES_BLOQUEADAS = ["segunda_federacion"];
+
+function sinEstadisticasBloqueadas(env, origen) {
+  const assets = env.ASSETS;
+  const noHay = () => new Response("No disponible", { status: 404, headers: { "Cache-Control": "no-store" } });
+  return {
+    ...env,
+    ASSETS: {
+      async fetch(peticion) {
+        const ruta = new URL(peticion.url || peticion, origen).pathname.toLowerCase();
+        for (const comp of COMPETICIONES_BLOQUEADAS) {
+          if (ruta === `/data/estadisticas/${comp}.json`) return noHay();
+          if (!ruta.startsWith("/data/jugadores/")) continue;
+          const r = await assets.fetch(new Request(new URL(`/data/estadisticas/${comp}.json`, origen)));
+          const datos = r.ok ? await r.json().catch(() => null) : null;
+          if (((datos && datos.clubes) || []).some((c) => ruta === `/data/jugadores/${c.s}.json`)) return noHay();
+        }
+        return assets.fetch(peticion);
+      },
+    },
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
+    env = sinEstadisticasBloqueadas(env, new URL(request.url).origin);
     let respuesta = await manejadorPrincipal.fetch(request, env, ctx);
     respuesta = aplicarCSPSinAnuncios(respuesta, new URL(request.url), request.method);
     respuesta = permitirMarcoMismoOrigen(respuesta, new URL(request.url), request.method);

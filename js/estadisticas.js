@@ -13,7 +13,7 @@ fijarSeoBasico({
 // ?c=segunda_federacion&t=asistentes&club=...&temp=todas: la ficha del jugador
 // vuelve aquí con los mismos filtros con los que se llegó.
 const PARAMS_URL = new URLSearchParams(location.search);
-const COMPETICIONES_VALIDAS = ["hypermotion", "primera_federacion", "segunda_federacion"];
+const COMPETICIONES_VALIDAS = ["hypermotion", "primera_federacion"]; // Segunda Federación bloqueada: datos incorrectos
 const TIPOS_VALIDOS = ["goleadores", "asistentes", "participacion", "tarjetas", "mas_partidos"];
 let competicionActual = COMPETICIONES_VALIDAS.includes(PARAMS_URL.get("c")) ? PARAMS_URL.get("c") : "hypermotion";
 let grupoActual = "";
