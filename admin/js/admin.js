@@ -458,8 +458,8 @@ if (USER) {
     // siendo cosa exclusiva de un Responsable.
     const subtabRedesSociales = document.getElementById("subtabRedesSociales_btn");
     if (subtabRedesSociales) subtabRedesSociales.style.display = "none";
-    const subtabFuncLuto = document.getElementById("subtabFuncLuto_btn");
-    if (subtabFuncLuto) subtabFuncLuto.style.display = "none";
+    const subtabFuncDecoraciones = document.getElementById("subtabFuncDecoraciones_btn");
+    if (subtabFuncDecoraciones) subtabFuncDecoraciones.style.display = "none";
     const tabUsuarios = document.getElementById("tabUsuarios");
     if (tabUsuarios) tabUsuarios.style.display = "none";
     const subtabFuncNewsletter = document.getElementById("subtabFuncNewsletter_btn");
@@ -1344,7 +1344,7 @@ async function apiFetch(path, options = {}) {
 }
 
 // Sube una única imagen suelta (foto de perfil, una foto de una noticia,
-// etc.) y devuelve su URL en Cloudinary ya lista para pegar en el campo
+// etc.) y devuelve su URL en el almacén de fotos ya lista para pegar en el campo
 // correspondiente. A diferencia de la mediateca de "Subir contenido",
 // esta subida no queda guardada en ningún listado del panel: solo sirve
 // para conseguir la URL de la imagen.
@@ -1367,7 +1367,7 @@ async function subirImagenSuelta(file, opciones) {
   SUBIDAS_IMAGEN_EN_CURSO++;
   try {
     file = await eofAvifAJpeg(file);
-    // Subir una imagen suelta solo devuelve una URL de Cloudinary (no crea datos
+    // Subir una imagen suelta solo devuelve una URL de el almacén de fotos (no crea datos
     // de negocio), así que repetirla en la secundaria no puede duplicar nada
     // importante. Se intenta la base elegida por el circuito y, si es una caída
     // de la principal, la otra.
@@ -1542,7 +1542,11 @@ function eofAbrirAnaliticas() {
   if (!ANALITICAS_SCRIPT) {
     ANALITICAS_SCRIPT = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "/admin/js/analiticas-panel.js?v=3";
+      // La versión (?v=huella) sale de <meta name="eof-analiticas-js"> en panel.html, que
+      // herramientas/versionar-assets.mjs mantiene sola: así un cambio en analiticas-panel.js
+      // ya no se queda cacheado (antes era un ?v=3 fijo + 1 día de caché).
+      const meta = document.querySelector('meta[name="eof-analiticas-js"]');
+      s.src = (meta && meta.content) || "/admin/js/analiticas-panel.js?v=3";
       s.onload = resolve;
       s.onerror = () => {
         ANALITICAS_SCRIPT = null; // permite reintentar al volver a abrir la pestaña
@@ -1614,7 +1618,7 @@ function cargaSubtabFuncionalidades(subtab) {
   if (subtab === "historial") cargaHistorial();
   if (subtab === "reuniones") cargaReunionesAjustes();
   if (subtab === "redesSociales") cargaRedesSociales();
-  if (subtab === "luto") cargaLutoWeb();
+  if (subtab === "decoraciones") { cargaLutoWeb(); if (window.EOFDecoraciones) window.EOFDecoraciones.cargar(); }
   if (subtab === "equipos") cargaEquiposInfo();
   if (subtab === "informacion" && window.EOFOrganigrama) window.EOFOrganigrama.cargar();
   if (subtab === "informacion" && window.EOFGruposTrabajo) window.EOFGruposTrabajo.cargar(true);
@@ -2572,7 +2576,7 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
   });
 
   // Permite elegir una foto directamente del dispositivo: se sube a
-  // Cloudinary y la URL resultante se guarda sola (en un campo oculto),
+  // el almacén de fotos y la URL resultante se guarda sola (en un campo oculto),
   // como si se hubiera escrito a mano.
   const btnSubirImagen = fila.querySelector(".btn-subir-imagen");
   const inputImagenArchivo = fila.querySelector(".input-imagen-archivo");
@@ -2817,7 +2821,7 @@ function crearFilaTweet(url = "", posicion = "galeria", trasParrafo = 1) {
   return fila;
 }
 
-// ---------- Vídeos incrustados (YouTube o vídeo de la mediateca/Cloudinary) ----------
+// ---------- Vídeos incrustados (YouTube o vídeo de la mediateca) ----------
 // Comparten lista (#tweetsLista), selector de posición y guardado con los tweets: en el
 // array "imagenes" viajan como { tipo:"video", url, plataforma, posicion, titulo? }.
 // Espejo de datosVideoDesdeUrlServidor del worker (que es quien valida de verdad).
@@ -2825,9 +2829,8 @@ function datosVideoDesdeUrl(url) {
   const limpia = String(url || "").trim().replace(/^http:/i, "https:");
   const yt = limpia.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#/]|$)/i);
   if (yt) return { plataforma: "youtube", url: `https://www.youtube.com/watch?v=${yt[1]}`, id: yt[1] };
-  if (/^https:\/\/res\.cloudinary\.com\/[^/\s]+\/video\/upload\/\S+$/i.test(limpia)) return { plataforma: "cloudinary", url: limpia };
   // Vídeo subido a R2 (dominio propio). Misma plataforma "cloudinary" = vídeo de la mediateca.
-  if (/^https:\/\/media\.elotrofutbol\.media\/\S+\.(?:mp4|m4v|mov|webm|mkv|3gp)(?:\?\S*)?$/i.test(limpia)) return { plataforma: "cloudinary", url: limpia };
+  if (/^https:\/\/media\.elotrofutbol\.eu\/\S+\.(?:mp4|m4v|mov|webm|mkv|3gp)(?:\?\S*)?$/i.test(limpia)) return { plataforma: "cloudinary", url: limpia };
   return null;
 }
 
@@ -2843,7 +2846,7 @@ function crearFilaVideo(url = "", posicion = "galeria", trasParrafo = 1, titulo 
   fila.dataset.url = datos.url;
   fila.dataset.plataforma = datos.plataforma;
   // Vista previa sin iframes (la CSP del panel no admite YouTube): miniatura para YouTube y
-  // <video> nativo con los controles para un archivo de Cloudinary.
+  // <video> nativo con los controles para un archivo de el almacén de fotos.
   const vistaPrevia = datos.plataforma === "youtube"
     ? `<img class="fila-video-miniatura" src="https://i.ytimg.com/vi/${escapeHtml(datos.id)}/hqdefault.jpg" alt="Miniatura del vídeo de YouTube" loading="lazy">`
     : `<video class="fila-video-miniatura" src="${escapeHtml(datos.url)}#t=0.1" controls preload="metadata" playsinline></video>`;
@@ -2892,11 +2895,11 @@ if (btnAddVideo) {
     const url = await EOF.preguntar(
       "Pega la URL del vídeo a incrustar (YouTube o un vídeo ya subido a la mediateca)",
       "",
-      { placeholder: "https://www.youtube.com/watch?v=... o https://res.cloudinary.com/.../video/upload/..." }
+      { placeholder: "https://www.youtube.com/watch?v=... o https://media.elotrofutbol.eu/...mp4" }
     );
     if (url === null || !url) return;
     if (!crearFilaVideo(url.trim(), "galeria")) {
-      EOF.toast("Esa URL no es válida: solo se admiten vídeos de YouTube (youtube.com, youtu.be) o de la mediateca (res.cloudinary.com/.../video/upload/...).", "error");
+      EOF.toast("Esa URL no es válida: solo se admiten vídeos de YouTube (youtube.com, youtu.be) o de la mediateca (media.elotrofutbol.eu).", "error");
     }
   });
 }
@@ -3435,6 +3438,16 @@ const sugerenciasResultadoArticulo = document.getElementById("resultado_id_suger
 let RESULTADOS_ARTICULO_TODOS = [];
 let resultadoArticuloIndiceActivo = -1;
 
+// Orden de los buscadores de partido: primero los más cercanos a hoy (jugados o por jugar)
+// y al final los que no tienen fecha.
+function compararPorCercaniaAHoy(a, b) {
+  const distancia = (r) => {
+    const t = Date.parse(String(r.fecha_partido || "").replace(" ", "T"));
+    return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : Math.abs(t - Date.now());
+  };
+  return distancia(a) - distancia(b);
+}
+
 function etiquetaResultado(r) {
   const hayMarcador = r.goles_local !== null && r.goles_local !== undefined && r.goles_visitante !== null && r.goles_visitante !== undefined;
   const marcador = hayMarcador ? `${r.goles_local}-${r.goles_visitante}` : "vs";
@@ -3649,7 +3662,7 @@ function pintarSugerenciasResultadoArticulo() {
         return haystack.includes(texto);
       })
     : RESULTADOS_ARTICULO_TODOS
-  ).slice(0, 50); // limitado a 50 para no pintar cientos de filas de golpe
+  ).slice().sort(compararPorCercaniaAHoy); // sin tope; primero los más cercanos a hoy
 
   resultadoArticuloIndiceActivo = -1;
   const opcionNuevo = '<div class="autocompletar-resultado-item" data-id="__nuevo__">+ Nuevo resultado…</div>';
@@ -4300,10 +4313,10 @@ function comprobarBorradorLocalDeEmergencia() {
 // etiquetas HTML del editor), igual que valida el worker al guardar.
 const CONTENIDO_MIN = 1500;
 const CONTENIDO_MAX_BASE = 8000;
-const CONTENIDO_MAX_OPINION = 10000; // los artículos de opinión admiten más texto
+const CONTENIDO_MAX_AMPLIADO = 10000; // noticias y artículos de opinión admiten más texto
 // Máximo según el tipo elegido en el formulario (se lee en cada uso).
 function contenidoMaxActual() {
-  return document.getElementById("tipo")?.value === "opinion" ? CONTENIDO_MAX_OPINION : CONTENIDO_MAX_BASE;
+  return ["noticia", "opinion"].includes(document.getElementById("tipo")?.value) ? CONTENIDO_MAX_AMPLIADO : CONTENIDO_MAX_BASE;
 }
 const contadorCaracteres = document.getElementById("contadorCaracteres");
 
@@ -5095,7 +5108,7 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
   EOF_ACCIONES_EN_CURSO.add("L4074");
   try {
   // Si se pulsa "Guardar" mientras alguna foto todavía se está subiendo a
-  // Cloudinary (el botón de subir queda con la clase "subiendo" hasta que
+  // el almacén de fotos (el botón de subir queda con la clase "subiendo" hasta que
   // termina), esa foto en concreto todavía no tiene URL en su campo
   // oculto y obtenerImagenesFormulario() la descartaría en silencio: la
   // noticia se guardaría sin avisar de nada, con esa foto de menos. Se
@@ -6161,9 +6174,18 @@ function planSubidaGrupo(arts) {
 }
 // «Ya subida a redes»: alguien usó Compartir con esta noticia (subida_redes = 1) o, en previas/crónicas, con otra
 // del MISMO partido (2). Es el mismo aviso que sale dentro del modal Compartir, pero visible ya en el listado.
+// Una noticia programada (con hora y aún sin publicar) no está «subida» a redes, sino «programada».
+function programadaSinPublicar(a) {
+  return !!(a && a.programado_para && !a.publicado);
+}
 function badgeSubidaARedes(a) {
   if (!a || !a.subida_redes) return "";
   const tipoTxt = a.tipo === "previa" ? "previa" : (a.tipo === "cronica" ? "crónica" : "noticia");
+  if (programadaSinPublicar(a)) {
+    return a.subida_redes === 1
+      ? ` <span class="badge-subida-redes" title="Esta ${tipoTxt} ya está programada a redes. No hace falta volver a programarla.">✅ Ya programada a redes</span>`
+      : ` <span class="badge-subida-redes otra" title="Ya hay una ${tipoTxt} de este partido programada a redes: esta ya no hace falta.">✅ Partido ya programado a redes</span>`;
+  }
   if (a.subida_redes === 1) return ` <span class="badge-subida-redes" title="Esta ${tipoTxt} ya se ha subido a redes. No hace falta volver a subirla.">✅ Ya subida a redes</span>`;
   return ` <span class="badge-subida-redes otra" title="Ya hay una ${tipoTxt} de este partido subida a redes: esta ya no hace falta subirla.">✅ Partido ya subido a redes</span>`;
 }
@@ -7160,7 +7182,7 @@ const rVisitanteOtroEscudo = document.getElementById("r_visitante_otro_escudo");
 const rLocalOtroPreview = document.getElementById("r_local_otro_preview");
 const rVisitanteOtroPreview = document.getElementById("r_visitante_otro_preview");
 
-// URL ya subida a Cloudinary del escudo del equipo "otro" (local y
+// URL ya subida a el almacén de fotos del escudo del equipo "otro" (local y
 // visitante por separado). Se rellena al elegir un archivo y se manda
 // en el body del POST/PUT junto con el resto de campos del resultado.
 let escudoLocalOtroUrl = null;
@@ -7480,12 +7502,12 @@ function actualizarVisibilidadOtro(picker, wrap) {
 // ---------- Escudos personalizados: recorte ajustado + fondo transparente ----------
 // Antes de subir el escudo de un club "otro" (no está en el listado) se
 // comprueban dos cosas y, si falta alguna, se arregla aquí mismo en el
-// navegador con un <canvas> antes de mandarlo a Cloudinary:
+// navegador con un <canvas> antes de mandarlo a el almacén de fotos:
 //   1. Que la imagen no tenga márgenes vacíos: se recorta al bounding box
 //      real del escudo y se reescala para ocupar el lienzo entero.
 //   2. Que el fondo sea transparente: si se detecta un color de fondo
 //      sólido (el que domina el borde de la imagen), se hace transparente.
-// Así el escudo llega a Cloudinary ya limpio, sin depender de que quien
+// Así el escudo llega a el almacén de fotos ya limpio, sin depender de que quien
 // suba la imagen se haya acordado de recortarla o quitarle el fondo.
 
 // Distancia entre dos colores RGB (0-255 cada canal). Se usa tanto para
@@ -12091,7 +12113,7 @@ function crearAutocompletarPartido({ wrapperEl, inputEl, sugerenciasEl, hiddenEl
           return haystack.includes(texto);
         })
       : RESULTADOS_ARTICULO_TODOS
-    ).slice(0, 50); // limitado a 50 para no pintar cientos de filas de golpe
+    ).slice().sort(compararPorCercaniaAHoy); // sin tope; primero los más cercanos a hoy
 
     indiceActivo = -1;
     if (!filtrados.length) {
@@ -12444,7 +12466,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   }
 
   // ¿Este archivo hay que subirlo a mano a MediaFire (u otro) y pegar el enlace?
-  // Vídeos de más de 90 MB, o archivos que Cloudinary ha rechazado por peso.
+  // Vídeos de más de 90 MB, o archivos que el almacén de fotos ha rechazado por peso.
   function pideEnlace(item) {
     return !!item.necesitaEnlace || (esVideoArchivo(item.file) && item.file.size > LIMITE_VIDEO_BYTES_CLIENTE);
   }
@@ -12572,7 +12594,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   // ---------- Elegir portada de un vídeo antes de subirlo ----------
   // Reutiliza el mismo modal reproductor de la galería de "Ver contenido
   // subido" (#modalReproductorMedia), pero apuntando a una URL local del
-  // propio archivo (object URL) en vez de a Cloudinary, ya que el vídeo
+  // propio archivo (object URL) en vez de a el almacén de fotos, ya que el vídeo
   // todavía no se ha subido a ningún sitio.
   listaArchivos.addEventListener("click", (e) => {
     const idPortada = e.target.dataset.portada;
@@ -12624,7 +12646,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   // el último segundo de que el servidor lo va a rechazar (ver
   // LIMITE_VIDEO_BYTES en worker/src/index.js; se mantiene el mismo
   // valor aquí a propósito).
-  // Hasta 90 MB se sube como siempre (vía Cloudinary). Por encima, el vídeo NO
+  // Hasta 90 MB se sube como siempre (vía el almacén de fotos). Por encima, el vídeo NO
   // se sube desde aquí: la persona lo sube a mano a MediaFire (u otro servicio)
   // y pega el enlace en su fila (ver subirEnlaceExterno).
   const LIMITE_VIDEO_MB = 90;
@@ -12755,7 +12777,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   }
 
   // ---------- Fotos RAW (.raw, .dng, .cr2, .nef, .arw...) ----------
-  // Ningún navegador ni Cloudinary decodifica un RAW, pero casi todos llevan dentro un JPEG de vista previa
+  // Ningún navegador ni el almacén de fotos decodifica un RAW, pero casi todos llevan dentro un JPEG de vista previa
   // (en muchas cámaras, a tamaño completo). Se extrae ese JPEG en el navegador y la foto sigue el camino
   // normal (encuadre, ajuste de tamaño y subida) con el mismo nombre y extensión .jpg. El RAW original NO se sube.
   const EXTENSIONES_RAW_CLIENTE = ["raw", "dng", "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "orf", "rw2", "raf", "pef", "srw", "3fr", "erf", "mrw", "kdc", "dcr"];
@@ -13012,8 +13034,8 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   // lo único que permite mostrar el progreso real de la subida, algo
   // importante para vídeos pesados en su calidad original.
 
-  // ---------- Ajuste automático de fotos a los límites de Cloudinary ----------
-  // Cloudinary (plan actual) rechaza una imagen si pesa más de 10 MB O si tiene
+  // ---------- Ajuste automático de fotos a los límites de el almacén de fotos ----------
+  // el almacén de fotos (plan actual) rechaza una imagen si pesa más de 10 MB O si tiene
   // más de ~25 megapíxeles (cámaras de 45-60 MP o panorámicas fallaban aunque
   // pesasen poco). SOLO si una foto se pasa de alguno de los dos límites se
   // recodifica como JPEG con la mejor calidad que quepa; las que ya caben se
@@ -13021,7 +13043,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   // reintenta SOLA bajando un poco más calidad y resolución (4 niveles) ANTES de
   // pedirle nada a la persona. Se pierden los metadatos EXIF; la orientación se
   // conserva.
-  const LIMITE_FOTO_CLOUDINARY_BYTES = 10 * 1024 * 1024;
+  const LIMITE_FOTO_BYTES = 10 * 1024 * 1024;
   const LIMITE_FOTO_PIXELES = 24 * 1000 * 1000;
   const NIVELES_AJUSTE_FOTO = [
     { maxBytes: Math.floor(9.6 * 1024 * 1024), maxPixeles: 24e6, calidadMax: 0.92, calidadMin: 0.5 },
@@ -13098,7 +13120,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   // ---------- Reparación de fotos dañadas ----------
   // Casos habituales: JPG cortado a medias (subida/copia interrumpida), basura antes o
   // después de la imagen, o metadatos rotos. Primero se prueba la foto tal cual y luego
-  // con los bytes limpios; el navegador (que es más permisivo que Cloudinary) la dibuja
+  // con los bytes limpios; el navegador (que es más permisivo que el almacén de fotos) la dibuja
   // en un lienzo y se guarda como JPG nuevo. Si faltaba parte de la imagen, lo que no
   // se pueda recuperar saldrá en gris: por eso la tanda avisa de las que se repararon.
   function limpiarBytesJpeg(bytes) {
@@ -13177,7 +13199,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   }
 
   // ---------- HEIC/HEIF en navegadores que no lo decodifican (Chrome, Firefox, Edge) ----------
-  // Una foto HEIC de iPhone de 48 MP supera el límite de 25 MP de Cloudinary y,
+  // Una foto HEIC de iPhone de 48 MP supera el límite de 25 MP de el almacén de fotos y,
   // sin poder decodificarla, el panel no podía reducirla. Se convierte a JPG en el
   // propio navegador con libheif (versión JavaScript pura, sin WebAssembly: encaja
   // con la CSP del panel, que no permite eval ni wasm). Solo se carga la librería
@@ -13287,7 +13309,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
       catch (errTiff) { console.warn("No se pudo convertir el TIFF a JPG:", errTiff); FOTOS_NO_DECODIFICABLES.add(file); return file; }
     }
     const nivel = NIVELES_AJUSTE_FOTO[Math.min(nivelIdx, NIVELES_AJUSTE_FOTO.length - 1)];
-    let hacerlo = nivelIdx > 0 || file.size > LIMITE_FOTO_CLOUDINARY_BYTES;
+    let hacerlo = nivelIdx > 0 || file.size > LIMITE_FOTO_BYTES;
     if (!hacerlo) {
       const dim = await leerDimensionesFoto(file);
       hacerlo = !!dim && dim.w * dim.h > LIMITE_FOTO_PIXELES;
@@ -13334,7 +13356,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
         const estadoTxt = fila && fila.querySelector(".estado-txt");
         if (estadoTxt && esFotoItem) {
           if (item.nivelAjuste > 0) estadoTxt.textContent = `Reduciendo calidad para que el servidor la acepte (${item.nivelAjuste}/${NIVELES_AJUSTE_FOTO.length - 1})...`;
-          else if (item.file.size > LIMITE_FOTO_CLOUDINARY_BYTES) estadoTxt.textContent = "Optimizando foto (supera 10 MB)...";
+          else if (item.file.size > LIMITE_FOTO_BYTES) estadoTxt.textContent = "Optimizando foto (supera 10 MB)...";
         }
         item.ajustado = await ajustarFotoAlLimite(item.origen || item.file, item.nivelAjuste);
       }
@@ -13409,9 +13431,9 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
     }
   }
 
-  // ¿Cloudinary dice que el archivo está dañado o no es una imagen válida (y no que pese
+  // ¿el almacén de fotos dice que el archivo está dañado o no es una imagen válida (y no que pese
   // demasiado)? Se comprueba ANTES que el peso, porque su mensaje también empieza por
-  // "Cloudinary ha rechazado".
+  // "el almacén de fotos ha rechazado".
   function esRechazoPorArchivoDanado(err) {
     if (!err || err.esDuplicado || err.caidaPrimaria || err.status !== 400) return false;
     const m = err.message || "";
@@ -13423,7 +13445,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
   function esRechazoPorPeso(err) {
     if (!err || err.esDuplicado || err.caidaPrimaria) return false;
     if (err.status === 413) return true;
-    return err.status === 400 && /cloudinary ha rechazado|too large|demasiado pesad|file size|maximum|megapix|dimension|no puede superar/i.test(err.message || "");
+    return err.status === 400 && /too large|demasiado pesad|file size|maximum|megapix|dimension|no puede superar/i.test(err.message || "");
   }
 
   // Contenido MUY pesado: no se sube nada desde aquí. La persona sube el archivo
@@ -13538,7 +13560,7 @@ function activarSelectorVisibilidad(contenedor, inputOculto, valorInicial) {
             const cuerpo = JSON.parse(xhr.responseText);
             mensaje = cuerpo.error || mensaje;
             // "detail" trae el mensaje técnico real (p. ej. la respuesta
-            // exacta de Cloudinary cuando la subida falla ahí), útil para
+            // exacta de el almacén de fotos cuando la subida falla ahí), útil para
             // diagnosticar un 502 que si no se queda en un genérico "no
             // se pudo subir el archivo" sin más pista de la causa real.
             if (cuerpo.detail) mensaje += ` (${cuerpo.detail})`;
@@ -13959,7 +13981,7 @@ const iconoVideoAdmin = '<svg viewBox="0 0 24 24" class="icono-video" fill="none
 const iconoPlayAdmin = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></svg>';
 
 // Contenido registrado como enlace externo (MediaFire, Drive, Mega...): no hay
-// miniatura de Cloudinary, así que la tarjeta muestra el servicio, el tipo de
+// miniatura de el almacén de fotos, así que la tarjeta muestra el servicio, el tipo de
 // archivo y, si el servicio lo permite (Drive), la miniatura real.
 const iconoEnlaceAdmin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
 function infoEnlaceExterno(m) {
@@ -14001,10 +14023,8 @@ function previewEnlaceExternoHtml(m, esFoto) {
           </span>`;
 }
 
-// A partir de la URL de Cloudinary genera una miniatura ligera y recortada:
-// para fotos, la propia imagen redimensionada; para vídeos, un fotograma
-// real (Cloudinary lo extrae solo, sin necesidad de guardar nada aparte).
-function miniaturaCloudinary(url, tipo, portadaSegundo, portadaFoco, opciones) {
+// Miniatura de un archivo de R2: foto redimensionada o fotograma del vídeo.
+function miniaturaMedia(url, tipo, portadaSegundo, portadaFoco, opciones) {
   if (!url) return null;
   // Archivo guardado en R2 (config.js): las fotos se recortan con Cloudflare Image Transformations.
   // Los vídeos sacan su fotograma de portada con Cloudflare Media Transformations (r2PosterVideo,
@@ -14022,54 +14042,7 @@ function miniaturaCloudinary(url, tipo, portadaSegundo, portadaFoco, opciones) {
       : "auto";
     return r2Transformada(url, `fit=crop,gravity=${gravR2},width=${anchoR2},height=${altoR2},format=auto,quality=82`);
   }
-  const marcador = tipo === "video" ? "/video/upload/" : "/image/upload/";
-  const idx = url.indexOf(marcador);
-  if (idx === -1) return null;
-  // so_X extrae el fotograma del segundo X del vídeo como portada; si no
-  // se ha elegido ninguno se sigue usando el segundo 1 de siempre. Va en
-  // su PROPIO componente de transformación (separado por "/"), antes de
-  // cualquier recorte: así Cloudinary primero saca el fotograma del vídeo
-  // como imagen y LUEGO recorta esa imagen ya extraída.
-  const segundo = Number.isFinite(portadaSegundo) && portadaSegundo >= 0 ? portadaSegundo : 1;
-  // Punto de foco (qué parte de la miniatura no se debe recortar nunca):
-  // se guarda como "X% Y%". Aquí se traduce a un c_crop con un cuadrado de
-  // interés centrado en ese punto, usando coordenadas EN FRACCIÓN (0-1),
-  // que sí están documentadas y soportadas para x/y/w/h con c_crop (ver
-  // "Fixed coordinates cropping" en la documentación de Cloudinary: "You
-  // can also use percentage based numbers instead of the exact
-  // coordinates for x, y, w and h, e.g. 0.5 for 50%"). Se probó antes con
-  // la gravedad "g_xy_center" + "fl_relative"/"fl_region_relative", pero
-  // esa combinación (aunque cada parámetro por separado existe en la
-  // documentación) hacía que Cloudinary devolviera un 400/respuesta
-  // inválida al extraer un fotograma de vídeo; c_crop con coordenadas
-  // fraccionarias es el método oficial confirmado para "recortar hacia
-  // un punto concreto dado en porcentaje" y no depende de esa gravedad.
-  // El cuadrado de recorte usa el 60% del lado menor del original como
-  // margen alrededor del punto elegido, para dejar contexto suficiente
-  // antes de que c_fill ajuste al tamaño final de la miniatura.
-  let recorteFoco = "";
-  if (typeof portadaFoco === "string") {
-    const match = portadaFoco.trim().match(/^(\d{1,3})%\s(\d{1,3})%$/);
-    if (match) {
-      const cx = Math.max(0, Math.min(100, Number(match[1]))) / 100;
-      const cy = Math.max(0, Math.min(100, Number(match[2]))) / 100;
-      const lado = 0.6;
-      const mitad = lado / 2;
-      const x = Math.max(0, Math.min(1 - lado, cx - mitad)).toFixed(2);
-      const y = Math.max(0, Math.min(1 - lado, cy - mitad)).toFixed(2);
-      recorteFoco = `c_crop,x_${x},y_${y},w_${lado},h_${lado}/`;
-    }
-  }
-  // Por defecto (selector de foco, etc.) se mantiene 400x344. Las tarjetas de la
-  // galería de contenido piden "opciones" para recibir la foto YA con la forma de la
-  // celda (16:10), a doble resolución para pantallas retina, sin ampliar nunca el
-  // original (c_lfill) y en AVIF/WebP (f_auto) con calidad buena (q_auto:good).
-  const recorteFinal = opciones && opciones.ancho
-    ? `c_lfill,w_${opciones.ancho},h_${Math.round(opciones.ancho * 0.625)}${recorteFoco ? "" : ",g_auto"},q_auto:good,f_auto`
-    : "c_fill,w_400,h_344,q_auto,f_auto";
-  const transform = (tipo === "video" ? `so_${segundo}/` : "") + recorteFoco + recorteFinal;
-  const base = url.slice(0, idx + marcador.length) + transform + "/" + url.slice(idx + marcador.length);
-  return tipo === "video" ? base.replace(/\.[a-zA-Z0-9]+$/, ".jpg") : base;
+  return tipo === "video" ? null : url;
 }
 
 // Miniatura de TARJETA (16:10, 480 px de base) y su srcset: el navegador elige
@@ -14077,14 +14050,14 @@ function miniaturaCloudinary(url, tipo, portadaSegundo, portadaFoco, opciones) {
 // que en retina se ve nítida y en móvil/pantallas normales pesa poco.
 const MINIATURA_TARJETA_BASE = 480;
 const MINIATURA_TARJETA_ANCHOS = [320, 480, 720];
-function miniaturaTarjetaCloudinary(url, tipo, portadaSegundo, portadaFoco) {
-  return miniaturaCloudinary(url, tipo, portadaSegundo, portadaFoco, { ancho: MINIATURA_TARJETA_BASE });
+function miniaturaTarjeta(url, tipo, portadaSegundo, portadaFoco) {
+  return miniaturaMedia(url, tipo, portadaSegundo, portadaFoco, { ancho: MINIATURA_TARJETA_BASE });
 }
-function srcsetTarjetaCloudinary(urlMiniatura) {
+function srcsetTarjeta(urlMiniatura) {
   if (!urlMiniatura) return "";
   const h = (w) => Math.round(w * 0.625);
   return MINIATURA_TARJETA_ANCHOS
-    .map((w) => `${urlMiniatura.replace(`w_${MINIATURA_TARJETA_BASE},h_${h(MINIATURA_TARJETA_BASE)}`, `w_${w},h_${h(w)}`)} ${w}w`)
+    .map((w) => `${urlMiniatura.replace(`width=${MINIATURA_TARJETA_BASE},height=${h(MINIATURA_TARJETA_BASE)}`, `width=${w},height=${h(w)}`)} ${w}w`)
     .join(", ");
 }
 // Las tarjetas miden entre 260 y ~540 px de ancho (auto-fill, mínimo 260px).
@@ -14208,7 +14181,7 @@ function tarjetaMediaHtml(m) {
     const seleccionable = USER.rol === "admin" || m.autor_id === USER.id;
     const esFoto = m.tipo === "foto";
     const urlDescarga = m.content_type === "enlace/externo" ? (m.cloudinary_url || "#") : `${eofBaseApiParaSubida()}/api/media/${m.id}/descargar?token=${encodeURIComponent(TOKEN_ACTUAL())}`;
-    const urlMiniatura = miniaturaTarjetaCloudinary(m.cloudinary_url, esFoto ? "image" : "video", m.portada_segundo, m.portada_foco);
+    const urlMiniatura = miniaturaTarjeta(m.cloudinary_url, esFoto ? "image" : "video", m.portada_segundo, m.portada_foco);
     const iconoRespaldo = esFoto ? iconoFotoAdmin : iconoVideoAdmin;
     // La persona que subió el archivo puede editarlo; un admin puede
     // editar cualquier archivo, aunque sea de otra persona (coincide
@@ -14244,7 +14217,7 @@ function tarjetaMediaHtml(m) {
           ${esEnlace
             ? previewEnlaceExternoHtml(m, esFoto)
             : `${urlMiniatura
-              ? `<img src="${urlMiniatura}" srcset="${srcsetTarjetaCloudinary(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media" onerror="const p=this.parentElement;this.remove();p.querySelector('.icono-generico')?.classList.remove('oculto');">`
+              ? `<img src="${urlMiniatura}" srcset="${srcsetTarjeta(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media" onerror="const p=this.parentElement;this.remove();p.querySelector('.icono-generico')?.classList.remove('oculto');">`
               : ""}
           <span class="icono-generico ${urlMiniatura ? "oculto" : ""}">${iconoRespaldo}</span>`}
           ${!esFoto && !esEnlace ? `<span class="play-overlay">${iconoPlayAdmin}</span>` : ""}
@@ -14880,7 +14853,7 @@ function abrirEnlaceExternoMedia(id) {
 // Pantalla para que admin/fotógrafo elijan un partido y vinculen a su
 // galería (tabla match_gallery) fotos que ya estén en "media" (subidas
 // desde "Subir contenido"). Reutiliza mediaActual/apiFetch/
-// miniaturaCloudinary/escapeHtml/formatFecha ya existentes para el resto
+// miniaturaMedia/escapeHtml/formatFecha ya existentes para el resto
 // de la pestaña "Contenido".
 let PARTIDO_GALERIA_SELECCIONADO = "";
 let GALERIA_PARTIDO_ACTUAL = []; // filas de match_gallery del partido elegido
@@ -14997,7 +14970,7 @@ function pintarGaleriaPartidoActual() {
     const esFoto = g.tipo === "foto";
     const esPortada = Number(g.es_portada) === 1;
     const puedeSerPortada = esFoto && g.visibilidad !== "privado" && !esPortada;
-    const urlMiniatura = miniaturaTarjetaCloudinary(g.cloudinary_url, esFoto ? "image" : "video");
+    const urlMiniatura = miniaturaTarjeta(g.cloudinary_url, esFoto ? "image" : "video");
     const iconoRespaldo = esFoto ? iconoFotoAdmin : iconoVideoAdmin;
     const etiquetaEquipo = g.equipo === "local" ? GALERIA_PARTIDO_EQUIPOS.local
       : g.equipo === "visitante" ? GALERIA_PARTIDO_EQUIPOS.visitante
@@ -15008,7 +14981,7 @@ function pintarGaleriaPartidoActual() {
           <span class="badge-tipo">${esFoto ? "Foto" : "Vídeo"}</span>
           ${esPortada ? `<span class="badge-portada-galeria">★ Portada</span>` : ""}
           ${urlMiniatura
-            ? `<img src="${urlMiniatura}" srcset="${srcsetTarjetaCloudinary(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media" onerror="const p=this.parentElement;this.remove();p.querySelector('.icono-generico')?.classList.remove('oculto');">`
+            ? `<img src="${urlMiniatura}" srcset="${srcsetTarjeta(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media" onerror="const p=this.parentElement;this.remove();p.querySelector('.icono-generico')?.classList.remove('oculto');">`
             : ""}
           <span class="icono-generico ${urlMiniatura ? "oculto" : ""}">${iconoRespaldo}</span>
         </div>
@@ -15108,13 +15081,13 @@ function pintarGaleriaArticuloVinculada() {
   if (!cont) return;
   cont.innerHTML = GALERIA_ARTICULO_ACTUAL.map((m, i) => {
     const esFoto = m.tipo === "foto";
-    const urlMiniatura = miniaturaTarjetaCloudinary(m.cloudinary_url, esFoto ? "image" : "video", m.portada_segundo, m.portada_foco);
+    const urlMiniatura = miniaturaTarjeta(m.cloudinary_url, esFoto ? "image" : "video", m.portada_segundo, m.portada_foco);
     return `
       <div class="tarjeta-media">
         <div class="preview">
           <span class="badge-tipo">${esFoto ? "Foto" : "Vídeo"}</span>
           ${urlMiniatura
-            ? `<img src="${urlMiniatura}" srcset="${srcsetTarjetaCloudinary(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media">`
+            ? `<img src="${urlMiniatura}" srcset="${srcsetTarjeta(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media">`
             : `<span class="icono-generico">${esFoto ? iconoFotoAdmin : iconoVideoAdmin}</span>`}
         </div>
         <div class="cuerpo">
@@ -15316,7 +15289,7 @@ function pintarModalGaleriaArticulo() {
 
 function tarjetaSeleccionableGaleriaArticulo(mediaId, cloudinaryUrl, titulo, tipo, autorNombre) {
   const esFoto = tipo === "foto";
-  const urlMiniatura = miniaturaTarjetaCloudinary(cloudinaryUrl, esFoto ? "image" : "video");
+  const urlMiniatura = miniaturaTarjeta(cloudinaryUrl, esFoto ? "image" : "video");
   const seleccionada = SELECCION_MODAL_GALERIA_ARTICULO.has(mediaId);
   return `
     <div class="tarjeta-media${seleccionada ? " seleccionada" : ""}" onclick="alternarSeleccionModalGaleriaArticulo(${mediaId})">
@@ -15324,7 +15297,7 @@ function tarjetaSeleccionableGaleriaArticulo(mediaId, cloudinaryUrl, titulo, tip
         <span class="badge-tipo">${esFoto ? "Foto" : "Vídeo"}</span>
         <span class="check-seleccion"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
         ${urlMiniatura
-          ? `<img src="${urlMiniatura}" srcset="${srcsetTarjetaCloudinary(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media">`
+          ? `<img src="${urlMiniatura}" srcset="${srcsetTarjeta(urlMiniatura)}" sizes="${MINIATURA_TARJETA_SIZES}" decoding="async" alt="" loading="lazy" class="preview-miniatura-media">`
           : `<span class="icono-generico">${esFoto ? iconoFotoAdmin : iconoVideoAdmin}</span>`}
       </div>
       <div class="cuerpo">
@@ -15389,7 +15362,7 @@ function abrirModalReproductorMedia(id) {
   const items = lista.map((x) => ({
     tipo: x.tipo === "foto" ? "foto" : "video",
     url: x.cloudinary_url,
-    thumb: x.tipo === "foto" ? miniaturaTarjetaCloudinary(x.cloudinary_url, "image") : "",
+    thumb: x.tipo === "foto" ? miniaturaTarjeta(x.cloudinary_url, "image") : "",
     titulo: x.titulo || x.nombre_archivo || "",
     credito: x.autor_nombre ? "© " + x.autor_nombre : "",
     // Descarga del panel = archivo original, SIN marca de agua (la marca solo va en la web pública).
@@ -15409,7 +15382,7 @@ function abrirModalReproductorMediaClasico(id) {
   const titulo = document.getElementById("tituloReproductorMedia");
   const lienzo = document.querySelector(".reproductor-media-lienzo");
   if (!modal || !video || !imagen) return;
-  // Este archivo ya está en Cloudinary: si falla la carga, sí puede ser
+  // Este archivo ya está en el almacén de fotos: si falla la carga, sí puede ser
   // un problema de conexión (a diferencia del selector de portada antes
   // de subir, que reproduce un archivo local).
   reproductorMediaEsLocal = false;
@@ -15438,7 +15411,7 @@ function abrirModalReproductorMediaClasico(id) {
 
 // true mientras el reproductor muestra un archivo local (todavía sin
 // subir, elegido con un object URL) en vez de un archivo ya alojado en
-// Cloudinary; determina qué mensaje de error mostrar si falla la carga.
+// el almacén de fotos; determina qué mensaje de error mostrar si falla la carga.
 let reproductorMediaEsLocal = false;
 
 // true justo después de cerrar el modal, para descartar el "error" que el
@@ -15709,7 +15682,7 @@ let emMediaEnEdicion = null;
 
 // Punto de foco de la miniatura del vídeo y de la foto en "Editar contenido":
 // ambos usan el selector único (admin/js/foco-selector.js). Para el vídeo la
-// imagen sobre la que se elige es el fotograma real (extraído por Cloudinary
+// imagen sobre la que se elige es el fotograma real (extraído por el almacén de fotos
 // en el segundo de portada elegido), para ver exactamente lo que se recorta.
 // "var": se declaran antes de montarse para poder llamarse desde el modal.
 var selectorFocoPortadaVideo = null;
@@ -15718,7 +15691,7 @@ var selectorFocoFoto = null;
 function urlFotogramaPortadaVideo() {
   if (!emMediaEnEdicion || !emMediaEnEdicion.cloudinary_url) return "";
   const segundoActual = Number(document.getElementById("em_portada_segundo").value);
-  return miniaturaCloudinary(
+  return miniaturaMedia(
     emMediaEnEdicion.cloudinary_url, "video",
     Number.isFinite(segundoActual) && segundoActual >= 0 ? segundoActual : emMediaEnEdicion.portada_segundo
   ) || "";
@@ -17725,6 +17698,10 @@ function acredDiferencias(antes, despues) {
     if (p.estado !== a.estado) {
       cambiados.add(a.id);
       if (!oculta) msgs.push(`${a.revisado_por || "Alguien"} ha pasado a ${a.nombre} a ${nombreEstado(a.estado)}`);
+    } else if ((p.asistencia || "") !== (a.asistencia || "")) {
+      // La persona ha respondido (o cambiado) si asistirá: se avisa solo de «no asistirá», que requiere gestión.
+      cambiados.add(a.id);
+      if (!oculta && a.asistencia === "no_asiste") msgs.push(`${a.nombre} avisa de que no podrá asistir`);
     } else if ((p.nota_admin || "") !== (a.nota_admin || "") || (p.revisado_at || "") !== (a.revisado_at || "") || (p.solicitada_at || "") !== (a.solicitada_at || "")) {
       cambiados.add(a.id);
     }
@@ -17807,6 +17784,33 @@ function acredAtascada(a) {
   if (a.estado === "solicitada") return !!a.solicitada_at && acredDiasDesde(a.solicitada_at) >= ACRED_DIAS_CLUB;
   return false;
 }
+// Confirmación de asistencia de una acreditación APROBADA (la responde la propia persona en «Mis acreditaciones»).
+// Devuelve null si no aplica. «sin confirmar» solo se avisa cuando faltan 3 días o menos (o es hoy y no ha empezado).
+const ACRED_ASIST_MOTIVOS = { imprevisto: "Imprevisto de última hora", salud: "Motivos de salud", laboral: "Motivos laborales o académicos", transporte: "Problemas de desplazamiento", organizacion: "Cambio en nuestra organización", otro: "Otro motivo" };
+// 'ok' | 'no' | 'sin' para una aprobada con el partido por venir; null si no aplica.
+// Sin fecha de partido que comprobar, una aprobada de hace más de 1 semana ya no cuenta como «sin confirmar»
+// (el partido se dio por jugado). Con fecha manda la fecha: partido pasado = no cuenta.
+const ACRED_ASIST_DIAS_CADUCA = 7;
+function acredAsistCaducada(a) {
+  if (acredPartidoPasado(a)) return true;
+  if (acredDiasParaPartido(a) !== null) return false;
+  return acredDiasDesde(a.created_at) > ACRED_ASIST_DIAS_CADUCA;
+}
+function acredAsistEstado(a) {
+  if (!a || a.estado !== "aprobada" || acredAsistCaducada(a)) return null;
+  return a.asistencia === "confirmada" ? "ok" : a.asistencia === "no_asiste" ? "no" : "sin";
+}
+function acredAsistencia(a) {
+  if (!a || a.estado !== "aprobada" || acredAsistCaducada(a)) return null;
+  if (a.asistencia === "no_asiste") {
+    const m = ACRED_ASIST_MOTIVOS[a.asistencia_motivo];
+    return { tipo: "no", txt: "No asistirá", largo: "Ha avisado de que no podrá asistir" + (m ? " · " + m : ""), cls: "alerta" };
+  }
+  if (a.asistencia === "confirmada") return { tipo: "ok", txt: "Asistencia confirmada", largo: "Ha confirmado que asistirá", cls: "ok" };
+  const d = acredDiasParaPartido(a);
+  if (d !== null && d <= 3) return { tipo: "sin", txt: "Sin confirmar", largo: "Aún no ha confirmado si asistirá" + (d === 0 ? " (el partido es hoy)" : d === 1 ? " (el partido es mañana)" : " (faltan " + d + " días)"), cls: "dup" };
+  return null;
+}
 // Línea pequeña bajo el estado: cuánto lleva esperando o quién la resolvió.
 function acredPulso(a) {
   if (a.estado === "pendiente") {
@@ -17867,6 +17871,109 @@ function acredGruposSinPedir() {
   });
   return [...grupos.values()].filter((g) => g.sinPedir.length).sort((x, y) =>
     ((x.dias === null) - (y.dias === null)) || ((x.dias || 0) - (y.dias || 0)) || x.equipo.localeCompare(y.equipo, "es", { sensitivity: "base" }));
+}
+// ---------- Panel de asistencia: quién ha confirmado, quién no y quién avisa de que no va ----------
+// Solo aprobadas con el partido por venir. Todo se calcula en el navegador con la lista ya cargada.
+let ACRED_ASIST_TODOS = false;
+const ACRED_ASIST_MAX = 4;
+const ACRED_RECORDATORIO_HORAS = 12; // el servidor tampoco recuerda dos veces antes de este tiempo
+function acredRecordadaReciente(a) {
+  const t = Date.parse(String(a.asistencia_recordada_at || "").replace(" ", "T") + "Z");
+  return !isNaN(t) && Date.now() - t < ACRED_RECORDATORIO_HORAS * 3600 * 1000;
+}
+function acredPintarAsistencia() {
+  const el = document.getElementById("acredAsistencia");
+  if (!el) return;
+  const lista = ACRED_DATOS.filter((a) => acredAsistEstado(a) && acredEnBandeja(a));
+  if (!lista.length) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const n = { ok: 0, sin: 0, no: 0 };
+  lista.forEach((a) => { n[acredAsistEstado(a)]++; });
+  const recordables = lista.filter((a) => acredAsistEstado(a) === "sin" && a.email && !acredRecordadaReciente(a));
+  const pct = Math.round((n.ok / lista.length) * 100);
+  const I = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
+    sin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    no: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>',
+  };
+  const kpi = (k, et, vista) => `<button type="button" class="acred-asist-kpi ${k}${ACRED_VISTA === vista ? " activo" : ""}${n[k] ? "" : " vacio"}" onclick="acredVista('${vista}')" aria-pressed="${ACRED_VISTA === vista}" title="Filtrar la lista">${I[k]}<b>${n[k]}</b><span>${et}</span></button>`;
+
+  // Partidos con aprobadas por venir, el más cercano primero.
+  const grupos = new Map();
+  lista.forEach((a) => {
+    const k = acredClaveGrupo(a);
+    let g = grupos.get(k);
+    if (!g) { g = { equipo: a.equipo || "", partido: a.jornada_partido || "", dias: acredDiasParaPartido(a), personas: [] }; grupos.set(k, g); }
+    g.personas.push(a);
+  });
+  const gl = [...grupos.values()].sort((x, y) => ((x.dias === null) - (y.dias === null)) || ((x.dias || 0) - (y.dias || 0)));
+  const vis = ACRED_ASIST_TODOS ? gl : gl.slice(0, ACRED_ASIST_MAX);
+  const filas = vis.map((g) => {
+    const cu = acredCuandoPartido(g.dias);
+    const ok = g.personas.filter((a) => acredAsistEstado(a) === "ok").length;
+    const caras = g.personas.map((a) => {
+      const e = acredAsistEstado(a);
+      const t = e === "ok" ? "Confirmada" : e === "no" ? "No asistirá" : "Sin responder";
+      return `<span class="acred-asist-cara ${e}" title="${escapeHtml((a.nombre || "Sin nombre") + " · " + t)}">${escapeHtml(acredIniciales(a.nombre))}</span>`;
+    }).join("");
+    return `<li class="acred-asist-fila">
+      <span class="acred-ctx ${cu.cls}">${escapeHtml(cu.txt)}</span>
+      <div class="acred-asist-txt"><b>${escapeHtml(g.equipo || "Sin equipo")}</b><small>${escapeHtml(g.partido || "Partido sin indicar")}</small></div>
+      <div class="acred-asist-caras">${caras}</div>
+      <span class="acred-asist-n"><b>${ok}</b>/${g.personas.length}<small>confirmadas</small></span>
+    </li>`;
+  }).join("");
+  const mas = gl.length > ACRED_ASIST_MAX ? `<button type="button" class="acred-control-mas" data-acc="todos-asist">${ACRED_ASIST_TODOS ? "Ver menos" : `Ver los ${gl.length} partidos`}</button>` : "";
+  el.className = "acred-asist" + (n.no ? " hay-no" : n.sin ? " hay-sin" : " todo-ok");
+  el.innerHTML = `
+    <div class="acred-asist-cab">
+      <div class="acred-asist-tit"><b>Asistencia a los partidos</b><small>${n.sin ? `${n.sin} sin responder` : "Todos han respondido"}${n.no ? ` · ${n.no} no ${n.no === 1 ? "asiste" : "asisten"}: tramita la baja con el club` : ""}</small></div>
+      <div class="acred-asist-barra" role="img" aria-label="${pct}% confirmado"><i style="width:${pct}%"></i><span>${pct}%</span></div>
+    </div>
+    <div class="acred-asist-kpis">${kpi("ok", "Confirmadas", "asist_ok")}${kpi("sin", "Sin responder", "asist_sin")}${kpi("no", "No asisten", "asist_no")}
+      ${recordables.length ? `<button type="button" class="acred-btn acred-btn-sol acred-asist-recordar" data-acc="recordar-todos">Recordar a ${recordables.length} ${recordables.length === 1 ? "persona" : "personas"}</button>` : ""}</div>
+    <ul class="acred-asist-lista">${filas}</ul>${mas}`;
+  el.onclick = (e) => {
+    const b = e.target.closest("[data-acc]");
+    if (!b) return;
+    if (b.dataset.acc === "todos-asist") { ACRED_ASIST_TODOS = !ACRED_ASIST_TODOS; acredPintarAsistencia(); }
+    else if (b.dataset.acc === "recordar-todos") acredRecordarAsistencia(recordables.map((a) => a.id));
+  };
+}
+// Envía por correo un recordatorio para que confirmen la asistencia (pide confirmación antes).
+async function acredRecordarAsistencia(ids) {
+  const personas = ids.map((id) => ACRED_DATOS.find((x) => x.id === id)).filter(Boolean);
+  if (!personas.length) return;
+  const n = personas.length;
+  const r = await acredConfirmar({
+    tono: "sol", icono: "correo",
+    titulo: n === 1 ? "Recordar que confirme su asistencia" : `Recordar a ${n} personas que confirmen su asistencia`,
+    texto: "Recibirán un correo con un botón que lleva directamente a «Mis acreditaciones». No se les puede recordar más de una vez cada 12 horas.",
+    personas, cancelar: "Ahora no",
+    botones: [{ id: "si", texto: n === 1 ? "Enviar recordatorio" : `Enviar ${n} recordatorios`, clase: "acred-btn-sol" }],
+  });
+  if (r !== "si") return;
+  let enviados = 0, fallidos = 0, omitidos = 0;
+  for (let i = 0; i < personas.length; i += 15) {
+    try {
+      const res = await apiFetch("/api/acreditaciones/recordar-asistencia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: personas.slice(i, i + 15).map((a) => a.id) }),
+      });
+      enviados += res.enviados || 0; fallidos += res.fallidos || 0; omitidos += res.omitidos || 0;
+    } catch (err) {
+      EOF.toast("Error: " + err.message, "error");
+      break;
+    }
+  }
+  if (enviados) {
+    const ahora = new Date().toISOString().slice(0, 19).replace("T", " ");
+    personas.forEach((a) => { a.asistencia_recordada_at = ahora; });
+    acredTrasEscrituraPropia();
+    pintarAcreditaciones();
+  }
+  EOF.toast(enviados ? `${enviados} recordatorio${enviados === 1 ? "" : "s"} enviado${enviados === 1 ? "" : "s"}${fallidos ? ` · ${fallidos} fallaron` : ""}${omitidos ? ` · ${omitidos} omitido${omitidos === 1 ? "" : "s"}` : ""}` : (omitidos ? "No se ha enviado nada: ya habían respondido o se les recordó hace poco" : "No se ha podido enviar el recordatorio"), enviados ? "exito" : "info");
 }
 function acredPintarControl() {
   const el = document.getElementById("acredControl");
@@ -18013,6 +18120,7 @@ function pintarAcreditaciones() {
   poner("acredNumRechazada", cuenta.rechazada);
   poner("acredNumCancelada", cuenta.cancelada);
   acredPintarControl();
+  acredPintarAsistencia();
   document.querySelectorAll("#acredStats .acred-stat").forEach((b) => b.classList.toggle("activo", (b.dataset.filtro || "") === ACRED_FILTRO));
   const aviso = document.getElementById("acredAviso");
   if (aviso) aviso.hidden = ACRED_V2;
@@ -18021,11 +18129,17 @@ function pintarAcreditaciones() {
   const vistas = {
     atascadas: (a) => acredAtascada(a),
     duplicadas: (a) => acredEsDuplicada(a, idx),
+    asist_sin: (a) => acredAsistEstado(a) === "sin",
+    asist_no: (a) => acredAsistEstado(a) === "no",
+    asist_ok: (a) => acredAsistEstado(a) === "ok",
   };
   const defVistas = [
     ["", "Todas", null, ""],
     ["atascadas", "Atascadas", BASE.filter(vistas.atascadas).length, `Pendientes sin revisar ${ACRED_DIAS_PENDIENTE}+ días o pedidas al club sin respuesta ${ACRED_DIAS_CLUB}+ días`],
     ["duplicadas", "Duplicadas", BASE.filter(vistas.duplicadas).length, "Misma persona, equipo y partido repetidos"],
+    ["asist_sin", "Sin confirmar asistencia", BASE.filter(vistas.asist_sin).length, "Aprobadas con el partido por venir cuya persona aún no ha confirmado si asistirá"],
+    ["asist_no", "No asisten", BASE.filter(vistas.asist_no).length, "Personas que han avisado de que no podrán asistir: hay que tramitar la baja con el club"],
+    ["asist_ok", "Asistencia confirmada", BASE.filter(vistas.asist_ok).length, "Aprobadas cuya persona ha confirmado que asistirá"],
   ];
   const contVistas = document.getElementById("acredVistas");
   if (contVistas) {
@@ -18114,7 +18228,7 @@ function pintarAcreditaciones() {
           <span class="col col-partido"><b>${acredHl(a.tipo_acreditacion, qRaw)}</b><small>${acredHl(a.jornada_partido, qRaw)}</small></span>
           <span class="acred-fecha">${escapeHtml(fecha)}</span>
           <span class="acred-estado-col">
-            <span class="acred-estado-fila"><span class="acred-estado acred-estado-${estado}">${ACRED_ESTADOS[estado]}</span></span>
+            <span class="acred-estado-fila"><span class="acred-estado acred-estado-${estado}">${ACRED_ESTADOS[estado]}</span>${(() => { const as = acredAsistencia(a); return as ? `<em class="acred-tag ${as.cls}" title="${escapeHtml(as.largo)}">${as.txt}</em>` : ""; })()}</span>
             ${pulso.txt ? `<small class="acred-pulso ${pulso.cls}">${escapeHtml(pulso.txt)}</small>` : ""}
           </span>
           ${ACRED_ICO.chev}
@@ -18190,14 +18304,17 @@ async function acredPreguntaCorreo(estado, personas) {
   });
   return r === null ? null : r === "si";
 }
-// Indicaciones escritas a mano en la tarjeta de una solicitud (dónde/cuándo recogerla y mensaje), o null.
+// Indicaciones escritas a mano en la tarjeta de una solicitud (un solo campo: dónde y cuándo recogerla, qué llevar,
+// o el motivo si se rechaza), o null si no hay nada escrito.
 function acredIndicacionesPropias(id) {
-  const tieneR = ("r" + id) in ACRED_TXT, tieneM = ("m" + id) in ACRED_TXT;
-  if (!tieneR && !tieneM) return null;
-  const recogida = tieneR ? String(ACRED_TXT["r" + id] || "").trim() : undefined;
-  const mensaje = tieneM ? String(ACRED_TXT["m" + id] || "").trim() : undefined;
-  if (!recogida && !mensaje) return null;
-  return { ...(recogida !== undefined ? { recogida } : {}), ...(mensaje !== undefined ? { mensaje } : {}) };
+  if (!(("i" + id) in ACRED_TXT)) return null;
+  const indicaciones = String(ACRED_TXT["i" + id] || "").trim();
+  return indicaciones ? { indicaciones } : null;
+}
+// Contador de caracteres del campo de indicaciones de una tarjeta.
+function acredContarIndic(el) {
+  const n = document.getElementById("acredIndicN-" + String(el.id).replace("acredIndic-", ""));
+  if (n) n.textContent = el.value.length ? el.value.length + " / 3000" : "";
 }
 async function acredLote(estado, idsPropios) {
   const ids = idsPropios || [...ACRED_SEL];
@@ -18247,7 +18364,7 @@ async function acredLote(estado, idsPropios) {
       delete ACRED_HIST[id];
     });
     ACRED_SEL.clear();
-    if (avisar && estado === "aprobada") ids.forEach((id) => { if (!conflictos.has(id)) { delete ACRED_TXT["r" + id]; delete ACRED_TXT["m" + id]; delete ACRED_TXT["c" + id]; } });
+    if (avisar && estado === "aprobada") ids.forEach((id) => { if (!conflictos.has(id)) { delete ACRED_TXT["i" + id]; delete ACRED_TXT["c" + id]; } });
     acredTrasEscrituraPropia();
     pintarAcreditaciones();
     let extra = "";
@@ -18310,6 +18427,11 @@ function acredCuerpoVista(a, q, idx) {
   if (previas.length) {
     chips.push(`<span class="acred-ctx">${previas.length} solicitud${previas.length === 1 ? "" : "es"} anterior${previas.length === 1 ? "" : "es"} de esta persona${aprobadas ? ` · ${aprobadas} aprobada${aprobadas === 1 ? "" : "s"}` : ""} <button type="button" class="acred-link" data-q="${escapeHtml(a.email)}" onclick="acredBuscar(this.dataset.q)">ver</button></span>`);
   }
+  const asist = acredAsistencia(a);
+  if (asist) {
+    const recordada = a.asistencia_recordada_at ? ` · recordada ${escapeHtml(acredHace(a.asistencia_recordada_at))}` : "";
+    chips.push(`<span class="acred-ctx ${asist.cls}">${escapeHtml(asist.largo)}${asist.tipo === "sin" ? recordada : ""}${asist.tipo === "no" ? ` <button type="button" class="acred-link" onclick="acredBajaAbrir(${a.id})" title="Cancela la solicitud y prepara el correo de disculpas para el club">Tramitar la baja</button>` : ""}${asist.tipo === "sin" && a.email && !acredRecordadaReciente(a) ? ` <button type="button" class="acred-link" onclick="acredRecordarAsistencia([${a.id}])" title="Envía un correo para que confirme su asistencia">Recordar</button>` : ""}</span>`);
+  }
   if (acredAtascada(a)) chips.push(`<span class="acred-ctx alerta">${est === "pendiente" ? "Lleva días sin revisar" : "El club no ha respondido todavía"}</span>`);
 
   // Acciones principales según el estado.
@@ -18353,8 +18475,8 @@ function acredCuerpoVista(a, q, idx) {
         </details>`;
   }
 
-  const recogida = ("r" + a.id) in ACRED_TXT ? ACRED_TXT["r" + a.id] : ((ACRED_CONFIG && ACRED_CONFIG.recogida) || "");
-  const mensaje = ("m" + a.id) in ACRED_TXT ? ACRED_TXT["m" + a.id] : "";
+  const indicaciones = ("i" + a.id) in ACRED_TXT ? ACRED_TXT["i" + a.id] : "";
+  const indicDefecto = (ACRED_CONFIG && ACRED_CONFIG.indicaciones) || "";
   return `
     <div class="acred-cuerpo">
       ${acredStepper(a)}
@@ -18369,10 +18491,14 @@ function acredCuerpoVista(a, q, idx) {
       <textarea id="acredNota-${a.id}" maxlength="1000" rows="2" placeholder="Solo la ven los Responsables" oninput="ACRED_NOTAS[${a.id}] = this.value">${escapeHtml(nota)}</textarea>
       <div class="acred-correo-bloque">
         ${!resuelta ? `<label class="acred-correo-chk"><input type="checkbox" id="acredCorreo-${a.id}" ${ACRED_TXT["c" + a.id] === false ? "" : "checked"} onchange="ACRED_TXT['c${a.id}'] = this.checked"> Avisar por correo a <b>${escapeHtml(a.email || "la persona")}</b> al aprobar o rechazar</label>` : ""}
-        <label for="acredRecogida-${a.id}">Dónde y cuándo recogerla (se envía al aprobar o con «Enviar indicaciones»)</label>
-        <textarea id="acredRecogida-${a.id}" maxlength="3000" rows="3" class="acred-autoaltura" placeholder="Ej.: Sala de prensa del estadio, 90 min antes del partido, con tu DNI" oninput="ACRED_TXT['r${a.id}'] = this.value">${escapeHtml(recogida)}</textarea>
-        <label for="acredMensaje-${a.id}">Mensaje / indicaciones para la persona (opcional; en un rechazo, el motivo)</label>
-        <textarea id="acredMensaje-${a.id}" maxlength="3000" rows="4" class="acred-autoaltura" placeholder="${escapeHtml((ACRED_CONFIG && ACRED_CONFIG.instrucciones_aprobada) || "Instrucciones o motivo")}" oninput="ACRED_TXT['m${a.id}'] = this.value">${escapeHtml(mensaje)}</textarea>
+        <div class="acred-indic">
+          <div class="acred-indic-cab">
+            <span class="acred-indic-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span>
+            <label for="acredIndic-${a.id}"><b>Indicaciones para la persona</b><small>Dónde y cuándo recogerla, qué llevar… En un rechazo, el motivo. Va en el correo al aprobar o rechazar, o con «Enviar indicaciones».</small></label>
+          </div>
+          <textarea id="acredIndic-${a.id}" maxlength="3000" rows="4" class="acred-autoaltura" placeholder="${escapeHtml(indicDefecto ? "Si lo dejas vacío, al aprobar se envía: " + indicDefecto : "Ej.: Sala de prensa del estadio, 90 min antes del partido, con tu DNI")}" oninput="ACRED_TXT['i${a.id}'] = this.value; acredContarIndic(this)">${escapeHtml(indicaciones)}</textarea>
+          <div class="acred-indic-pie"><span class="acred-indic-cuenta" id="acredIndicN-${a.id}">${String(indicaciones).length ? String(indicaciones).length + " / 3000" : ""}</span></div>
+        </div>
         <button type="button" class="acred-btn acred-btn-sec" onclick="enviarIndicacionesAcreditacion(${a.id})" title="Envía el correo con estas indicaciones sin aprobar, rechazar ni cambiar el estado">Enviar indicaciones (sin cambiar el estado)</button>
       </div>
       <div class="acred-acciones">
@@ -18637,6 +18763,7 @@ async function acredCopiarTexto(texto, mensajeOk) {
 async function copiarCorreoClubAcreditacion(id) {
   const a = ACRED_DATOS.find((x) => x.id === id);
   if (!a) return;
+  if (!(await acredConfirmarCopiaConAviso(acredProblemasSolicitud(a)))) return;
   const idioma = acredIdiomaCorreo(a.equipo);
   await acredCopiarTexto(acredConstruirCorreoClub(a), "Correo para el club copiado" + acredAvisoIdioma(idioma) + ". Pégalo en tu correo y envíalo.");
 }
@@ -18669,12 +18796,14 @@ function acredConstruirCorreoGaleria(a) {
 async function copiarCorreoGaleriaAcreditacion(id) {
   const a = ACRED_DATOS.find((x) => x.id === id);
   if (!a) return;
+  if (!(await acredConfirmarCopiaConAviso(acredProblemasSolicitud(a)))) return;
   const { asunto, cuerpo } = acredConstruirCorreoGaleria(a);
   await acredCopiarTexto(`Asunto: ${asunto}\n\n${cuerpo}`, "Correo de la galería copiado. Pégalo en tu correo y envíalo a " + (a.email || "la persona") + ".");
 }
-function abrirCorreoGaleriaAcreditacion(id) {
+async function abrirCorreoGaleriaAcreditacion(id) {
   const a = ACRED_DATOS.find((x) => x.id === id);
   if (!a) return;
+  if (!(await acredConfirmarCopiaConAviso(acredProblemasSolicitud(a)))) return;
   if (!a.email) { EOF.toast("Esta solicitud no tiene correo.", "error"); return; }
   const { asunto, cuerpo } = acredConstruirCorreoGaleria(a);
   window.location.href = `mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
@@ -18763,6 +18892,66 @@ const ACRED_ASUNTO = {
   eu: (n, p) => `${n === 1 ? "Prentsa-akreditazioaren eskaera" : "Prentsa-akreditazioen eskaera"} · ${p} · El Otro Fútbol`,
   gl: (n, p) => `${n === 1 ? "Solicitude de acreditación de prensa" : "Solicitude de acreditacións de prensa"} · ${p} · El Otro Fútbol`,
 };
+// ----- Aviso GRANDE cuando los datos de una solicitud no permiten generar un texto fiable -----
+// Los textos para copiar NUNCA llevan relleno tipo «Rival no identificado»: lo que no se sabe se omite del texto
+// y aquí se avisa, en grande, de qué hay que corregir antes de copiar o enviar.
+function acredProblemasSolicitud(a) {
+  const p = [];
+  if (!a) return p;
+  const nombre = String(a.nombre || "").trim();
+  const quien = nombre || "Una de las personas";
+  const txt = String(a.jornada_partido || "").trim();
+  const lv = acredLocalVisitante(txt);
+  const parsed = acredParsearPartido(txt, a.equipo);
+  const equipo = String(a.equipo || "").trim();
+  if (!txt) {
+    p.push("La solicitud no tiene escrito el partido (jornada y partido): el correo saldrá sin partido.");
+    if (!equipo) p.push("CLUB LOCAL NO IDENTIFICADO: no hay ni partido ni equipo en la solicitud.");
+  } else if (!lv) {
+    p.push(`No se pueden separar local y visitante en «${txt}». Escríbelo como «Local - Visitante».`);
+    if (!parsed.rival) p.push("RIVAL NO IDENTIFICADO: el texto saldrá sin el nombre del rival.");
+    else p.push(`No se ha podido confirmar quién juega en casa: se asume rival «${parsed.rival}», pero comprueba que el correo va al club local correcto.`);
+    if (!equipo) p.push("CLUB LOCAL NO IDENTIFICADO: la solicitud no tiene equipo.");
+  }
+  if (!nombre) p.push("Falta el nombre de la persona acreditada.");
+  if (!String(a.email || "").trim()) p.push(`${quien}: falta el correo.`);
+  if (!String(a.dni || "").trim()) p.push(`${quien}: falta el DNI.`);
+  return p;
+}
+function acredProblemasLista(lista) {
+  const vistos = new Set(), out = [];
+  (lista || []).forEach((a) => acredProblemasSolicitud(a).forEach((m) => { if (!vistos.has(m)) { vistos.add(m); out.push(m); } }));
+  return out;
+}
+function acredAvisoGrandeHTML(problemas) {
+  if (!problemas || !problemas.length) return "";
+  const esc = escapeHtml;
+  const ico = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19L12 3.5z"/><path d="M12 10v4.5M12 17.4v.01"/></svg>';
+  return `<section class="acred-alerta-grande" role="alert">
+    <header><span class="acred-alerta-ico">${ico}</span><div><b>REVISA LOS DATOS ANTES DE COPIAR O ENVIAR</b><small>${problemas.length === 1 ? "Hay 1 problema" : "Hay " + problemas.length + " problemas"} en esta solicitud</small></div></header>
+    <ul>${problemas.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+    <p>Corrige la solicitud y vuelve a abrir esta ficha. Lo que falta no se rellena con textos inventados: se omite del mensaje.</p>
+  </section>`;
+}
+// Antes de copiar/abrir un texto sin pasar por la ficha Info: si hay problemas, avisa en grande y pide confirmar.
+function acredConfirmarCopiaConAviso(problemas) {
+  return new Promise((resolver) => {
+    if (!problemas || !problemas.length) { resolver(true); return; }
+    let hecho = false;
+    const fin = (v) => { if (!hecho) { hecho = true; resolver(v); } };
+    const { ov, cerrar } = acredModal(`
+      <div class="acred-modal acred-info" role="alertdialog" aria-modal="true">
+        <div class="acred-info-cuerpo">${acredAvisoGrandeHTML(problemas)}</div>
+        <div class="acred-modal-pie acred-info-pie">
+          <button type="button" class="acred-btn acred-btn-info" data-cerrar data-foco>Cancelar y corregir</button>
+          <span class="espacio"></span>
+          <button type="button" class="acred-btn acred-btn-sec" data-acc="seguir">Copiar igualmente</button>
+        </div>
+      </div>`, () => fin(false));
+    ov.querySelector('[data-acc="seguir"]').addEventListener("click", () => { fin(true); cerrar(); });
+    const foco = ov.querySelector("[data-foco]"); if (foco) foco.focus();
+  });
+}
 // Identifica el club que debe recibir la solicitud. Si el texto del partido no permite separar
 // local y visitante, usa el equipo asociado a la solicitud, pero marca la localía como no confirmada.
 function acredClubInfoPartido(a) {
@@ -18770,8 +18959,9 @@ function acredClubInfoPartido(a) {
   if (lv) return { ...lv, localiaConfirmada: true };
   const p = acredParsearPartido((a && a.jornada_partido) || "", (a && a.equipo) || "");
   return {
-    local: String((a && a.equipo) || "").trim() || "Club no identificado",
-    visitante: p.rival || "Rival no identificado",
+    // Nunca se inventa un nombre («Club/Rival no identificado»): si no se sabe, queda vacío y el aviso grande lo señala.
+    local: String((a && a.equipo) || "").trim(),
+    visitante: p.rival || "",
     localiaConfirmada: false,
   };
 }
@@ -18972,14 +19162,17 @@ function acredInfoCorreo(lista) {
   const localCorreo = aproximado ? aproximado.club : lv.local;
   const comoLocal = lista.map((a) => ({ ...a, equipo: localCorreo }));
   const cuerpo = lista.length === 1 ? acredConstruirCorreoClub(comoLocal[0], idioma) : acredConstruirCorreoClubGrupo(comoLocal, idioma);
-  const asunto = (ACRED_ASUNTO[idioma] || ACRED_ASUNTO.es)(lista.length, `${localCorreo} - ${lv.visitante}`);
+  // Sin rival no se escribe «Local - ` + "`" + `» colgando: se usa el texto del partido tal cual o solo el local; sin nada, se omite ese tramo.
+  const partidoAsunto = lv.visitante ? `${localCorreo} - ${lv.visitante}` : (acredParsearPartido(lista[0].jornada_partido, localCorreo).partido || localCorreo || "");
+  let asunto = (ACRED_ASUNTO[idioma] || ACRED_ASUNTO.es)(lista.length, partidoAsunto);
+  if (!partidoAsunto) asunto = asunto.replace(/ ·\s+· /, " · ");
   const visitanteOficial = acredClubReconocido(lv.visitante) || lv.visitante;
   const competicion = acredCompeticionDe(localOficial);
   const emails = [...new Set(contactos.map((c) => c.email).filter(Boolean))];
   const formulario = (contactos.find((c) => c.formulario) || {}).formulario || acredFormularioFijoDe(lv.local) || (aproximado ? acredFormularioFijoDe(aproximado.club) : "");
   const web = (contactos.find((c) => /^https?:\/\//i.test(c.web || "")) || {}).web || "";
   const datosForm = formulario ? acredDatosFormulario(comoLocal, idioma) : [];
-  return { local: lv.local, localOficial, visitante: lv.visitante, visitanteOficial, competicion, localiaConfirmada: lv.localiaConfirmada, aproximado, contactos, emails, formulario, web, datosForm, idioma, asunto, cuerpo, n: lista.length };
+  return { local: lv.local, localOficial, visitante: lv.visitante, visitanteOficial, competicion, localiaConfirmada: lv.localiaConfirmada, problemas: acredProblemasLista(lista), aproximado, contactos, emails, formulario, web, datosForm, idioma, asunto, cuerpo, n: lista.length };
 }
 const ACRED_INFO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.01"/></svg>';
 function acredBotonCorreo(a) {
@@ -19000,7 +19193,7 @@ async function acredAbrirInfoCorreoGrupo() {
   const grupos = new Map();
   for (const a of lista) {
     const d = acredDestinoCorreo([a]);
-    const nombre = d ? d.lv.local : (a.equipo || "Club no identificado");
+    const nombre = (d && d.lv.local) || a.equipo || "Club sin identificar";
     const clave = acredClaveClub(nombre) || nombre;
     if (!grupos.has(clave)) grupos.set(clave, { local: nombre, lista: [] });
     grupos.get(clave).lista.push(a);
@@ -19075,7 +19268,7 @@ function acredMostrarInfoCorreo(info) {
   const seccionForm = urlForm ? `
         <section class="acred-info-card acred-info-form" style="--i:0">
           <header><span class="acred-info-num">${num()}</span><h4>Formulario de acreditación del club</h4><a class="acred-info-copiar" href="${esc(urlForm)}" target="_blank" rel="noopener noreferrer">${I.abrir}<em>Abrir</em></a></header>
-          <p class="acred-info-nota">${esc(info.local)} pide las acreditaciones con su propio formulario. Ábrelo y copia los datos campo a campo:</p>
+          <p class="acred-info-nota">${esc(info.local || "El club")} pide las acreditaciones con su propio formulario. Ábrelo y copia los datos campo a campo:</p>
           ${info.datosForm.map((d, i) => `<div class="acred-info-persona">
             ${info.datosForm.length > 1 ? `<div class="acred-info-persona-cab"><b>${esc(d.persona)}</b><button type="button" class="acred-info-copiar" data-acc="persona" data-i="${i}">${I.copiar}<em>Copiar bloque</em></button></div>` : ""}
             ${d.campos.map((c) => `<div class="acred-info-campo"><span class="k">${esc(c.k)}</span><span class="v">${esc(c.v)}</span><button type="button" class="acred-info-copiar" data-acc="campo" data-v="${esc(c.v)}" aria-label="Copiar ${esc(c.k)}">${I.copiar}<em>Copiar</em></button></div>`).join("")}
@@ -19124,7 +19317,7 @@ function acredMostrarInfoCorreo(info) {
               <div class="acred-sinmail-tit">
                 <span class="acred-sinmail-pill">Pendiente</span>
                 <b>Sin correo registrado</b>
-                <p>Todavía no hay ningún correo de prensa ni de acreditaciones de <strong>${esc(info.local)}</strong>. No se ha inventado ningún destinatario.</p>
+                <p>Todavía no hay ningún correo de prensa ni de acreditaciones de <strong>${esc(info.local || "este club")}</strong>. No se ha inventado ningún destinatario.</p>
               </div>
             </div>
             <ul class="acred-sinmail-pasos">
@@ -19147,13 +19340,14 @@ function acredMostrarInfoCorreo(info) {
         <div class="acred-info-vs">
           <div class="acred-info-eq local">${escudo(nombreLocal)}<small>${info.localiaConfirmada ? `${I.casa} Local` : "Club asociado"}</small></div>
           <span class="acred-info-vs-et">VS</span>
-          <div class="acred-info-eq">${escudo(nombreVisitante)}<small>Visitante</small></div>
+          <div class="acred-info-eq">${escudo(nombreVisitante)}<small>${nombreVisitante ? "Visitante" : "Rival sin identificar"}</small></div>
         </div>
-        <h3 id="acredInfoTit">${esc(info.aproximado ? info.aproximado.club : info.local)}</h3>
+        <h3 id="acredInfoTit">${esc((info.aproximado ? info.aproximado.club : info.local) || "Club sin identificar")}</h3>
         <p>${info.localiaConfirmada ? "gestiona las acreditaciones de este partido" : "club asociado a la solicitud; no se ha podido confirmar la localía"} · ${info.n === 1 ? "1 persona" : info.n + " personas"}${urlForm ? " · con formulario propio" : ""}</p>
-        <div class="acred-info-chips"><span class="acred-info-chip">${esc(info.aproximado ? info.aproximado.club : info.local)} - ${esc(info.visitante)}</span>${info.aproximado ? `<span class="acred-info-chip aprox">Coincidencia aproximada · ${esc(String(info.aproximado.porcentaje))} %</span>` : ""}${idiomaChip}</div>
+        <div class="acred-info-chips"><span class="acred-info-chip">${esc([info.aproximado ? info.aproximado.club : info.local, info.visitante].filter(Boolean).join(" - ") || "Partido sin identificar")}</span>${info.aproximado ? `<span class="acred-info-chip aprox">Coincidencia aproximada · ${esc(String(info.aproximado.porcentaje))} %</span>` : ""}${idiomaChip}</div>
       </div>
       <div class="acred-info-cuerpo">
+        ${acredAvisoGrandeHTML(info.problemas)}
         ${avisoAproximado}
         ${seccionForm}
         ${seccionContacto}
@@ -19331,7 +19525,8 @@ function acredBajaAbrir(id) {
   const a = ACRED_DATOS.find((x) => x.id === id);
   if (!a) return;
   const esc = escapeHtml;
-  const chips = ACRED_BAJA_MOTIVOS.map((m, i) => `<label class="acred-baja-chip"><input type="radio" name="acredBajaMotivo" value="${m.id}"${i === 0 ? " checked" : ""}><span>${esc(m.et)}</span></label>`).join("");
+  const motivoAviso = a.asistencia === "no_asiste" && ACRED_BAJA_MOTIVOS.some((m) => m.id === a.asistencia_motivo) ? a.asistencia_motivo : null;
+  const chips = ACRED_BAJA_MOTIVOS.map((m, i) => `<label class="acred-baja-chip"><input type="radio" name="acredBajaMotivo" value="${m.id}"${(motivoAviso ? m.id === motivoAviso : i === 0) ? " checked" : ""}><span>${esc(m.et)}</span></label>`).join("");
   const { ov, cerrar } = acredModal(`
     <div class="acred-modal acred-baja" role="dialog" aria-modal="true" aria-labelledby="acredBajaTit">
       <div class="acred-modal-cab">
@@ -19343,7 +19538,7 @@ function acredBajaAbrir(id) {
         <h4 class="acred-baja-sub">Motivo</h4>
         <div class="acred-baja-motivos" role="radiogroup" aria-label="Motivo">${chips}</div>
         <label for="acredBajaDetalle" class="acred-baja-sub">Detalle interno (opcional)</label>
-        <textarea id="acredBajaDetalle" rows="2" maxlength="400" placeholder="Solo lo ven los Responsables"></textarea>
+        <textarea id="acredBajaDetalle" rows="2" maxlength="400" placeholder="Solo lo ven los Responsables">${esc(a.asistencia === "no_asiste" ? (a.asistencia_detalle || "") : "")}</textarea>
         <label class="acred-correo-chk"><input type="checkbox" id="acredBajaMencionar"> Mencionar el motivo en el correo al club <small>(si no, el correo dice «por causas ajenas a nuestra voluntad»)</small></label>
       </div>
       <div class="acred-modal-pie">
@@ -19417,6 +19612,7 @@ async function acredAbrirDisculpas(id, opciones) {
         <button type="button" class="acred-cerrar" data-cerrar aria-label="Cerrar">×</button>
       </div>
       <div class="acred-info-cuerpo">
+        ${acredAvisoGrandeHTML(acredProblemasSolicitud(a))}
         <section class="acred-info-card"><header><span class="acred-info-num">1</span><h4>Destinatario${info.contactos.length > 1 ? "s" : ""}</h4>${info.emails.length > 1 ? mini("emails", "Copiar todos") : ""}</header>${destinos}${idiomaChip}</section>
         <section class="acred-info-card"><header><span class="acred-info-num">2</span><h4>Asunto</h4>${mini("asunto", "Copiar")}</header><input type="text" class="acred-disc-asunto" id="acredDiscAsunto" value="${esc(info.asunto)}" aria-label="Asunto"></section>
         <section class="acred-info-card"><header><span class="acred-info-num">3</span><h4>Mensaje</h4>${mini("cuerpo", "Copiar")}</header>
@@ -19508,16 +19704,15 @@ async function acredResolverConfirmando(id, estado) {
   const avisa = chk ? chk.checked : true; // sin casilla, el servidor avisa por defecto
   const b = (v) => `<b>${escapeHtml(v)}</b>`;
   // Indicaciones que irán en el correo (las del formulario de la tarjeta; si no está pintado, las guardadas)
-  const recogidaTxt = ((document.getElementById(`acredRecogida-${id}`) || {}).value ?? ACRED_TXT["r" + id] ?? "").trim();
-  const mensajeTxt = ((document.getElementById(`acredMensaje-${id}`) || {}).value ?? ACRED_TXT["m" + id] ?? "").trim();
-  const hayIndicaciones = !!(recogidaTxt || mensajeTxt);
-  const citaInd = [recogidaTxt ? `Dónde y cuándo recogerla: ${recogidaTxt}` : "", mensajeTxt ? `${aprobar ? "Instrucciones" : "Motivo"}: ${mensajeTxt}` : ""].filter(Boolean).join("\n");
+  const indicTxt = ((document.getElementById(`acredIndic-${id}`) || {}).value ?? ACRED_TXT["i" + id] ?? "").trim();
+  const hayIndicaciones = !!indicTxt;
+  const citaInd = indicTxt ? `${aprobar ? "Indicaciones" : "Motivo"}: ${indicTxt}` : "";
   let correo;
   if (!avisa) correo = { modo: "no", texto: "No se enviará ningún correo a la persona." };
   else if (!(a && a.email)) correo = { modo: "aviso", texto: "Esta solicitud no tiene correo: no se podrá avisar a la persona." };
   else correo = { modo: "si", texto: aprobar
     ? (hayIndicaciones ? `Se enviará un correo a ${b(a.email)} con la aprobación y estas indicaciones.` : `Se enviará un correo a ${b(a.email)} con la aprobación (sin indicaciones).`)
-    : `Se enviará un correo a ${b(a.email)} avisando de que no se ha aprobado${mensajeTxt ? " y el motivo" : ""}.` };
+    : `Se enviará un correo a ${b(a.email)} avisando de que no se ha aprobado${indicTxt ? " y el motivo" : ""}.` };
   const r = await acredConfirmar({
     tono: aprobar ? "ok" : "no", icono: estado,
     titulo: aprobar ? "¿Aprobar esta solicitud?" : "¿Rechazar esta solicitud?",
@@ -19577,17 +19772,16 @@ async function cambiarEstadoAcreditacion(id, estado) {
   resolverAcreditacion(id, estado);
 }
 
-// Envía solo las indicaciones (dónde/cuándo recogerla + mensaje) por correo.
+// Envía solo las indicaciones por correo.
 // NO cambia el estado de la solicitud: sigue pendiente/aprobada/rechazada.
 async function enviarIndicacionesAcreditacion(id) {
   const a = ACRED_DATOS.find((x) => x.id === id);
-  const recogida = (document.getElementById(`acredRecogida-${id}`) || {}).value || "";
-  const mensaje = (document.getElementById(`acredMensaje-${id}`) || {}).value || "";
-  if (!recogida.trim() && !mensaje.trim()) {
-    EOF.toast("Escribe alguna indicación (dónde recogerla o un mensaje)", "error");
+  const indicaciones = ((document.getElementById(`acredIndic-${id}`) || {}).value || "").trim();
+  if (!indicaciones) {
+    EOF.toast("Escribe alguna indicación", "error");
     return;
   }
-  const cita = [recogida.trim() ? `Recogida: ${recogida.trim()}` : "", mensaje.trim() ? `Mensaje: ${mensaje.trim()}` : ""].filter(Boolean).join("\n");
+  const cita = indicaciones;
   const rInd = await acredConfirmar({
     tono: "sol", icono: "correo",
     titulo: "¿Enviar las indicaciones?",
@@ -19605,7 +19799,7 @@ async function enviarIndicacionesAcreditacion(id) {
     const resp = await apiFetch(`/api/acreditaciones/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ solo_indicaciones: true, recogida: recogida.trim(), mensaje: mensaje.trim() }),
+      body: JSON.stringify({ solo_indicaciones: true, indicaciones }),
     });
     if (resp && resp.correo === "enviado") EOF.toast("Indicaciones enviadas · el estado no ha cambiado", "exito");
     else EOF.toast("⚠ No se pudo enviar el correo (el estado no ha cambiado)", "error");
@@ -19620,12 +19814,10 @@ async function resolverAcreditacion(id, estado, opciones) {
   // Campos del correo (solo existen en solicitudes pendientes). Si no están
   // (cambio desde el menú "···"), el servidor usa los textos por defecto.
   const chkCorreo = document.getElementById(`acredCorreo-${id}`);
-  const recogidaEl = document.getElementById(`acredRecogida-${id}`);
-  const mensajeEl = document.getElementById(`acredMensaje-${id}`);
+  const indicEl = document.getElementById(`acredIndic-${id}`);
   const datosCorreo = {};
   if (chkCorreo) datosCorreo.enviar_correo = chkCorreo.checked;
-  if (recogidaEl) datosCorreo.recogida = recogidaEl.value.trim();
-  if (mensajeEl) datosCorreo.mensaje = mensajeEl.value.trim();
+  if (indicEl) datosCorreo.indicaciones = indicEl.value.trim();
   // Estado que esta persona estaba viendo: si otra ya la movió a otro distinto, el servidor no pisa su decisión.
   const previa = ACRED_DATOS.find((x) => x.id === id);
   if (previa && previa.estado !== estado) datosCorreo.estado_esperado = previa.estado;
@@ -19650,8 +19842,7 @@ async function resolverAcreditacion(id, estado, opciones) {
     }
     delete ACRED_NOTAS[id];
     delete ACRED_HIST[id];
-    delete ACRED_TXT["r" + id];
-    delete ACRED_TXT["m" + id];
+    delete ACRED_TXT["i" + id];
     delete ACRED_TXT["c" + id];
     acredTrasEscrituraPropia();
     pintarAcreditaciones();
@@ -20069,9 +20260,8 @@ function abrirEditorFormularioAcreditacion() {
           <div class="acred-campo" style="margin:0;"><label for="acredCfgGracias">Mensaje tras enviar</label><textarea id="acredCfgGracias" maxlength="600">${escapeHtml(c.gracias)}</textarea></div>
         </div>
         <div class="acred-grupo"><h4>Correo al aprobar</h4>
-          <p style="margin:0 0 12px;font-size:.78rem;color:var(--ac-suave);">Textos por defecto del correo que recibe la persona al aprobar su solicitud. Puedes cambiarlos en cada solicitud antes de aprobarla. Estos datos no se muestran en el formulario público.</p>
-          <div class="acred-campo"><label for="acredCfgRecogida">Dónde y cuándo recoger la acreditación</label><textarea id="acredCfgRecogida" maxlength="3000" class="acred-autoaltura" placeholder="Ej.: Sala de prensa del estadio, 90 minutos antes del partido">${escapeHtml(c.recogida || "")}</textarea></div>
-          <div class="acred-campo" style="margin:0;"><label for="acredCfgInstr">Instrucciones adicionales</label><textarea id="acredCfgInstr" maxlength="3000" class="acred-autoaltura">${escapeHtml(c.instrucciones_aprobada || "")}</textarea></div>
+          <p style="margin:0 0 12px;font-size:.78rem;color:var(--ac-suave);">Texto por defecto de las indicaciones del correo que recibe la persona al aprobar su solicitud (dónde y cuándo recogerla, qué llevar…). Puedes cambiarlo en cada solicitud antes de aprobarla. Estos datos no se muestran en el formulario público.</p>
+          <div class="acred-campo" style="margin:0;"><label for="acredCfgIndic">Indicaciones</label><textarea id="acredCfgIndic" maxlength="3000" class="acred-autoaltura" placeholder="Ej.: Sala de prensa del estadio, 90 minutos antes del partido. Lleva tu DNI / NIE.">${escapeHtml(c.indicaciones || "")}</textarea></div>
         </div>
         <div class="acred-grupo"><h4>Preguntas del formulario</h4>
           <p style="margin:0 0 12px;font-size:.78rem;color:var(--ac-suave);">Aquí están todas las preguntas: cambia su texto, ocúltalas u hazlas opcionales. Nombre, correo, equipo y tipo de acreditación no se pueden quitar. Las opciones de “tipo de evento” y “tipo de acreditación” se editan más abajo.</p>
@@ -20126,8 +20316,7 @@ function abrirEditorFormularioAcreditacion() {
       aviso: ov.querySelector("#acredCfgAviso").value.trim(),
       confirmacion: ov.querySelector("#acredCfgConf").value.trim(),
       gracias: ov.querySelector("#acredCfgGracias").value.trim(),
-      recogida: ov.querySelector("#acredCfgRecogida").value.trim(),
-      instrucciones_aprobada: ov.querySelector("#acredCfgInstr").value.trim(),
+      indicaciones: ov.querySelector("#acredCfgIndic").value.trim(),
       eventos: limpiar(ed.eventos),
       evento_otro: ov.querySelector("#acredCfgOtro").checked,
       acreditaciones: limpiar(ed.acreditaciones),
@@ -22178,12 +22367,16 @@ async function pintarAvisoYaSubida(a) {
     const fecha = formatoFechaSubidaARedes(r.subida_at);
     const cuando = fecha ? ` el ${fecha}` : "";
     const quien = r.por ? ` (por ${r.por})` : "";
+    const prog = programadaSinPublicar(a);
+    const hecho = prog ? "programó" : "subió";
+    const accion = prog ? "programar" : "subir";
+    caja.querySelector(".aviso-ya-subida-etiqueta").textContent = prog ? "YA PROGRAMADA A REDES" : "YA SUBIDA A REDES";
     document.getElementById("cp_aviso_ya_subida_titulo").textContent = r.propia
-      ? `Esta ${tipoTxt} ya se subió a redes`
-      : `Ya hay una ${tipoTxt} de este partido subida a redes`;
+      ? `Esta ${tipoTxt} ya se ${hecho} a redes`
+      : `Ya hay una ${tipoTxt} de este partido ${prog ? "programada" : "subida"} a redes`;
     document.getElementById("cp_aviso_ya_subida_texto").textContent = r.propia
-      ? `Se subió${cuando}${quien}. No hace falta volver a subirla.`
-      : `Se subió${r.titulo ? ` «${r.titulo}»` : ""}${cuando}${quien}. Como es del mismo partido, ya no hace falta subir esta.`;
+      ? `Se ${hecho}${cuando}${quien}. No hace falta volver a ${accion}la.`
+      : `Se ${hecho}${r.titulo ? ` «${r.titulo}»` : ""}${cuando}${quien}. Como es del mismo partido, ya no hace falta ${accion} esta.`;
     caja.classList.toggle("aviso-ya-subida-otra", !r.propia); // propia = verde; otra del mismo partido = ámbar
     caja.style.display = "";
     caja.classList.remove("aviso-ya-subida-entra");
@@ -29690,7 +29883,7 @@ function pintarResumenLoteMedia(lista) {
   if (publicos) partes.push(textoPlural(publicos, "público", "públicos"));
   if (privados) partes.push(textoPlural(privados, "privado", "privados"));
   const miniaturas = lista.slice(0, 12).map((m) => {
-    const url = m.content_type === "enlace/externo" ? null : miniaturaCloudinary(m.cloudinary_url, m.tipo === "foto" ? "image" : "video", m.portada_segundo, m.portada_foco);
+    const url = m.content_type === "enlace/externo" ? null : miniaturaMedia(m.cloudinary_url, m.tipo === "foto" ? "image" : "video", m.portada_segundo, m.portada_foco);
     return url
       ? `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'el-mini-vacia'}))">`
       : '<span class="el-mini-vacia"></span>';
@@ -29953,7 +30146,7 @@ async function enviarEdicionLoteMedia(ev) {
 })();
 
 // ---------- LUTO WEB: activar / desactivar el lazo negro desde el panel ----------
-// Funcionalidades > Más > Luto web (solo Responsables). Guarda el ajuste "luto" (GET/PUT /api/luto);
+// Funcionalidades > Más > Decoraciones > Luto (solo Responsables). Guarda el ajuste "luto" (GET/PUT /api/luto);
 // public/js/luto.js lo lee en toda la web pública y pinta el lazo sobre el logo.
 let lutoCargadoUnaVez = false;
 
@@ -29973,30 +30166,16 @@ function lutoPintarEstado() {
   const franja = document.getElementById("lutoPreviaFranja");
   const msg = document.getElementById("lutoMensaje");
   if (!activo || !previa) return;
-  if (txt) txt.textContent = activo.checked ? "Activado: la web muestra el lazo" : "Desactivado";
+  if (txt) txt.textContent = activo.checked ? "Activado: la web muestra el lazo a todo el mundo" : "Desactivado";
+  const chip = document.getElementById("decoLutoEstado");
+  if (chip) { chip.textContent = activo.checked ? "Activado" : "Desactivado"; chip.classList.toggle("luto-on", activo.checked); }
   previa.classList.toggle("luto-previa-on", activo.checked);
   const texto = msg ? msg.value.trim() : "";
   if (franja) { franja.textContent = texto; franja.hidden = !(activo.checked && texto); }
 }
 
-function lutoAvisar(ok, texto) {
-  const msgOk = document.getElementById("msgOkLuto");
-  const err = document.getElementById("errLuto");
-  if (!msgOk || !err) return;
-  msgOk.style.display = "none";
-  err.style.display = "none";
-  if (ok) {
-    msgOk.textContent = texto || "Guardado correctamente.";
-    msgOk.style.display = "block";
-    setTimeout(() => (msgOk.style.display = "none"), 3500);
-  } else {
-    err.textContent = texto;
-    err.style.display = "block";
-  }
-}
-
 async function cargaLutoWeb() {
-  if (lutoCargadoUnaVez) return lutoPintarEstado();
+  if (lutoCargadoUnaVez) return;
   try {
     const d = await apiFetch(`/api/luto`);
     document.getElementById("lutoActivo").checked = d.activo === true;
@@ -30004,9 +30183,11 @@ async function cargaLutoWeb() {
     document.getElementById("lutoDetalle").value = d.detalle || "";
     document.getElementById("lutoHasta").value = lutoAFechaLocal(d.hasta);
     lutoCargadoUnaVez = true;
+    if (d.activo === true) document.getElementById("subpanel-luto").open = true;
     lutoPintarEstado();
+    document.dispatchEvent(new CustomEvent("eof:luto-cargado"));
   } catch (err) {
-    lutoAvisar(false, "No se ha podido cargar el estado del luto: " + err.message);
+    document.dispatchEvent(new CustomEvent("eof:luto-cargado", { detail: "No se ha podido cargar el estado del luto: " + err.message }));
   }
 }
 
@@ -30035,39 +30216,9 @@ async function guardarLutoWeb() {
 
 const formLuto = document.getElementById("formLuto");
 if (formLuto) {
-  ["lutoMensaje"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener(el.type === "checkbox" ? "change" : "input", lutoPintarEstado);
-  });
-
-  // El interruptor principal guarda al momento (activar un luto no debe depender de acordarse de pulsar Guardar).
-  const lutoSwitch = document.getElementById("lutoActivo");
-  if (lutoSwitch) {
-    lutoSwitch.addEventListener("change", async () => {
-      lutoPintarEstado();
-      lutoSwitch.disabled = true;
-      try {
-        const activo = await guardarLutoWeb();
-        lutoAvisar(true, activo ? "Luto activado: ya se ve en la web (puede tardar hasta un minuto en algunos visitantes)." : "Luto desactivado.");
-      } catch (err) {
-        lutoSwitch.checked = !lutoSwitch.checked; // no se pudo guardar: vuelve a como estaba
-        lutoPintarEstado();
-        lutoAvisar(false, err.message);
-      } finally {
-        lutoSwitch.disabled = false;
-      }
-    });
-  }
-
-  formLuto.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await guardarLutoWeb();
-      lutoAvisar(true, "Guardado correctamente.");
-    } catch (err) {
-      lutoAvisar(false, err.message);
-    }
-  });
+  // Se guarda con el botón único de la página (decoraciones.js); aquí solo se pinta cómo va quedando.
+  formLuto.addEventListener("input", lutoPintarEstado);
+  formLuto.addEventListener("change", lutoPintarEstado);
 }
 
 

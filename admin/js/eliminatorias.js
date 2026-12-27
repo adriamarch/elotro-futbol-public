@@ -345,7 +345,7 @@
     estado.vinc = { r: ri, x: xi, p: pi, cargando: true, lista: [], error: "" };
     pintarTodo();
     try {
-      const d = await apiFetch(`/api/results?club=${encodeURIComponent(club)}&limit=200`);
+      const d = await apiFetch(`/api/results?club=${encodeURIComponent(club)}&limit=0`);
       if (!d || !Array.isArray(d.results)) throw new Error("No se han podido leer los partidos.");
       const otro = norm(x.a ? x.b || x.auto_b : x.b ? x.auto_a : "");
       let lista = d.results;

@@ -85,7 +85,7 @@
   box-shadow:0 0 0 3px rgba(209,19,46,.14),0 8px 18px -10px rgba(209,19,46,.55);
 }
 .csan-op input:checked+span::after{border-color:var(--rojo);background:var(--rojo);box-shadow:inset 0 0 0 4.5px var(--tarjeta)}
-.csan-op input:checked+span small{color:var(--rojo);font-weight:600}
+.csan-op input:checked+span small{color:var(--rojo-tinta,var(--rojo));font-weight:600}
 .csan-op input:focus-visible+span{outline:2px solid var(--celeste);outline-offset:3px}
 @media (hover:hover){
   .csan-op:hover span{border-color:var(--celeste);transform:translateY(-1px)}
@@ -107,7 +107,7 @@
   transition:background .15s,color .15s,transform .1s;
   -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;
 }
-.csan-stepper button:last-of-type{color:var(--rojo);background:color-mix(in srgb,var(--rojo) 7%,transparent)}
+.csan-stepper button:last-of-type{color:var(--rojo-tinta,var(--rojo));background:color-mix(in srgb,var(--rojo) 7%,transparent)}
 @media (hover:hover){
   .csan-stepper button:hover:not(:disabled){background:var(--borde)}
   .csan-stepper button:last-of-type:hover:not(:disabled){background:color-mix(in srgb,var(--rojo) 16%,transparent)}
@@ -206,7 +206,7 @@
 @media (hover:hover){.csan-datos>div:hover{border-color:var(--celeste);transform:translateY(-2px)}}
 .csan-datos dt{margin:0;font:700 .66rem/1.35 var(--font-text);letter-spacing:.1em;text-transform:uppercase;color:var(--texto-suave)}
 .csan-datos dd{margin:0;font:700 1.9rem/1.05 var(--font-tit);font-variant-numeric:tabular-nums;color:var(--marino-texto)}
-.csan-datos>div:nth-child(3) dd{color:var(--rojo)}
+.csan-datos>div:nth-child(3) dd{color:var(--rojo-tinta,var(--rojo))}
 
 /* ───── Notas ───── */
 .csan-notas{padding:22px 22px 20px;box-shadow:var(--sombra-sm);background:var(--fondo-alt)}

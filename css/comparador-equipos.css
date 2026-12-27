@@ -1,0 +1,517 @@
+/* ==========================================================================
+   COMPARADOR DE EQUIPOS · ElOtroFútbol
+   Sustituye al bloque "MODAL COMPARADOR" que vivía inline en categoria.html.
+
+   Idea: dos lados, siempre los mismos colores en todo el modal.
+     · Equipo A (el de la ficha)  → celeste
+     · Equipo B (el rival)        → rojo
+   El color identifica el lado; lo que gana se nota por la intensidad
+   (barra llena y cifra en negrita), no por pintar de rojo lo "mejor".
+
+   Estructura que espera (ver categoria.html):
+     .comp-hero > .comp-cabecera + .comp-cara-a-cara
+     .comp-resultado > .comp-resumen-rapido, .comp-tabs, .comp-tabla-wrap, .comp-h2h-*
+   Las barras de la tabla leen --pa y --pb (0-100) que pone filaComparador();
+   sin esas variables la tabla se ve igual, solo que sin barras.
+   ========================================================================== */
+
+/* ---------- Tokens ------------------------------------------------------ */
+.modal-comparador,
+.modal-comp-detalle{
+  --cmp-a:#3aa6df;          /* relleno / barras del equipo A */
+  --cmp-a-tx:#0a6aa0;       /* texto del equipo A sobre fondo claro (AA) */
+  --cmp-b:var(--rojo,#d1132e);
+  --cmp-b-tx:#bd0f28;
+  --cmp-g:#1e8a42;          /* victoria */
+  --cmp-e:#6b7689;          /* empate */
+  --cmp-p:var(--rojo,#d1132e); /* derrota */
+  --cmp-hero:#0c1b2e;
+  --cmp-hero-2:#142c4c;
+  --cmp-riel:color-mix(in srgb,var(--texto-suave,#5a6270) 15%,transparent);
+  --cmp-radio:var(--mod-radio,22px);
+}
+[data-theme=dark] .modal-comparador,
+[data-theme=dark] .modal-comp-detalle{
+  --cmp-a:#5bb8e8;
+  --cmp-a-tx:#82cdf2;
+  --cmp-b:#ff4d66;
+  --cmp-b-tx:#ff7d8e;
+  --cmp-g:#2fb35b;
+  --cmp-e:#8a95aa;
+  --cmp-p:#ff4d66;
+}
+
+@keyframes compEntrada{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes compFundido{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes compBarra{from{background-size:0% 100%,auto}}
+
+/* ---------- Estructura del modal --------------------------------------- */
+.modal-comparador{
+  position:fixed;inset:0;z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.modal-comparador[hidden]{display:none!important}
+.modal-comparador-fondo{
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 18%,rgba(12,27,46,.74),rgba(6,14,26,.9));
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.modal-comparador-caja{
+  position:relative;width:100%;max-width:760px;
+  max-height:94vh;max-height:min(94dvh,940px);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:var(--tarjeta);color:var(--texto);
+  border-radius:var(--cmp-radio);
+  box-shadow:0 34px 80px -18px rgba(4,10,20,.65),0 0 0 1px color-mix(in srgb,var(--texto) 10%,transparent);
+  animation:compEntrada .26s cubic-bezier(.2,.85,.25,1);
+}
+
+.modal-comparador-caja .comp-cerrar{
+  position:absolute;top:14px;right:14px;z-index:5;
+  width:38px;height:38px;
+  border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.12);color:#fff;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.modal-comparador-caja .comp-cerrar:hover{background:var(--rojo);border-color:var(--rojo)}
+.modal-comparador-caja .comp-cerrar:focus-visible{outline:3px solid var(--celeste-claro,#a8dcf5);outline-offset:2px}
+
+/* ---------- Hero: título + cara a cara --------------------------------- */
+.comp-hero{
+  --cmp-escudo:88px;
+  position:relative;isolation:isolate;overflow:hidden;color:#fff;
+  padding:0 clamp(14px,4vw,30px) 28px;
+  background:
+    radial-gradient(440px 250px at 0% 100%,rgba(91,184,232,.32),transparent 70%),
+    radial-gradient(440px 250px at 100% 100%,rgba(209,19,46,.36),transparent 70%),
+    linear-gradient(160deg,var(--cmp-hero),var(--cmp-hero-2));
+}
+/* línea de medio campo */
+.comp-hero:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(255,255,255,.09) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px));
+}
+/* franja superior con los dos colores */
+.comp-hero:after{
+  content:"";position:absolute;left:0;right:0;top:0;height:4px;z-index:1;
+  background:linear-gradient(90deg,var(--cmp-a) 0 50%,var(--cmp-b) 50% 100%);
+}
+
+.comp-cabecera{padding:26px 56px 8px;text-align:center;background:none;border-radius:0}
+.modal-comparador-titulo{
+  margin:0;text-align:center;color:#fff;
+  font-family:var(--font-tit);font-weight:600;font-size:clamp(1.3rem,3.6vw,1.65rem);line-height:1.1;letter-spacing:.01em;
+}
+.comp-subtitulo{margin:6px 0 0;text-align:center;color:rgba(255,255,255,.7);font:400 .84rem/1.35 var(--font-text)}
+
+.comp-cara-a-cara{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:start;gap:clamp(8px,3vw,28px);padding:18px 0 0;
+}
+.comp-cara-a-cara>.comp-equipo-tarjeta:first-child{--lado:var(--cmp-a)}
+.comp-cara-a-cara>.comp-equipo-tarjeta:last-child{--lado:var(--cmp-b)}
+
+.comp-equipo-tarjeta{
+  display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;
+  padding:0;background:none;border:0;border-radius:0;
+}
+
+/* escudo sobre disco blanco con aro del color del lado (como en la ficha del club) */
+.comp-equipo-escudo-wrap{
+  box-sizing:border-box;flex:none;
+  width:var(--cmp-escudo);height:var(--cmp-escudo);padding:calc(var(--cmp-escudo)*.16);
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;border-radius:50%;filter:none;
+  box-shadow:0 0 0 3px var(--cmp-hero),0 0 0 6px var(--lado,var(--borde)),0 16px 30px -12px rgba(0,0,0,.65);
+  transition:box-shadow .2s;
+}
+.comp-equipo-escudo{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.comp-equipo-escudo-wrap [hidden]{display:none!important}
+/* hueco sin rival elegido */
+.comp-equipo-escudo-wrap--vacio{
+  padding:0;color:rgba(255,255,255,.75);
+  background:rgba(255,255,255,.06);
+  border:2px dashed rgba(255,255,255,.42);
+  box-shadow:none;
+}
+.comp-equipo-escudo-wrap--vacio svg{width:46%;height:46%}
+
+.comp-equipo-nombre{
+  min-height:44px;display:flex;align-items:center;justify-content:center;max-width:100%;
+  font-family:var(--font-tit);font-weight:600;font-size:clamp(1rem,2.6vw,1.2rem);line-height:1.15;
+  text-align:center;color:#fff;text-wrap:balance;overflow-wrap:anywhere;
+}
+.comp-equipo-categoria{
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;white-space:nowrap;
+  padding:5px 12px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  color:rgba(255,255,255,.9);font:600 .74rem/1.1 var(--font-text);letter-spacing:.01em;text-transform:none;
+}
+.comp-equipo-categoria[hidden]{display:none}
+.comp-equipo-categoria:before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--lado)}
+.comp-equipo-categoria{overflow:hidden;text-overflow:ellipsis}
+
+/* selector del rival: botón translúcido sobre el hero */
+.comp-selector-rival-select{
+  -webkit-appearance:none;appearance:none;width:100%;min-height:44px;
+  padding:9px 38px 9px 16px;border-radius:999px;cursor:pointer;
+  background-color:rgba(255,255,255,.14);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;background-size:16px;
+  border:1px solid rgba(255,255,255,.34);color:#fff;
+  font:600 .92rem/1.2 var(--font-text);text-align:left;text-overflow:ellipsis;
+  transition:background-color .15s,border-color .15s;
+}
+.comp-selector-rival-select:hover{background-color:rgba(255,255,255,.22);border-color:rgba(255,255,255,.55)}
+.comp-selector-rival-select:focus-visible{outline:3px solid var(--celeste-claro,#a8dcf5);outline-offset:2px}
+.comp-selector-rival-select option{color:#0c1b2e;background:#fff}
+[data-theme=dark] .comp-selector-rival-select option{color:#e7eaf0;background:#1a2130}
+
+/* VS: alineado con el centro de los escudos */
+.comp-vs-col{
+  position:relative;align-self:start;display:flex;flex-direction:column;align-items:center;
+  margin-top:calc((var(--cmp-escudo) - 46px)/2);
+}
+.comp-vs-col:before{ /* círculo central */
+  content:"";position:absolute;left:50%;top:23px;z-index:-1;pointer-events:none;
+  width:140px;height:140px;border-radius:50%;transform:translate(-50%,-50%);
+  border:1.5px solid rgba(255,255,255,.09);
+}
+.comp-vs-grande{
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  font:700 1rem/1 var(--font-tit);letter-spacing:.04em;color:#fff;
+  background:linear-gradient(135deg,var(--rojo,#d1132e),#8f0d20);
+  box-shadow:0 0 0 5px var(--cmp-hero),0 0 0 6.5px rgba(255,255,255,.2),0 10px 22px -4px rgba(209,19,46,.55);
+}
+.comp-estado-carga{
+  position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);
+  font-size:.7rem;color:rgba(255,255,255,.8);white-space:nowrap;
+}
+.comp-estado-carga .spinner{border-color:rgba(255,255,255,.16)}
+
+/* ---------- Cuerpo ------------------------------------------------------ */
+.comp-error{
+  margin:18px clamp(14px,4vw,30px) 0;padding:12px 16px;text-align:left;
+  border:1px solid color-mix(in srgb,var(--rojo) 35%,var(--borde));border-left:4px solid var(--rojo);border-radius:12px;
+  background:color-mix(in srgb,var(--rojo) 7%,var(--tarjeta));
+  color:var(--texto);font:500 .88rem/1.4 var(--font-text);
+}
+.comp-error[hidden]{display:none}
+
+.comp-resultado{display:none;padding:24px clamp(14px,4vw,30px) 30px}
+.comp-resultado.visible{display:block;animation:compFundido .32s cubic-bezier(.2,.8,.3,1) both}
+
+/* ---- Resumen: forma + historial directo ---- */
+.comp-resumen-rapido{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px 22px;
+  padding:18px;margin-bottom:24px;
+  background:var(--fondo-alt);border:1px solid var(--borde);border-radius:18px;
+}
+.comp-resumen-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;min-width:0}
+.comp-resumen-label{
+  display:inline-flex;align-items:center;gap:7px;
+  font:600 .78rem/1.2 var(--font-text);letter-spacing:0;text-transform:none;color:var(--texto-suave);text-align:center;
+}
+.comp-resumen-col:first-child .comp-resumen-label:before,
+.comp-resumen-col:last-child .comp-resumen-label:before{content:"";flex:none;width:7px;height:7px;border-radius:50%}
+.comp-resumen-col:first-child .comp-resumen-label:before{background:var(--cmp-a)}
+.comp-resumen-col:last-child .comp-resumen-label:before{background:var(--cmp-b)}
+
+.comp-racha{display:flex;flex-wrap:nowrap;justify-content:center;gap:5px;font:500 .9rem var(--font-text);color:var(--texto-suave)}
+.comp-racha span{
+  width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;
+  font:700 .72rem/1 var(--font-text);color:#fff;
+}
+.comp-racha--grande span{width:30px;height:30px;font-size:.78rem}
+.comp-racha .g{background:var(--cmp-g)}
+.comp-racha .e{background:var(--cmp-e)}
+.comp-racha .p{background:var(--cmp-p)}
+
+/* historial directo: victorias A · empates · victorias B + barra proporcional */
+.comp-resumen-h2h{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;gap:10px}
+.comp-resumen-h2h:after{
+  content:"";grid-column:1/-1;height:6px;border-radius:999px;
+  --hs:calc(var(--ha) + var(--he) + var(--hb));
+  background:linear-gradient(90deg,
+    var(--cmp-a) 0 calc(var(--ha)/var(--hs)*100%),
+    var(--cmp-e) 0 calc((var(--ha) + var(--he))/var(--hs)*100%),
+    var(--cmp-b) 0);
+}
+.comp-resumen-h2h:not([style]):after{display:none}
+.comp-h2h-mini,
+.comp-h2h-mini-e{
+  min-width:44px;height:44px;padding:0 6px;border-radius:13px;box-sizing:border-box;
+  display:grid;place-items:center;
+  font:700 1.35rem/1 var(--font-tit);font-variant-numeric:tabular-nums;
+}
+.comp-h2h-mini--a{background:var(--cmp-a);color:#07243b}
+.comp-h2h-mini--b{background:var(--cmp-b);color:#fff}
+[data-theme=dark] .comp-h2h-mini--b{color:#2a0610}
+.comp-h2h-mini-e{background:var(--borde);color:var(--texto);font-size:1.15rem;font-weight:600}
+.comp-h2h-mini-vacio{font:500 .82rem/1.3 var(--font-text);color:var(--texto-suave)}
+
+/* ---- Pestañas (control segmentado) ---- */
+.comp-tabs{
+  display:flex;gap:4px;padding:4px;margin:0 0 12px;
+  background:var(--fondo-alt);border:1px solid var(--borde);border-radius:15px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.comp-tabs::-webkit-scrollbar{display:none}
+.comp-tab{
+  flex:1 0 auto;min-height:42px;padding:9px 16px;border:0;border-radius:11px;cursor:pointer;
+  background:transparent;color:var(--texto-suave);white-space:nowrap;
+  font:500 .9rem/1 var(--font-tit);letter-spacing:.02em;
+  transition:background .18s,color .18s,box-shadow .18s;
+}
+.comp-tab:hover{color:var(--marino-texto);background:color-mix(in srgb,var(--texto) 6%,transparent);border-color:transparent}
+.comp-tab.activa,
+.comp-tab[aria-selected=true]{
+  color:#fff;background:linear-gradient(135deg,var(--marino,#0c1b2e),var(--marino2,#152b46));
+  box-shadow:0 6px 14px -6px rgba(12,27,46,.6);
+}
+[data-theme=dark] .comp-tab.activa,
+[data-theme=dark] .comp-tab[aria-selected=true]{background:linear-gradient(135deg,#27406a,#1b2f50);box-shadow:inset 0 0 0 1px rgba(91,184,232,.4),0 6px 14px -6px rgba(0,0,0,.6)}
+.comp-tab:focus-visible{outline:3px solid var(--celeste);outline-offset:2px}
+
+.comp-tabla-ayuda{margin:0 4px 12px;text-align:center;font:400 .78rem/1.35 var(--font-text);font-style:normal;color:var(--texto-suave)}
+
+/* ---- Tabla "cara a cara" ----
+   Las filas son <tr> de verdad (la tabla sigue siendo accesible), pero se
+   pintan como cuadrícula: cifra A · etiqueta + barras · cifra B. */
+.comp-tabla-wrap{
+  margin-bottom:28px;overflow:clip;
+  border:1px solid var(--borde);border-radius:18px;background:var(--tarjeta);
+  box-shadow:var(--sombra-sm,0 1px 2px rgba(12,27,46,.06));
+}
+.comp-tabla,
+.comp-tabla thead,
+.comp-tabla tbody{display:block;width:100%}
+
+.comp-tabla thead{
+  position:sticky;top:0;z-index:3;
+  background:linear-gradient(90deg,var(--cmp-a) 0 50%,var(--cmp-b) 50% 100%) bottom/100% 3px no-repeat,var(--cmp-hero);
+}
+.comp-tabla thead tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.comp-tabla th{
+  display:block;min-width:0;padding:13px 18px 14px;border:0;background:none;
+  color:#fff;font:600 .95rem/1.2 var(--font-tit);letter-spacing:.01em;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.comp-tabla th:last-child{text-align:right}
+.comp-tabla th:first-child:before,
+.comp-tabla th:last-child:after{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;vertical-align:.04em}
+.comp-tabla th:first-child:before{margin-right:9px;background:var(--cmp-a)}
+.comp-tabla th:last-child:after{margin-left:9px;background:var(--cmp-b)}
+.comp-tabla th:nth-child(2){ /* "Estadística": solo para lectores de pantalla */
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap
+}
+
+.comp-tabla tbody tr{
+  --pa:0;--pb:0;
+  --ca:color-mix(in srgb,var(--cmp-a) 42%,transparent);   /* barra del que no gana: apagada */
+  --cb:color-mix(in srgb,var(--cmp-b) 38%,transparent);
+  position:relative;display:grid;
+  grid-template-columns:3.6rem minmax(0,1fr) minmax(0,1fr) 3.6rem;
+  grid-template-rows:auto 8px;align-items:center;row-gap:9px;
+  padding:14px 18px 15px;border-top:1px solid var(--borde);background:none;
+}
+.comp-tabla tbody tr:first-child{border-top:0}
+.comp-tabla tbody tr:has(td:first-child.comp-mejor){--ca:var(--cmp-a)}
+.comp-tabla tbody tr:has(td:last-child.comp-mejor){--cb:var(--cmp-b)}
+
+.comp-tabla td{padding:0;border:0;text-align:left;font-family:var(--font-text);font-size:.9rem;font-variant-numeric:tabular-nums}
+
+/* cifras de los extremos */
+.comp-tabla td:first-child,
+.comp-tabla td:last-child{
+  grid-row:1/3;align-self:center;
+  font:600 1.4rem/1 var(--font-tit);color:var(--texto);
+}
+.comp-tabla td:first-child{grid-column:1;text-align:left}
+.comp-tabla td:last-child{grid-column:4;text-align:right}
+.comp-tabla tbody tr:has(.comp-mejor) td:is(:first-child,:last-child):not(.comp-mejor){color:var(--texto-suave);font-weight:500}
+.comp-tabla td.comp-mejor{font-weight:700}
+.comp-tabla td:first-child.comp-mejor{color:var(--cmp-a-tx)}
+.comp-tabla td:last-child.comp-mejor{color:var(--cmp-b-tx)}
+
+/* etiqueta */
+.comp-tabla td:nth-child(2){
+  grid-column:2/4;grid-row:1;display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:0 8px;text-align:center;color:var(--texto-suave);font:500 .84rem/1.25 var(--font-text);
+}
+.comp-icono-detalle{width:13px;height:13px;flex:none;opacity:.45;transition:transform .15s,opacity .15s}
+
+/* barras: nacen en el centro y crecen hacia cada equipo */
+.comp-tabla tbody tr:before,
+.comp-tabla tbody tr:after{
+  content:"";grid-row:2;height:8px;
+  animation:compBarra .75s cubic-bezier(.2,.8,.2,1) both;
+}
+.comp-tabla tbody tr:before{
+  grid-column:2;margin-right:1.5px;border-radius:999px 0 0 999px;
+  background:linear-gradient(var(--ca),var(--ca)) right center/calc(var(--pa)*1%) 100% no-repeat,var(--cmp-riel);
+}
+.comp-tabla tbody tr:after{
+  grid-column:3;margin-left:1.5px;border-radius:0 999px 999px 0;
+  background:linear-gradient(var(--cb),var(--cb)) left center/calc(var(--pb)*1%) 100% no-repeat,var(--cmp-riel);
+}
+.comp-tabla tbody tr:nth-child(2):before,.comp-tabla tbody tr:nth-child(2):after{animation-delay:.04s}
+.comp-tabla tbody tr:nth-child(3):before,.comp-tabla tbody tr:nth-child(3):after{animation-delay:.08s}
+.comp-tabla tbody tr:nth-child(4):before,.comp-tabla tbody tr:nth-child(4):after{animation-delay:.12s}
+.comp-tabla tbody tr:nth-child(n+5):before,.comp-tabla tbody tr:nth-child(n+5):after{animation-delay:.16s}
+
+/* filas que abren el detalle */
+.comp-fila-clickeable{cursor:pointer;transition:background-color .14s}
+.comp-fila-clickeable:hover{background:color-mix(in srgb,var(--texto) 4.5%,transparent)!important}
+.comp-fila-clickeable:hover td:nth-child(2){color:var(--texto)}
+.comp-fila-clickeable:hover .comp-icono-detalle{opacity:1;color:var(--texto);transform:translateX(2px)}
+.comp-fila-clickeable:active{background:color-mix(in srgb,var(--texto) 8%,transparent)!important}
+.comp-fila-clickeable:focus-visible{outline:3px solid var(--celeste);outline-offset:-3px;border-radius:12px}
+
+/* ---- Enfrentamientos directos ---- */
+.comp-resultado .comp-h2h-titulo{
+  display:flex;align-items:center;gap:12px;margin:0 0 14px;
+  font:600 1.15rem/1.1 var(--font-tit);letter-spacing:.01em;text-transform:none;color:var(--marino-texto);
+}
+.comp-h2h-titulo:before{content:"";flex:none;width:5px;height:1.05em;border-radius:3px;background:var(--rojo)}
+.comp-h2h-titulo:after{content:"";flex:1;height:1px;background:var(--borde)}
+
+.comp-h2h-lista{display:grid;gap:8px}
+.comp-h2h-item{
+  --res:var(--borde);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  column-gap:14px;row-gap:3px;padding:13px 16px 11px 20px;overflow:hidden;
+  background:var(--fondo-alt);border:1px solid var(--borde);border-radius:14px;
+  font:500 .9rem/1.2 var(--font-text);color:var(--texto);
+  transition:border-color .15s;
+}
+.comp-h2h-item:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--res)}
+.comp-h2h-item[data-res=a]{--res:var(--cmp-a)}
+.comp-h2h-item[data-res=b]{--res:var(--cmp-b)}
+.comp-h2h-item[data-res=e]{--res:var(--cmp-e)}
+.comp-h2h-item:hover{border-color:color-mix(in srgb,var(--res) 55%,var(--borde))}
+.comp-h2h-item>span:first-child{text-align:right;overflow-wrap:anywhere}
+.comp-h2h-item>span:nth-child(3){text-align:left;overflow-wrap:anywhere}
+.comp-h2h-item[data-gana=local]>span:nth-child(3),
+.comp-h2h-item[data-gana=visitante]>span:first-child{color:var(--texto-suave);font-weight:400}
+.comp-h2h-item[data-gana=local]>span:first-child,
+.comp-h2h-item[data-gana=visitante]>span:nth-child(3){font-weight:700;color:var(--marino-texto)}
+.comp-h2h-marcador{
+  min-width:68px;padding:7px 13px;border-radius:11px;text-align:center;
+  background:var(--marino,#0c1b2e);color:#fff;
+  font:700 1.15rem/1 var(--font-tit);letter-spacing:.06em;font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 -3px rgba(0,0,0,.25);
+}
+[data-theme=dark] .comp-h2h-marcador{background:#27406a}
+.comp-h2h-fecha{grid-column:1/-1;text-align:center;font:500 .74rem/1.2 var(--font-text);color:var(--texto-suave)}
+
+.comp-vacio{
+  padding:22px 16px;text-align:center;font:400 .9rem/1.4 var(--font-text);color:var(--texto-suave);
+  border:1.5px dashed var(--borde);border-radius:14px;
+}
+
+/* ---------- Móvil: hoja inferior --------------------------------------- */
+@media (max-width:560px){
+  .modal-comparador{align-items:flex-end;padding:0}
+  .modal-comparador-caja{
+    max-width:none;max-height:94vh;max-height:94dvh;
+    border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);
+    animation:modalHojaIn .28s cubic-bezier(.2,.85,.25,1);
+  }
+  .comp-hero{--cmp-escudo:72px;padding:0 12px 22px}
+  .comp-hero:after{height:5px}
+  .comp-cabecera{padding:20px 0 2px}
+  .comp-subtitulo{font-size:.8rem}
+  .comp-cara-a-cara{gap:6px;padding-top:14px}
+  .comp-vs-col:before{width:116px;height:116px}
+  .comp-equipo-nombre{font-size:.98rem}
+  .comp-equipo-categoria{padding:4px 10px;font-size:.7rem}
+  /* 16px: iOS no hace zoom al enfocar el selector */
+  .comp-selector-rival-select{font-size:16px;font-weight:500;padding:8px 30px 8px 13px;background-position:right 10px center}
+
+  .comp-resultado{padding-top:18px}
+  .comp-resumen-rapido{
+    grid-template-columns:1fr 1fr;grid-template-areas:"h h" "a b";gap:16px 12px;padding:16px 12px;
+  }
+  .comp-resumen-col--centro{grid-area:h;padding-bottom:16px;border-bottom:1px solid var(--borde)}
+  .comp-resumen-col:first-child{grid-area:a}
+  .comp-resumen-col:last-child{grid-area:b}
+  .comp-racha{gap:4px}
+  .comp-racha--grande span{width:25px;height:25px;font-size:.7rem}
+
+  .comp-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+  .comp-tab{min-height:44px;padding:10px 8px}
+
+  .comp-tabla th{padding:12px 12px 13px;font-size:.88rem}
+  .comp-tabla tbody tr{grid-template-columns:2.7rem minmax(0,1fr) minmax(0,1fr) 2.7rem;padding:13px 12px 14px}
+  .comp-tabla td:first-child,.comp-tabla td:last-child{font-size:1.25rem}
+  .comp-tabla td:nth-child(2){font-size:.8rem;padding:0 4px}
+
+  .comp-h2h-item{column-gap:10px;padding:12px 12px 10px 17px;font-size:.84rem}
+  .comp-h2h-marcador{min-width:58px;padding:6px 10px;font-size:1.05rem}
+}
+@media (max-width:360px){
+  .comp-hero{--cmp-escudo:64px}
+  .comp-racha span,.comp-racha--grande span{width:22px;height:22px}
+  .comp-racha{gap:3px}
+}
+@media (hover:none) and (pointer:coarse){
+  .modal-comparador-caja .comp-cerrar{width:44px;height:44px}
+}
+
+/* ---------- Detalle de una estadística (sub-modal) -------------------- */
+.modal-comp-detalle{
+  position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.modal-comp-detalle[hidden]{display:none!important}
+.modal-comp-detalle-fondo{position:absolute;inset:0;background:rgba(6,14,26,.72)}
+.modal-comp-detalle-caja{
+  position:relative;width:100%;max-width:600px;
+  max-height:84vh;max-height:84dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:var(--tarjeta);color:var(--texto);
+  border-radius:var(--cmp-radio);padding:36px 22px 22px;
+  animation:compEntrada .22s cubic-bezier(.2,.85,.25,1);
+}
+.modal-comp-detalle-titulo{
+  margin:0 0 4px;text-align:center;text-transform:none;letter-spacing:.01em;
+  font:600 1.3rem/1.15 var(--font-tit);color:var(--marino-texto);
+}
+.modal-comp-detalle-subtitulo{margin:0 0 20px;text-align:center;font:500 .82rem/1.3 var(--font-text);color:var(--texto-suave)}
+.modal-comp-detalle-lista{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+
+.comp-detalle-col:first-child{--lado:var(--cmp-a)}
+.comp-detalle-col:last-child{--lado:var(--cmp-b)}
+.comp-detalle-col h5{
+  margin:0 0 12px;padding:0 4px 9px;text-align:center;text-transform:none;letter-spacing:0;
+  font:600 .98rem/1.2 var(--font-tit);color:var(--marino-texto);
+  border-bottom:3px solid var(--lado);
+}
+.comp-detalle-item{
+  --res:var(--borde);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center;
+  margin:0 0 7px;padding:10px 12px;font-size:.8rem;
+  background:color-mix(in srgb,var(--res) 8%,var(--fondo-alt));
+  border:1px solid var(--borde);border-left:4px solid var(--res);border-radius:12px;
+}
+.comp-detalle-item--victoria{--res:var(--cmp-g)}
+.comp-detalle-item--empate{--res:var(--cmp-e)}
+.comp-detalle-item--derrota{--res:var(--cmp-p)}
+.comp-detalle-rival{grid-column:1;font-weight:600;color:var(--marino-texto);overflow-wrap:anywhere}
+.comp-detalle-marcador{grid-column:2;grid-row:1/3;text-align:right;font:700 1.2rem/1 var(--font-tit);font-variant-numeric:tabular-nums;color:var(--marino-texto)}
+.comp-detalle-meta{grid-column:1;font-size:.72rem;color:var(--texto-suave)}
+
+@media (max-width:560px){
+  .modal-comp-detalle{align-items:flex-end;padding:0}
+  .modal-comp-detalle-caja{max-width:none;max-height:90vh;max-height:90dvh;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px));animation:modalHojaIn .26s cubic-bezier(.2,.85,.25,1)}
+}
+@media (max-width:520px){.modal-comp-detalle-lista{grid-template-columns:1fr}}
+
+/* ---------- Movimiento reducido ---------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  .modal-comparador-caja,.modal-comp-detalle-caja,.comp-resultado.visible,
+  .comp-tabla tbody tr:before,.comp-tabla tbody tr:after{animation:none!important}
+  .comp-tab,.comp-fila-clickeable,.comp-icono-detalle,.comp-selector-rival-select,.comp-h2h-item{transition:none!important}
+}

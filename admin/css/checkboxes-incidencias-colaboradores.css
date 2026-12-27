@@ -1,0 +1,165 @@
+/* =====================================================================
+   Panel · CHECKBOXES + INCIDENCIAS + COLABORADORES (capa de mejoras)
+   ---------------------------------------------------------------------
+   Solo CSS. Se carga DESPUÉS de incidencias.css y colaboradores-*.css
+   y ANTES de las hojas móviles. No cambia el marcado ni el JS.
+
+   1 · Checkbox propio (mismo aspecto, foco, estados y modo oscuro) en
+       Incidencias, Colaboradores/Lectores, sus modales, Información y
+       RR. HH. Los que ya tienen diseño propio (interruptores, chips,
+       casillas de noticias en redes…) se dejan como están.
+   2 · Base mínima para el resto del panel: foco visible y cursor.
+   3 · Incidencias: las abiertas destacan, las cerradas se calman,
+       filtros con foco, botones desactivados y estado vacío.
+   4 · Colaboradores: foco de teclado en los chips de equipos (su
+       checkbox está oculto) y movimiento reducido en el resumen.
+   ===================================================================== */
+
+/* =====================================================================
+   1 · CHECKBOX UNIFICADO
+   ===================================================================== */
+:is(
+  #panel-incidencias, #panel-usuarios,
+  #modalEquiposUsuario, #modalNivelUsuario, #modalAvisosUsuario,
+  #modalPasswordGenerada, #modalPinRedactor, #modalPinUltimaHora,
+  #infoAreasSub, #infoGrupos, #infoOrganigrama, #subpanel-respRrhh,
+  .gt-modal, .gc-caja
+){
+  --cb-tam:20px;
+  --cb-radio:6px;
+  --cb-borde:color-mix(in srgb,var(--texto,#1b2433) 42%,transparent);
+  --cb-fondo:var(--tarjeta,#fff);
+  --cb-on:#1d63c4;           /* relleno al marcar (azul: contraste 5,9:1 con la marca blanca) */
+  --cb-on-txt:#fff;          /* color de la marca */
+  --cb-foco:var(--celeste,#2f8fd0);
+}
+[data-theme="dark"] :is(
+  #panel-incidencias, #panel-usuarios,
+  #modalEquiposUsuario, #modalNivelUsuario, #modalAvisosUsuario,
+  #modalPasswordGenerada, #modalPinRedactor, #modalPinUltimaHora,
+  #infoAreasSub, #infoGrupos, #infoOrganigrama, #subpanel-respRrhh,
+  .gt-modal, .gc-caja
+){
+  --cb-borde:color-mix(in srgb,var(--texto,#e7eaf0) 50%,transparent);
+  --cb-fondo:color-mix(in srgb,var(--tarjeta,#1a2130) 70%,#000);
+  --cb-on:var(--celeste,#5bb8e8);
+  --cb-on-txt:#0c1b2e;
+}
+/* En Incidencias la acción es roja, como el resto de la pestaña */
+#panel-incidencias{--cb-on:var(--rojo,#d1132e);--cb-foco:var(--inc-foco,#2f8fd0);}
+[data-theme="dark"] #panel-incidencias{--cb-on:#ff4d60;--cb-on-txt:#2a0a10;}
+
+@media (pointer:coarse){
+  :is(#panel-incidencias,#panel-usuarios,#modalEquiposUsuario,#modalNivelUsuario,#modalAvisosUsuario,
+      #modalPasswordGenerada,#modalPinRedactor,#modalPinUltimaHora,#infoAreasSub,#infoGrupos,
+      #infoOrganigrama,#subpanel-respRrhh,.gt-modal,.gc-caja){--cb-tam:22px;}
+}
+
+/* Se usa anidado (&) para no repetir la lista de zonas en cada regla */
+:is(
+  #panel-incidencias, #panel-usuarios,
+  #modalEquiposUsuario, #modalNivelUsuario, #modalAvisosUsuario,
+  #modalPasswordGenerada, #modalPinRedactor, #modalPinUltimaHora,
+  #infoAreasSub, #infoGrupos, #infoOrganigrama, #subpanel-respRrhh,
+  .gt-modal, .gc-caja
+){
+  & input[type="checkbox"]:not(.equipos-picker-chip *, .tienda-producto-switch-input, .chk-redes, .newsletter-check-input){
+    appearance:none;-webkit-appearance:none;
+    position:relative;flex:none;box-sizing:border-box;
+    width:var(--cb-tam);height:var(--cb-tam);min-width:var(--cb-tam);min-height:0;
+    margin:0 .45em 0 0;padding:0;vertical-align:middle;cursor:pointer;
+    border:1.5px solid var(--cb-borde);border-radius:var(--cb-radio);background:var(--cb-fondo);
+    transition:background-color .12s,border-color .12s,box-shadow .12s;
+
+    /* Marca (✓) y estado indeterminado (–), dibujados con bordes: sin imágenes */
+    &::before{
+      content:"";position:absolute;left:50%;top:50%;box-sizing:border-box;
+      font-size:var(--cb-tam);width:.3em;height:.58em;margin:-.36em 0 0 -.15em;
+      border:solid var(--cb-on-txt);border-width:0 .12em .12em 0;
+      transform:rotate(45deg) scale(0);transition:transform .12s ease-out;
+    }
+    &:checked,&:indeterminate{background:var(--cb-on);border-color:var(--cb-on);}
+    &:checked::before{transform:rotate(45deg) scale(1);}
+    &:indeterminate::before{width:.5em;height:0;margin:-.06em 0 0 -.25em;border-width:0 0 .12em 0;transform:scale(1);}
+    &:hover:not(:disabled,:checked,:indeterminate){
+      border-color:var(--cb-on);background:color-mix(in srgb,var(--cb-on) 8%,var(--cb-fondo));
+    }
+    &:focus-visible{outline:2px solid var(--cb-foco);outline-offset:2px;}
+    &:disabled{opacity:.5;cursor:not-allowed;}
+  }
+}
+
+/* Fila con checkbox de Incidencias: se tiñe al marcarla y muestra el foco */
+#panel-incidencias .inc-form .inc-check{border:1px solid transparent;transition:background-color .12s,border-color .12s;}
+#panel-incidencias .inc-form .inc-check:hover{border-color:var(--inc-linea);}
+#panel-incidencias .inc-form .inc-check:has(input:checked){
+  background:color-mix(in srgb,var(--cb-on) 8%,var(--inc-campo));
+  border-color:color-mix(in srgb,var(--cb-on) 35%,transparent);
+}
+#panel-incidencias .inc-form .inc-check:has(input:focus-visible){border-color:var(--cb-foco);}
+
+/* =====================================================================
+   2 · BASE PARA EL RESTO DEL PANEL (especificidad 0: no pisa nada)
+   ===================================================================== */
+:where(input[type="checkbox"],input[type="radio"]):focus-visible{outline:2px solid var(--celeste,#2f8fd0);outline-offset:2px;}
+:where(input[type="checkbox"],input[type="radio"]):disabled{cursor:not-allowed;}
+
+/* =====================================================================
+   3 · INCIDENCIAS
+   ===================================================================== */
+/* Las abiertas se localizan de un vistazo: barra lateral del color de la gravedad */
+#panel-incidencias .inc-tarjeta:has(.inc-estado-abierta){
+  box-shadow:inset 4px 0 0 var(--g),0 1px 2px rgba(12,27,46,.05),0 14px 30px -24px rgba(12,27,46,.45);
+}
+/* Las cerradas pasan a segundo plano (siguen siendo legibles) */
+#panel-incidencias .inc-tarjeta:has(.inc-estado-resuelta),
+#panel-incidencias .inc-tarjeta:has(.inc-estado-descartada){box-shadow:0 1px 2px rgba(12,27,46,.04);}
+#panel-incidencias .inc-tarjeta:has(.inc-estado-resuelta) .inc-cab::before,
+#panel-incidencias .inc-tarjeta:has(.inc-estado-descartada) .inc-cab::before{filter:saturate(.45);opacity:.7;}
+#panel-incidencias .inc-tarjeta:has(.inc-estado-descartada) :is(.inc-desc,.inc-cab h3){color:var(--inc-suave);}
+
+/* Foco en los filtros (antes solo lo tenían los botones y chips) */
+#panel-incidencias .inc-filtros select:focus-visible{
+  outline:none;border-color:var(--inc-foco);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--inc-foco) 25%,transparent);
+}
+#panel-incidencias .inc-filtros select:hover{border-color:color-mix(in srgb,var(--texto) 35%,transparent);}
+
+/* Botón desactivado (mientras se guarda): se nota y no responde */
+#panel-incidencias .inc-btn:disabled,
+#panel-incidencias .inc-btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;pointer-events:none;}
+
+/* Contador del chip activo legible también en oscuro */
+[data-theme="dark"] #panel-incidencias .inc-chip.activo{box-shadow:0 1px 4px rgba(0,0,0,.5);}
+
+/* Estado vacío: texto y botón apilados, sin interlineado forzado */
+#panel-incidencias .inc-vacio{
+  display:flex;flex-direction:column;align-items:center;gap:12px;line-height:1.5;
+}
+#panel-incidencias .inc-vacio .inc-btn{margin-left:0;}
+
+/* Descripciones largas: no desbordan en móvil */
+#panel-incidencias .inc-tarjeta :is(h3,.inc-desc,.inc-bloque p,.inc-persona){overflow-wrap:anywhere;}
+
+/* =====================================================================
+   4 · COLABORADORES
+   ===================================================================== */
+/* El checkbox de los chips de equipos está oculto: el foco de teclado
+   se muestra en el propio chip */
+:is(#modalEquiposUsuario,#subpanel-redactores,.equipos-picker-lista) .equipos-picker-chip:has(input:focus-visible){
+  outline:2px solid var(--celeste,#2f8fd0);outline-offset:2px;
+}
+/* Chip bloqueado (límite de 3 equipos): se entiende que no se puede pulsar */
+:is(#modalEquiposUsuario,#subpanel-redactores) .equipos-picker-chip.deshabilitado{
+  cursor:not-allowed;filter:grayscale(.6);
+}
+:is(#modalEquiposUsuario,#subpanel-redactores) .equipos-picker-chip.deshabilitado:hover{
+  border-color:var(--borde);background:var(--tarjeta);
+}
+
+@media (prefers-reduced-motion:reduce){
+  #subpanel-redactores .usuarios-stat{transition:none;}
+  #subpanel-redactores .usuarios-stat:hover{transform:none;}
+  :is(#panel-incidencias,#panel-usuarios,.gt-modal,.gc-caja) input[type="checkbox"],
+  :is(#panel-incidencias,#panel-usuarios,.gt-modal,.gc-caja) input[type="checkbox"]::before{transition:none;}
+}

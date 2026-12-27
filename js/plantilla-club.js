@@ -2,16 +2,11 @@
 //
 // Pinta a todos los jugadores del club agrupados por posición, con un marcador del
 // equipo, los jugadores que más destacan, filtros por posición, orden y dos vistas
-// (tarjetas o tabla). Fuentes (las dos opcionales, sin mezclar cifras):
-//   - /data/jugadores/{club}.json (Flashscore): plantilla completa con dorsal, PJ,
-//     minutos, goles, asistencias y tarjetas de toda la temporada. Solo se admiten
-//     datos de Flashscore (lo comprueba plantilla-lp.js).
-//   - /api/stats/club (redacción): dorsal, goles/asistencias/MVP calculados con el
-//     minuto a minuto. Si un jugador de la redacción se reconoce sin dudas en la
-//     plantilla, su tarjeta enlaza a su ficha y enseña esas cifras aparte.
-// Si no hay ninguna de las dos, la sección se queda oculta y la página se ve como siempre.
+// (tarjetas o tabla). Única fuente: /data/jugadores/{club}.json (Flashscore), con dorsal, PJ,
+// minutos, goles, asistencias y tarjetas de toda la temporada (lo comprueba plantilla-lp.js).
+// Si no hay datos, la sección se queda oculta y la página se ve como siempre.
 //
-// Depende de plantilla-lp.js (lpCargarPlantilla, lpEmparejar), config.js, clubs.js y layout.js.
+// Depende de plantilla-lp.js (lpCargarPlantilla, lpHrefFicha), config.js, clubs.js y layout.js.
 (function () {
   const COMPETICIONES = ["hypermotion", "primera_federacion", "segunda_federacion"];
   const POSICIONES = {
@@ -49,32 +44,11 @@
   }
   function guardarVista(v) { try { localStorage.setItem(CLAVE_VISTA, v); } catch (e) { /* sin almacenamiento */ } }
 
-  // Unifica las dos fuentes en una sola lista de jugadores para pintar.
-  function construirJugadores(doc, datosRed) {
-    const red = (datosRed && datosRed.jugadores) || [];
-    if (doc) {
-      const emparejados = typeof lpEmparejar === "function" ? lpEmparejar(doc.jugadores, red) : new Map();
-      return doc.jugadores.map((p) => ({ ...p, red: emparejados.get(p.id) || null, origen: "ext" }));
-    }
-    // Sin plantilla externa: se enseñan los jugadores que ha registrado la redacción.
-    return red.filter((j) => j && j.jugador).map((j) => ({
-      id: "red-" + j.slug, alias: j.jugador, nombre: "", demarcacion: "", posicion: null, edad: null,
-      red: j, origen: "red",
-    }));
-  }
-
-  // Cifras normalizadas de un jugador, vengan de la fuente que vengan.
+  // Cifras normalizadas de un jugador.
   function cifras(p) {
-    if (p.origen === "red") {
-      const r = p.red;
-      return { pj: r.partidos, min: null, g: r.goles, a: r.asistencias, ta: r.amarillas, tr: n0(r.rojas) + n0(r.dobles), mvp: r.mvps };
-    }
-    return { pj: p.pj, min: p.min, g: p.goles, a: p.asistencias, ta: p.ta, tr: p.tr, mvp: null };
+    return { pj: p.pj, min: p.min, g: p.goles, a: p.asistencias, ta: p.ta, tr: p.tr };
   }
-  function dorsalDe(p) {
-    if (p.red && esNum(p.red.dorsal)) return p.red.dorsal;
-    return esNum(p.dorsal) ? p.dorsal : null;
-  }
+  function dorsalDe(p) { return esNum(p.dorsal) ? p.dorsal : null; }
 
   function comparador(orden) {
     const { k, dir } = orden;
@@ -188,14 +162,7 @@
     const placa = d !== null
       ? `<span class="pc-num" title="Dorsal ${escapeHtml(String(d))}">${escapeHtml(String(d))}</span>`
       : `<span class="pc-num pc-num--sin" title="Sin dorsal">${POSICIONES[p.posicion] ? POSICIONES[p.posicion].corto : "—"}</span>`;
-    const celdas = p.origen === "red"
-      ? [
-        celdaCifra("PJ", c.pj, "Partidos con alineación registrada"),
-        celdaCifra("G", c.g, "Goles", true),
-        celdaCifra("A", c.a, "Asistencias", true),
-        celdaCifra("MVP", c.mvp, "Veces elegido MVP del partido"),
-      ]
-      : [
+    const celdas = [
         celdaCifra("PJ", c.pj, "Partidos jugados"),
         celdaCifra("Min", c.min, "Minutos jugados"),
         celdaCifra("G", c.g, "Goles", true),
@@ -209,15 +176,6 @@
         <span class="pc-ta${n0(c.ta) ? "" : " cero"}" title="Tarjetas amarillas">${num(c.ta)}</span>
         <span class="pc-tr${n0(c.tr) ? "" : " cero"}" title="Tarjetas rojas">${num(c.tr)}</span>
       </span>`;
-    // Cifras de la redacción, aparte de las de la fuente externa y solo si el jugador se reconoce sin dudas.
-    let pie = "";
-    if (p.origen === "ext" && p.red) {
-      const r = p.red;
-      const extra = [`<b>${r.goles}</b> G`, `<b>${r.asistencias}</b> A`, r.mvps ? `<b>${r.mvps}</b> MVP` : ""].filter(Boolean).join(" · ");
-      pie = `<p class="pc-red"><span class="pc-red-et">Redacción</span><span class="pc-red-cifras">${extra}</span><span class="pc-red-ir">Ficha ›</span></p>`;
-    } else if (p.origen === "red") {
-      pie = `<p class="pc-red"><span class="pc-red-et">Redacción</span><span class="pc-red-cifras">Ver ficha</span><span class="pc-red-ir">›</span></p>`;
-    }
     const cuerpo = `
       <div class="pc-top">
         ${placa}
@@ -228,13 +186,12 @@
         </div>
       </div>
       <dl class="pc-cifras">${celdas.join("")}</dl>
-      <div class="pc-fila">${barra}${tarj}</div>
-      ${pie}`;
+      <div class="pc-fila">${barra}${tarj}</div>`;
     const href = fichaHref ? fichaHref(p) : "";
     const interior = href
       ? `<a class="pc-card-in pc-card-enlace" href="${escapeHtml(href)}" aria-label="Ver la ficha de ${nombre}">${cuerpo}</a>`
       : `<div class="pc-card-in">${cuerpo}</div>`;
-    const sin = p.origen === "ext" && n0(c.pj) === 0 ? " pc-card--sin" : "";
+    const sin = n0(c.pj) === 0 ? " pc-card--sin" : "";
     return `<li class="pc-card pc-pos-${claseGrupo(p)}${sin}" style="--i:${Math.min(i, 14)}">${interior}</li>`;
   }
 
@@ -282,14 +239,7 @@
       const lpPromesa = typeof lpCargarPlantilla === "function" ? lpCargarPlantilla(club) : Promise.resolve(null);
       const doc = await lpPromesa;
       const comp = compPagina || (doc && COMPETICIONES.includes(doc.competicion) ? doc.competicion : null);
-      let datosRed = null;
-      if (comp) {
-        try {
-          const res = await apiFetch(`/api/stats/club?${new URLSearchParams({ competicion: comp, club }).toString()}`);
-          if (res.ok) datosRed = await res.json();
-        } catch (e) { /* opcional */ }
-      }
-      const jugadores = construirJugadores(doc, datosRed);
+      const jugadores = (doc && doc.jugadores) || [];
       if (!jugadores.length) { cont.hidden = true; cont.innerHTML = ""; return; }
       pintar(cont, { club, comp, doc, jugadores });
     } catch (e) {
@@ -302,12 +252,7 @@
   const ICONO_TABLA = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="3" width="16" height="2.6" rx="1" fill="currentColor"/><rect x="2" y="8.7" width="16" height="2.6" rx="1" fill="currentColor"/><rect x="2" y="14.4" width="16" height="2.6" rx="1" fill="currentColor"/></svg>';
 
   function pintar(cont, { club, comp, doc, jugadores }) {
-    // Las fichas son las de Flashscore. La de la redacción (?j=) solo queda para quien no la tiene allí.
-    const fichaHref = comp ? (p) => {
-      const fs = typeof lpHrefFicha === "function" && p.origen === "ext" ? lpHrefFicha(doc, p) : "";
-      if (fs) return fs;
-      return p.red ? `${baseHref()}jugador?c=${encodeURIComponent(comp)}&j=${encodeURIComponent(p.red.slug)}&t=goleadores` : "";
-    } : null;
+    const fichaHref = comp && typeof lpHrefFicha === "function" ? (p) => lpHrefFicha(doc, p) : null;
     const grupos = new Map();
     jugadores.forEach((p) => {
       const k = claveGrupo(p);
@@ -348,8 +293,8 @@
     const fecha = doc && doc.actualizado ? ` Actualizado el ${escapeHtml(String(doc.actualizado).split("-").reverse().join("/"))}.` : "";
     const fuenteNombre = doc ? escapeHtml(String(doc.fuente || "Flashscore").replace(/\.(es|com)$/i, "")) : "";
     const nota = doc
-      ? `<span class="pc-fuente">${fuenteNombre}</span><span>Datos no oficiales; suman todas las competiciones del club y pueden diferir de las cifras de la redacción.${fecha}${urlOk ? ` <a href="${escapeHtml(doc.fuente_url)}" target="_blank" rel="noopener nofollow">Ver en ${fuenteNombre} ↗</a>` : ""}</span>`
-      : `<span>Jugadores registrados por la redacción en el minuto a minuto. Todavía no tenemos la plantilla completa de este club.</span>`;
+      ? `<span class="pc-fuente">${fuenteNombre}</span><span>Datos no oficiales; suman todas las competiciones del club.${fecha}${urlOk ? ` <a href="${escapeHtml(doc.fuente_url)}" target="_blank" rel="noopener nofollow">Ver en ${fuenteNombre} ↗</a>` : ""}</span>`
+      : `<span>Todavía no tenemos la plantilla de este club.</span>`;
 
     // Cabecera plegable: al principio solo se ve un resumen (nº de jugadores, edad media y la
     // composición por líneas); al pulsar se despliega el detalle.

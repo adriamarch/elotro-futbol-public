@@ -119,7 +119,7 @@
 
   async function borrarYa(it) {
     const ok = await EOF.confirmar(
-      "¿Borrar «" + (it.titulo || "este elemento") + "» definitivamente? " + (it.tipo === "media" ? "El archivo se destruye también en Cloudinary. " : "") + "No se podrá recuperar.",
+      "¿Borrar «" + (it.titulo || "este elemento") + "» definitivamente? " + (it.tipo === "media" ? "El archivo se destruye también. " : "") + "No se podrá recuperar.",
       { peligroso: true, textoConfirmar: "Borrar definitivamente" }
     );
     if (!ok) return;

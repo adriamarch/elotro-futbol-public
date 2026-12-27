@@ -10,14 +10,6 @@
     return '<svg class="cm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (extra || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
   };
   var IC = {
-    sello: SVG('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
-    megafono: SVG('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
-    aviso: SVG('<path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.2M12 17h.01"/>'),
-    rectificacion: SVG('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3M13 20h7"/>'),
-    novedad: SVG('<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
-    cal: SVG('<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/>'),
-    reloj: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-    pin: '<svg class="cm-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 2.5 21.5 9.5l-2.2.7-3.6 3.6.4 4-1.6 1.6-4.2-4.2-5.3 5.3-1.1-1.1 5.3-5.3L5 10l1.6-1.6 4 .4 3.6-3.6z"/></svg>',
     flecha: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.4),
     atras: SVG('<path d="M19 12H5M11 6l-6 6 6 6"/>', 2.4),
     enlace: SVG('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
@@ -25,8 +17,9 @@
     whatsapp: SVG('<path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.5z"/><path d="M9 9.5c.3 2.5 2.7 4.8 5.5 5.5l1.2-1.3-2-1-.9.7c-.8-.3-1.7-1.2-2-2l.7-.9-1-2z"/>'),
     compartir: SVG('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/>'),
     imprimir: SVG('<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>'),
-    lupa: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
-    firma: SVG('<path d="M12 3l2.4 2 3.1-.2.9 3 2.6 1.7-1 3 1 3-2.6 1.7-.9 3-3.1-.2L12 21l-2.4-2-3.1.2-.9-3L3 14.5l1-3-1-3L5.6 6.8l.9-3 3.1.2z"/><path d="m8.7 12.2 2.2 2.2 4.4-4.6"/>')
+    correo: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>'),
+    indice: SVG('<path d="M4 6h16M4 12h16M4 18h10"/>'),
+    lupa: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')
   };
   var root = document.getElementById("cmRoot");
   if (!root) return;
@@ -40,7 +33,6 @@
     return n;
   }
   function tipoOk(c) { return TIPOS[c.tipo] ? c.tipo : "comunicado"; }
-  function icoTipo(c) { var t = tipoOk(c); return t === "comunicado" ? IC.megafono : IC[t]; }
   function fechaObj(f) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || ""));
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : null;
@@ -49,14 +41,13 @@
     var d = fechaObj(f);
     return d ? d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
   }
-  function baldosaFecha(f) {
-    var d = fechaObj(f);
-    var b = h("span", "cm-baldosa");
-    if (!d) return b;
-    b.appendChild(h("span", "cm-baldosa-dia", String(d.getDate())));
-    b.appendChild(h("span", "cm-baldosa-mes", d.toLocaleDateString("es-ES", { month: "short" }).replace(".", "")));
-    b.appendChild(h("span", "cm-baldosa-anio", String(d.getFullYear())));
-    return b;
+  function hora(f) { var t = h("time", "", fecha(f)); t.dateTime = String(f || "").slice(0, 10); return t; }
+  function marcaTipo(c) {
+    var m = h("div", "cm-marca");
+    m.appendChild(h("span", "cm-tipo", TIPOS[tipoOk(c)]));
+    if (c.fijado) m.appendChild(h("span", "cm-fijado", "Fijado"));
+    else if (esNuevo(c)) m.appendChild(h("span", "cm-fijado", "Nuevo"));
+    return m;
   }
   function slugDeLaUrl() {
     var m = location.pathname.match(/^\/comunicados\/([^/]+)\/?$/);
@@ -71,19 +62,32 @@
     });
   }
   function claseTipo(c) { return "cm-t-" + tipoOk(c); }
-  function conIcono(cls, svg, txt) {
-    var n = h("span", cls);
-    n.innerHTML = svg;
-    n.appendChild(document.createTextNode(txt));
-    return n;
+  /* Fecha en bloque para el archivo: día grande y mes corto (el año lo da el grupo). */
+  function diaMes(f) {
+    var t = h("time", "cm-dia"), d = fechaObj(f);
+    t.dateTime = String(f || "").slice(0, 10);
+    if (!d) return t;
+    t.appendChild(h("b", "", String(d.getDate())));
+    t.appendChild(h("span", "", window.EOFIdioma && EOFIdioma.mesCorto ? EOFIdioma.mesCorto(d.getMonth()) : d.toLocaleDateString("es-ES", { month: "short" }).replace(".", "")));
+    t.setAttribute("aria-label", fecha(f));
+    return t;
   }
-  function chipTipo(c) { return conIcono("cm-tipo", icoTipo(c), TIPOS[tipoOk(c)]); }
-  function filaMeta(c, conFecha) {
-    var m = h("div", "cm-meta");
-    m.appendChild(chipTipo(c));
-    if (c.fijado) m.appendChild(conIcono("cm-pin", IC.pin, "Fijado"));
-    if (conFecha) m.appendChild(conIcono("cm-fecha", IC.cal, fecha(c.fecha)));
-    return m;
+  function esNuevo(c) { var d = fechaObj(c.fecha); return !!d && Date.now() - d.getTime() < 7 * 864e5; }
+  function url(c) { return "/comunicados/" + encodeURIComponent(c.slug); }
+  function hueso(cls) { return h("span", "cm-hueso " + cls); }
+  /* Silueta de la página mientras llega la respuesta: mismas medidas, sin saltos. */
+  function esqueleto(lectura) {
+    root.textContent = "";
+    var cab = h("div", "cm-cab"), dentro = h("div", "cm-ancho");
+    cab.setAttribute("role", "status");
+    cab.setAttribute("aria-label", "Cargando comunicados");
+    dentro.appendChild(hueso("cm-hueso-tit"));
+    dentro.appendChild(hueso("cm-hueso-lin"));
+    cab.appendChild(dentro);
+    root.appendChild(cab);
+    var z = h("div", "cm-ancho cm-hueso-zona");
+    for (var i = 0; i < (lectura ? 7 : 4); i++) z.appendChild(hueso(lectura ? "cm-hueso-txt" : "cm-hueso-fila"));
+    root.appendChild(z);
   }
   function minutosLectura(txt) {
     var palabras = String(txt || "").trim().split(/\s+/).filter(Boolean).length;
@@ -97,64 +101,46 @@
   }
   function quitar(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 
-  /* ---------- sin comunicados ---------- */
-  function vacioBonito() {
-    var v = h("section", "cm-vacio-bonito");
-    var ilu = h("div", "cm-vacio-ilu");
-    ilu.setAttribute("aria-hidden", "true");
-    ilu.innerHTML = '<span class="cm-anillo cm-anillo-1"></span><span class="cm-anillo cm-anillo-2"></span><span class="cm-anillo cm-anillo-3"></span>' +
-      '<span class="cm-vacio-sello">' + IC.megafono + '</span>' +
-      '<span class="cm-chispa cm-chispa-a"></span><span class="cm-chispa cm-chispa-b"></span><span class="cm-chispa cm-chispa-c"></span>';
-    v.appendChild(ilu);
-    v.appendChild(h("h2", "cm-vacio-tit", "Todo tranquilo por aquí"));
-    v.appendChild(h("p", "cm-vacio-txt", "Ahora mismo no hay ningún comunicado oficial. Cuando ELOTROFÚTBOLTV tenga algo importante que contar, lo publicaremos en esta página."));
-    var tipos = h("ul", "cm-vacio-tipos");
-    [["comunicado", "Comunicados", "Posturas y decisiones del medio"], ["aviso", "Avisos", "Cambios y cosas a tener en cuenta"], ["rectificacion", "Rectificaciones", "Correcciones a lo publicado"], ["novedad", "Novedades", "Lo nuevo de la web"]].forEach(function (t) {
-      var li = h("li", "cm-vacio-tipo cm-t-" + t[0]);
-      var ic = h("span", "cm-vacio-tipo-ico"); ic.innerHTML = t[0] === "comunicado" ? IC.megafono : IC[t[0]]; li.appendChild(ic);
-      var tx = h("span", "cm-vacio-tipo-txt"); tx.appendChild(h("strong", "", t[1])); tx.appendChild(h("small", "", t[2])); li.appendChild(tx);
-      tipos.appendChild(li);
-    });
-    v.appendChild(tipos);
-    var acc = h("div", "cm-vacio-acc");
-    var a1 = h("a", "cm-vacio-btn cm-vacio-btn-p", "Ir a la portada"); a1.href = "/";
-    a1.insertAdjacentHTML("beforeend", IC.flecha);
-    var a2 = h("a", "cm-vacio-btn", "Escríbenos"); a2.href = "/contacto";
-    acc.appendChild(a1); acc.appendChild(a2);
-    v.appendChild(acc);
-    return v;
-  }
-
   /* ---------- listado ---------- */
-  function tarjeta(c, i) {
-    var a = h("a", "cm-tarjeta " + claseTipo(c) + (c.fijado ? " cm-fijado" : ""));
-    a.href = "/comunicados/" + encodeURIComponent(c.slug);
-    a.style.setProperty("--i", String(Math.min(i, 12)));
-    a.appendChild(baldosaFecha(c.fecha));
-    var cuerpo = h("div", "cm-tarjeta-cuerpo");
-    cuerpo.appendChild(filaMeta(c, false));
-    cuerpo.appendChild(h("h2", "cm-tarjeta-tit", c.titulo));
-    if (c.resumen) cuerpo.appendChild(h("p", "cm-tarjeta-res", sinFormato(c.resumen)));
-    var leer = h("span", "cm-leer", "Leer comunicado");
-    leer.insertAdjacentHTML("beforeend", IC.flecha);
-    cuerpo.appendChild(leer);
-    a.appendChild(cuerpo);
+  /* Escribe el texto resaltando la búsqueda (comparando sin acentos). Siempre con nodos de texto. */
+  function conMarca(el, texto, q) {
+    texto = String(texto || "");
+    var plano = quitar(texto), i = q && plano.length === texto.length ? plano.indexOf(q) : -1, desde = 0;
+    while (i >= 0) {
+      if (i > desde) el.appendChild(document.createTextNode(texto.slice(desde, i)));
+      el.appendChild(h("mark", "cm-marcado", texto.slice(i, i + q.length)));
+      desde = i + q.length;
+      i = plano.indexOf(q, desde);
+    }
+    el.appendChild(document.createTextNode(texto.slice(desde)));
+    return el;
+  }
+  function fila(c, q) {
+    var a = h("a", "cm-fila " + claseTipo(c));
+    a.href = url(c);
+    a.appendChild(diaMes(c.fecha));
+    var d = h("div", "cm-fila-txt");
+    d.appendChild(marcaTipo(c));
+    d.appendChild(conMarca(h("h3"), c.titulo, q));
+    if (c.resumen) d.appendChild(conMarca(h("p"), sinFormato(c.resumen), q));
+    a.appendChild(d);
+    a.insertAdjacentHTML("beforeend", IC.flecha);
     return a;
   }
-  function destacado(c) {
-    var a = h("a", "cm-destacado " + claseTipo(c));
-    a.href = "/comunicados/" + encodeURIComponent(c.slug);
-    var fondo = h("span", "cm-destacado-fondo"); fondo.innerHTML = icoTipo(c); a.appendChild(fondo);
-    var meta = h("div", "cm-meta");
-    meta.appendChild(conIcono("cm-tipo cm-tipo-claro", icoTipo(c), TIPOS[tipoOk(c)]));
-    meta.appendChild(conIcono("cm-pin cm-pin-claro", IC.pin, "Fijado"));
-    meta.appendChild(conIcono("cm-fecha cm-fecha-claro", IC.cal, fecha(c.fecha)));
-    a.appendChild(meta);
-    a.appendChild(h("h2", "cm-destacado-tit", c.titulo));
-    if (c.resumen) a.appendChild(h("p", "cm-destacado-res", sinFormato(c.resumen)));
-    var leer = h("span", "cm-destacado-btn", "Leer comunicado");
+  /* El comunicado fijado (o el último) va en grande dentro de la cabecera. */
+  function portada(c) {
+    var a = h("a", "cm-portada " + claseTipo(c));
+    a.href = url(c);
+    a.appendChild(marcaTipo(c));
+    a.appendChild(h("h2", "", c.titulo));
+    var texto = sinFormato(c.resumen) || sinFormato(c.contenido).split(/\n{2,}/)[0];
+    if (texto) a.appendChild(h("p", "", texto));
+    var pie = h("div", "cm-portada-pie");
+    pie.appendChild(hora(c.fecha));
+    var leer = h("span", "cm-leer", "Leer comunicado");
     leer.insertAdjacentHTML("beforeend", IC.flecha);
-    a.appendChild(leer);
+    pie.appendChild(leer);
+    a.appendChild(pie);
     return a;
   }
   async function listado() {
@@ -164,103 +150,131 @@
       urlPath: "/comunicados",
       migas: [{ nombre: "Comunicados" }]
     });
+    root.className = "cm-listado";
+    esqueleto(false);
     var datos;
     try { datos = await conReintento(function () { return pedir("/api/comunicados"); }); }
     catch (_) { return estado("No se han podido cargar los comunicados", "Hay un problema de conexión. Inténtalo de nuevo en unos minutos."); }
-    var items = (datos && datos.items) || [];
+    var items = ((datos && datos.items) || []).slice();
+    items.sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); });
     root.textContent = "";
 
-    var hero = h("header", "cm-hero");
-    var deco = h("span", "cm-hero-deco"); deco.innerHTML = IC.megafono; hero.appendChild(deco);
-    hero.appendChild(conIcono("cm-eyebrow", IC.sello, "Sala de prensa"));
-    hero.appendChild(h("h1", "", "Comunicados oficiales"));
-    hero.appendChild(h("p", "", "Lo que ELOTROFÚTBOLTV comunica como medio: avisos, rectificaciones y novedades, siempre firmados por la Responsabilidad."));
-    if (items.length) {
-      var stats = h("div", "cm-stats");
-      stats.appendChild(h("span", "cm-stat cm-stat-total", items.length + (items.length === 1 ? " publicado" : " publicados")));
-      var ult = items.slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); })[0];
-      if (ult && fecha(ult.fecha)) stats.appendChild(conIcono("cm-stat", IC.reloj, "Último: " + fecha(ult.fecha)));
-      hero.appendChild(stats);
-    }
-    root.appendChild(hero);
+    var cab = h("header", "cm-cab"), cabIn = h("div", "cm-ancho cm-cab-lista"), intro = h("div", "cm-intro");
+    intro.appendChild(h("h1", "cm-tit", "Comunicados oficiales"));
+    intro.appendChild(h("p", "cm-entradilla", "Posición, avisos, rectificaciones y novedades de ELOTROFÚTBOLTV como medio."));
+    cabIn.appendChild(intro);
+    cab.appendChild(cabIn);
+    root.appendChild(cab);
+    var caja = h("div", "cm-ancho cm-zona");
+    root.appendChild(caja);
 
     if (!items.length) {
-      root.appendChild(vacioBonito());
+      var nada = h("div", "cm-nada");
+      nada.appendChild(h("strong", "", "No hay comunicados publicados"));
+      nada.appendChild(document.createTextNode("Los próximos aparecerán en esta página."));
+      caja.appendChild(nada);
       return;
     }
-    items.sort(function (a, b) { return (b.fijado ? 1 : 0) - (a.fijado ? 1 : 0); });
+    var principal = items.filter(function (c) { return c.fijado; })[0] || items[0];
+    cabIn.appendChild(portada(principal));
 
     var cuentas = {};
     items.forEach(function (c) { var t = tipoOk(c); cuentas[t] = (cuentas[t] || 0) + 1; });
     var tiposPresentes = Object.keys(TIPOS).filter(function (t) { return cuentas[t]; });
-    var filtro = "todos", consulta = "";
+    /* El filtro y la búsqueda viven en la dirección: se pueden compartir y se conservan al volver atrás. */
+    var params = new URLSearchParams(location.search);
+    var filtro = cuentas[params.get("tipo")] ? params.get("tipo") : "todos";
+    var consulta = (params.get("q") || "").slice(0, 80), POR_TANDA = 30, tope = POR_TANDA, inp = null;
+    function guardarUrl() {
+      var n = new URLSearchParams();
+      if (filtro !== "todos") n.set("tipo", filtro);
+      if (consulta.trim()) n.set("q", consulta.trim());
+      var qs = n.toString();
+      try { history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "")); } catch (_) { /* da igual */ }
+    }
 
-    var barra = h("div", "cm-barra");
-    var chips = h("div", "cm-chips");
-    chips.setAttribute("role", "group");
-    chips.setAttribute("aria-label", "Filtrar por tipo");
-    function chip(clave, texto, n) {
-      var b = h("button", "cm-chip" + (clave === "todos" ? " activo" : "") + (clave !== "todos" ? " cm-t-" + clave : ""));
-      b.type = "button";
-      b.dataset.t = clave;
-      b.setAttribute("aria-pressed", clave === "todos" ? "true" : "false");
-      b.appendChild(document.createTextNode(texto));
-      b.appendChild(h("span", "cm-chip-n", String(n)));
-      b.onclick = function () {
-        filtro = clave;
-        Array.prototype.forEach.call(chips.children, function (x) {
-          var on = x.dataset.t === clave;
-          x.classList.toggle("activo", on);
-          x.setAttribute("aria-pressed", on ? "true" : "false");
-        });
-        pintar();
-      };
-      return b;
-    }
-    if (tiposPresentes.length > 1) {
-      chips.appendChild(chip("todos", "Todos", items.length));
-      tiposPresentes.forEach(function (t) { chips.appendChild(chip(t, TIPOS_PLURAL[t], cuentas[t])); });
-      barra.appendChild(chips);
-    }
-    if (items.length > 5) {
-      var caja = h("label", "cm-buscar");
-      caja.innerHTML = IC.lupa;
-      var inp = h("input");
+    if (items.length > 1) {
+      var busca = h("label", "cm-buscar");
+      busca.innerHTML = IC.lupa;
+      inp = h("input");
       inp.type = "search";
+      inp.value = consulta;
       inp.placeholder = "Buscar un comunicado…";
       inp.setAttribute("aria-label", "Buscar un comunicado");
-      inp.oninput = function () { consulta = quitar(inp.value.trim()); pintar(); };
-      caja.appendChild(inp);
-      barra.appendChild(caja);
+      inp.setAttribute("enterkeyhint", "search");
+      inp.oninput = function () { consulta = inp.value; tope = POR_TANDA; guardarUrl(); pintar(); };
+      inp.onkeydown = function (e) { if (e.key === "Enter") { inp.blur(); caja.scrollIntoView({ behavior: reducir ? "auto" : "smooth" }); } };
+      busca.appendChild(inp);
+      intro.appendChild(busca);
     }
-    if (barra.children.length) root.appendChild(barra);
 
-    var zona = h("div", "cm-zona");
+    var filtros = h("div", "cm-filtros");
+    filtros.setAttribute("role", "group");
+    filtros.setAttribute("aria-label", "Filtrar por tipo");
+    function marcarFiltro() {
+      Array.prototype.forEach.call(filtros.children, function (x) { x.setAttribute("aria-pressed", String(x.dataset.t === filtro)); });
+    }
+    function boton(clave, texto, n) {
+      var b = h("button", "cm-filtro" + (TIPOS[clave] ? " cm-t-" + clave : ""));
+      b.type = "button";
+      b.dataset.t = clave;
+      b.appendChild(h("span", "cm-filtro-txt", texto));
+      b.appendChild(h("span", "cm-num", String(n)));
+      b.onclick = function () { filtro = clave; tope = POR_TANDA; marcarFiltro(); guardarUrl(); pintar(); };
+      filtros.appendChild(b);
+    }
+    if (tiposPresentes.length > 1) {
+      boton("todos", "Todos", items.length);
+      tiposPresentes.forEach(function (t) { boton(t, TIPOS_PLURAL[t], cuentas[t]); });
+      marcarFiltro();
+      caja.appendChild(filtros);
+    } else caja.classList.add("cm-zona-sola");
+    var zona = h("div", "cm-archivo");
     zona.setAttribute("aria-live", "polite");
-    root.appendChild(zona);
+    caja.appendChild(zona);
 
+    function limpiar() {
+      filtro = "todos"; consulta = ""; tope = POR_TANDA;
+      if (inp) inp.value = "";
+      marcarFiltro(); guardarUrl(); pintar();
+    }
     function pintar() {
+      var q = quitar(consulta.trim());
       var lista = items.filter(function (c) {
         if (filtro !== "todos" && tipoOk(c) !== filtro) return false;
-        if (consulta && quitar(c.titulo + " " + sinFormato(c.resumen)).indexOf(consulta) < 0) return false;
-        return true;
+        if (q) return quitar(c.titulo + " " + sinFormato(c.resumen) + " " + sinFormato(c.contenido)).indexOf(q) >= 0;
+        return filtro !== "todos" || c !== principal || items.length === 1;   /* el principal ya está arriba */
       });
       zona.textContent = "";
       if (!lista.length) {
-        var vacio = h("div", "cm-sin-resultados");
-        vacio.innerHTML = IC.lupa;
+        var vacio = h("div", "cm-nada");
         vacio.appendChild(h("strong", "", "No hay comunicados con ese filtro"));
-        vacio.appendChild(h("span", "", "Prueba con otro tipo o con otra búsqueda."));
+        vacio.appendChild(document.createTextNode("Prueba con otro tipo o con otra búsqueda."));
+        var b = h("button", "cm-boton", "Quitar filtros");
+        b.type = "button"; b.onclick = limpiar;
+        vacio.appendChild(b);
         zona.appendChild(vacio);
         return;
       }
-      var inicio = 0;
-      if (filtro === "todos" && !consulta && lista[0].fijado) { zona.appendChild(destacado(lista[0])); inicio = 1; }
-      if (lista.length > inicio) {
-        if (inicio) zona.appendChild(h("h2", "cm-subtitulo", "Más comunicados"));
-        var grid = h("div", "cm-lista");
-        lista.slice(inicio).forEach(function (c, i) { grid.appendChild(tarjeta(c, i)); });
-        zona.appendChild(grid);
+      var anio = null, grupo = null;
+      lista.slice(0, tope).forEach(function (c) {
+        var a = String(c.fecha || "").slice(0, 4);
+        if (a !== anio) {
+          anio = a;
+          grupo = h("section", "cm-anio");
+          grupo.appendChild(h("h2", "", a || "Sin fecha"));
+          var filas = h("div");
+          grupo.appendChild(filas);
+          zona.appendChild(grupo);
+          grupo = filas;
+        }
+        grupo.appendChild(fila(c, q));
+      });
+      if (lista.length > tope) {
+        var mas = h("button", "cm-boton", "Mostrar más");
+        mas.type = "button";
+        mas.onclick = function () { tope += POR_TANDA; pintar(); };
+        zona.appendChild(mas);
       }
     }
     pintar();
@@ -311,9 +325,24 @@
       var lineas = bloque.split("\n");
       var esLista = lineas.every(function (l) { return /^\s*[-•*]\s+\S/.test(l); });
       if (esLista) {
-        var ul = h("ul", "cm-lista-txt");
+        var ul = h("ul");
         lineas.forEach(function (l) { var li = h("li"); conFormato(li, l.replace(/^\s*[-•*]\s+/, "")); ul.appendChild(li); });
         cuerpo.appendChild(ul);
+        return;
+      }
+      if (lineas.length > 1 && lineas.every(function (l) { return /^\s*\d{1,2}[.)]\s+\S/.test(l); })) {
+        var ol = h("ol");
+        ol.start = parseInt(lineas[0], 10) || 1;
+        lineas.forEach(function (l) { var li = h("li"); conFormato(li, l.replace(/^\s*\d{1,2}[.)]\s+/, "")); ol.appendChild(li); });
+        cuerpo.appendChild(ol);
+        return;
+      }
+      /* Una línea suelta toda en **negrita** es un título de apartado. */
+      var tit = lineas.length === 1 && /^\*\*([^*]{2,110})\*\*:?$/.exec(bloque);
+      if (tit) {
+        var h2 = h("h2", "", tit[1].trim().replace(/:$/, ""));
+        h2.id = "apartado-" + (cuerpo.querySelectorAll("h2").length + 1);
+        cuerpo.appendChild(h2);
         return;
       }
       var p = h("p");
@@ -367,6 +396,8 @@
 
   /* ---------- detalle ---------- */
   async function detalle(slug) {
+    root.className = "cm-lectura";
+    esqueleto(true);
     var datos;
     try { datos = await conReintento(function () { return pedir("/api/comunicados/" + encodeURIComponent(slug)); }); }
     catch (_) { return estado("No se ha podido cargar el comunicado", "Hay un problema de conexión. Inténtalo de nuevo en unos minutos."); }
@@ -383,93 +414,180 @@
       migas: [{ nombre: "Comunicados", url: "/comunicados" }, { nombre: c.titulo }]
     });
     root.textContent = "";
-    var det = h("div", "cm-det");
-    var volver = h("a", "cm-volver");
-    volver.href = "/comunicados";
-    volver.innerHTML = IC.atras;
+    var art = h("article", claseTipo(c));
+    var cab = h("header", "cm-cab"), cabIn = h("div", "cm-ancho");
+    var migas = h("nav", "cm-migas");
+    migas.setAttribute("aria-label", "Ruta");
+    var volver = h("a"); volver.href = "/comunicados"; volver.innerHTML = IC.atras;
     volver.appendChild(document.createTextNode("Todos los comunicados"));
-    det.appendChild(volver);
-
-    var art = h("article", "cm-art " + claseTipo(c));
-    var cab = h("header", "cm-cab");
-    var deco = h("span", "cm-cab-deco"); deco.innerHTML = icoTipo(c); cab.appendChild(deco);
-    var meta = h("div", "cm-meta");
-    meta.appendChild(conIcono("cm-tipo cm-tipo-claro", icoTipo(c), TIPOS[tipoOk(c)]));
-    if (c.fijado) meta.appendChild(conIcono("cm-pin cm-pin-claro", IC.pin, "Fijado"));
-    cab.appendChild(meta);
-    cab.appendChild(h("h1", "cm-art-tit", c.titulo));
-    var datosFila = h("div", "cm-cab-datos");
-    datosFila.appendChild(conIcono("cm-dato", IC.cal, fecha(c.fecha)));
-    datosFila.appendChild(conIcono("cm-dato", IC.reloj, minutosLectura(c.contenido) + " min de lectura"));
-    cab.appendChild(datosFila);
+    migas.appendChild(volver);
+    cabIn.appendChild(migas);
+    /* membrete para el papel; la imagen se carga ya para que esté lista al imprimir */
+    var memb = h("div", "cm-membrete");
+    memb.setAttribute("aria-hidden", "true");
+    memb.innerHTML = '<img src="/img/logo-blanco.png" alt="" width="45" height="45">';
+    memb.appendChild(h("b", "", "ELOTROFÚTBOLTV"));
+    memb.appendChild(h("span", "", location.host.replace(/^www\./, "") + "/comunicados/" + c.slug));
+    cabIn.appendChild(memb);
+    cabIn.appendChild(marcaTipo(c));
+    cabIn.appendChild(h("h1", "cm-tit", c.titulo));
+    if (c.resumen) { var pr = h("p", "cm-entradilla"); conFormato(pr, c.resumen); cabIn.appendChild(pr); }
+    var ficha = h("dl", "cm-ficha");
+    function dato(nombre, valor, cls) {
+      if (!valor) return;
+      var d = h("div", cls); d.appendChild(h("dt", "", nombre)); d.appendChild(h("dd", "", valor)); ficha.appendChild(d);
+    }
+    var actualizado = c.actualizado ? fecha(String(c.actualizado).slice(0, 10)) : "";
+    dato("Publicado", fecha(c.fecha));
+    if (actualizado !== fecha(c.fecha)) dato("Actualizado", actualizado);
+    dato("Firmado por", c.firma || "Responsable");
+    dato("Lectura", minutosLectura(c.contenido) + " min", "cm-solo-pantalla");
+    cab.appendChild(cabIn);
     art.appendChild(cab);
 
-    var cajaTxt = h("div", "cm-art-cuerpo");
-    if (c.resumen) { var pr = h("p", "cm-art-res"); conFormato(pr, c.resumen); cajaTxt.appendChild(pr); }
-    cajaTxt.appendChild(pintarCuerpo(c.contenido));
-
-    var pie = h("div", "cm-pie");  /* div, no footer: footer{} global (style.css/app-movil.css) mete padding enorme */
-    var sello = h("div", "cm-sello");
-    var ico = h("span", "cm-sello-ico"); ico.innerHTML = IC.firma; sello.appendChild(ico);
-    var quien = h("div", "cm-sello-txt");
-    quien.appendChild(h("span", "cm-sello-etq", "Documento oficial · firmado por"));
-    quien.appendChild(h("strong", "cm-firma", c.firma || "Responsable"));
-    quien.appendChild(h("span", "cm-medio", "ELOTROFÚTBOLTV"));
-    sello.appendChild(quien);
-    pie.appendChild(sello);
-    var fechas = h("div", "cm-fechas");
-    fechas.appendChild(h("span", "", "Publicado el " + fecha(c.fecha)));
-    if (c.actualizado && fecha(String(c.actualizado).slice(0, 10)) !== fecha(c.fecha)) fechas.appendChild(h("span", "cm-actualizado", "Actualizado el " + fecha(String(c.actualizado).slice(0, 10))));
-    pie.appendChild(fechas);
-    cajaTxt.appendChild(pie);
-    art.appendChild(cajaTxt);
-    det.appendChild(art);
-    det.appendChild(compartir(c));
-    root.appendChild(det);
-    if (typeof revelarBotonCompartirNativo === "function") revelarBotonCompartirNativo();
-    progresoLectura(art);
-    otros(c, det);
+    var doc = h("div", "cm-ancho cm-doc");
+    var rail = h("aside", "cm-rail"), texto = h("div", "cm-texto"), cuerpo = pintarCuerpo(c.contenido);
+    rail.setAttribute("aria-label", "Datos y acciones");
+    rail.appendChild(ficha);
+    rail.appendChild(compartir(c));
+    var ind = indice(cuerpo);
+    if (ind) rail.appendChild(ind);
+    doc.appendChild(rail);
+    texto.appendChild(cuerpo);
+    var firma = h("div", "cm-firma");
+    /* ojo: logo-blanco.png es el de trazo negro (para fondo blanco) y logo.png el claro */
+    firma.innerHTML = '<img class="cm-firma-cla" src="/img/logo-blanco.png" alt="" width="60" height="60" loading="lazy" decoding="async"><img class="cm-firma-osc" src="/img/logo.png" alt="" width="60" height="60" loading="lazy">';
+    var quien = h("div");
+    quien.appendChild(h("strong", "", c.firma || "Responsable"));
+    quien.appendChild(h("span", "", "ELOTROFÚTBOLTV"));
+    firma.appendChild(quien);
+    texto.appendChild(firma);
+    doc.appendChild(texto);
+    var lado = h("aside", "cm-lado");
+    doc.appendChild(lado);
+    art.appendChild(doc);
+    root.appendChild(art);
+    progresoLectura(texto);
+    otros(c, lado, texto);
   }
 
-  /* ---------- compartir (mismo bloque que el final de las noticias, de config.js) ---------- */
-  function compartir(c) {
-    var url = location.origin + "/comunicados/" + encodeURIComponent(c.slug);
-    var caja = h("div", "cm-compartir-bloque");
-    caja.innerHTML = compartirPaginaHTML({
-      titulo: "¿Te ha gustado?",
-      texto: "Si te ha gustado este comunicado, ¡compártelo!",
-      url: url,
-      tituloCompartido: c.titulo
+  /* ---------- índice de apartados (solo si el comunicado tiene tres o más) ---------- */
+  function indice(cuerpo) {
+    var tits = cuerpo.querySelectorAll("h2");
+    if (tits.length < 3) return null;
+    var nav = h("nav", "cm-indice"), ol = h("ol");
+    nav.appendChild(h("h2", "", "En este comunicado"));
+    nav.setAttribute("aria-label", "En este comunicado");
+    Array.prototype.forEach.call(tits, function (t) {
+      var li = h("li"), a = h("a", "cm-indice-a", t.textContent);
+      a.href = location.pathname + location.search + "#" + t.id;
+      a.onclick = function (e) {
+        e.preventDefault();
+        t.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" });
+        try { history.replaceState(history.state, "", a.href); } catch (_) { /* da igual */ }
+      };
+      li.appendChild(a); ol.appendChild(li);
     });
+    nav.appendChild(ol);
+    return nav;
+  }
+
+  /* ---------- tamaño del texto (se recuerda en este navegador) ---------- */
+  var TAMANOS = [0.92, 1, 1.12, 1.25, 1.4];
+  function tamanoTexto() {
+    var i = 1;
+    try { var g = localStorage.getItem("eof_cm_texto"); if (g !== null && TAMANOS[+g]) i = +g; } catch (_) { /* sin almacenamiento */ }
+    var caja = h("div", "cm-tamano"), menos = h("button", "", "A"), mas = h("button", "", "A");
+    caja.appendChild(h("span", "", "Tamaño del texto"));
+    menos.type = mas.type = "button";
+    menos.setAttribute("aria-label", "Texto más pequeño");
+    mas.setAttribute("aria-label", "Texto más grande");
+    function aplicar() {
+      root.style.setProperty("--cm-esc", TAMANOS[i]);
+      menos.disabled = i === 0;
+      mas.disabled = i === TAMANOS.length - 1;
+    }
+    function mover(d) { i = Math.min(TAMANOS.length - 1, Math.max(0, i + d)); aplicar(); try { localStorage.setItem("eof_cm_texto", String(i)); } catch (_) { /* da igual */ } }
+    menos.onclick = function () { mover(-1); };
+    mas.onclick = function () { mover(1); };
+    caja.appendChild(menos); caja.appendChild(mas);
+    aplicar();
     return caja;
   }
 
-  /* ---------- otros comunicados (al final de la lectura) ---------- */
-  async function otros(actual, det) {
+  /* ---------- acciones: copiar, enviar, imprimir ---------- */
+  function compartir(c) {
+    var url = location.origin + "/comunicados/" + encodeURIComponent(c.slug), u = encodeURIComponent(url), t = encodeURIComponent(c.titulo);
+    var sec = h("section", "cm-compartir");
+    sec.appendChild(h("h2", "", "Compartir"));
+    var ul = h("ul", "cm-acciones");
+    /* extra: en móvil se oculta si el teléfono ya ofrece su propio menú de compartir */
+    function accion(icono, nombre, destino, extra, corto) {
+      var li = h("li", extra && navigator.share ? "cm-extra" : ""), b = h(typeof destino === "string" ? "a" : "button", "cm-accion");
+      b.innerHTML = icono;
+      var txt = h("span", corto ? "cm-largo" : "", nombre); b.appendChild(txt);
+      if (corto) b.appendChild(h("span", "cm-corto", corto));
+      if (b.tagName === "A") { b.href = destino; if (/^https/.test(destino)) { b.target = "_blank"; b.rel = "noopener"; } }
+      else { b.type = "button"; b.onclick = function () { destino(txt); }; }
+      li.appendChild(b); ul.appendChild(li);
+    }
+    accion(IC.enlace, "Copiar enlace", function (txt) {
+      var hecho = function () { txt.textContent = "Enlace copiado"; setTimeout(function () { txt.textContent = "Copiar enlace"; }, 2000); };
+      var aMano = function () { if (window.EOF && EOF.preguntar) EOF.preguntar("Copia el enlace manualmente:", url, { soloLectura: true, textoConfirmar: "Cerrar" }); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(hecho, aMano); else aMano();
+    });
+    if (navigator.share) accion(IC.compartir, "Compartir con…", function () { navigator.share({ title: c.titulo, url: url }).catch(function () {}); });
+    accion(IC.whatsapp, "WhatsApp", "https://wa.me/?text=" + t + "%20" + u);
+    accion(IC.x, "X", "https://x.com/intent/post?text=" + t + "&url=" + u, true);
+    accion(IC.correo, "Correo", "mailto:?subject=" + t + "&body=" + u, true);
+    accion(IC.imprimir, "Imprimir o guardar en PDF", function () { window.print(); }, false, "Imprimir");
+    sec.appendChild(ul);
+    sec.appendChild(tamanoTexto());
+    return sec;
+  }
+
+  /* ---------- anterior / siguiente y otros comunicados ---------- */
+  async function otros(actual, lado, texto) {
     var datos;
     try { datos = await pedir("/api/comunicados"); } catch (_) { return; }
-    var lista = ((datos && datos.items) || []).filter(function (x) { return x.slug !== actual.slug; }).slice(0, 3);
+    var todosLos = ((datos && datos.items) || []).slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); });
+    var i = todosLos.findIndex(function (x) { return x.slug === actual.slug; });
+    var vecinos = i < 0 ? [] : [[todosLos[i + 1], "Comunicado anterior", "cm-ant"], [todosLos[i - 1], "Comunicado siguiente", "cm-sig"]].filter(function (v) { return v[0]; });
+    if (vecinos.length) {
+      var nav = h("nav", "cm-vecinos");
+      nav.setAttribute("aria-label", "Más comunicados");
+      vecinos.forEach(function (v) {
+        var a = h("a", "cm-vecino " + v[2]);
+        a.href = "/comunicados/" + encodeURIComponent(v[0].slug);
+        a.appendChild(h("span", "", v[1]));
+        a.appendChild(h("strong", "", v[0].titulo));
+        nav.appendChild(a);
+      });
+      texto.appendChild(nav);
+    }
+    var lista = todosLos.filter(function (x) { return x.slug !== actual.slug && !vecinos.some(function (v) { return v[0].slug === x.slug; }); }).slice(0, 4);
+    var sec = h("section");
     if (!lista.length) return;
-    var sec = h("section", "cm-otros");
-    sec.appendChild(h("h2", "cm-subtitulo", "Sigue leyendo"));
-    var grid = h("div", "cm-otros-grid");
-    lista.forEach(function (c, i) {
-      var a = h("a", "cm-mini " + claseTipo(c));
+    sec.appendChild(h("h2", "", "Otros comunicados"));
+    var caja = h("div", "cm-otros");
+    lista.forEach(function (c) {
+      var a = h("a", "cm-otro " + claseTipo(c));
       a.href = "/comunicados/" + encodeURIComponent(c.slug);
-      a.style.setProperty("--i", String(i));
-      a.appendChild(conIcono("cm-mini-tipo", icoTipo(c), TIPOS[tipoOk(c)]));
-      a.appendChild(h("strong", "cm-mini-tit", c.titulo));
-      a.appendChild(h("span", "cm-mini-fecha", fecha(c.fecha)));
-      grid.appendChild(a);
+      a.appendChild(h("span", "cm-tipo", TIPOS[tipoOk(c)]));
+      a.appendChild(h("strong", "", c.titulo));
+      a.appendChild(h("span", "cm-otro-fecha", fecha(c.fecha)));
+      caja.appendChild(a);
     });
-    sec.appendChild(grid);
-    var todos = h("a", "cm-todos");
-    todos.href = "/comunicados";
-    todos.appendChild(document.createTextNode("Ver todos los comunicados"));
-    todos.insertAdjacentHTML("beforeend", IC.flecha);
-    sec.appendChild(todos);
-    det.appendChild(sec);
+    sec.appendChild(caja);
+    lado.appendChild(sec);
   }
+
+  /* Se imprime siempre en claro: con el tema oscuro, los márgenes de la hoja salían negros. */
+  var temaAntes = null;
+  function aClaro() { var d = document.documentElement; if (temaAntes === null && d.getAttribute("data-theme") === "dark") { temaAntes = "dark"; d.setAttribute("data-theme", "light"); } }
+  function comoEstaba() { if (temaAntes !== null) { document.documentElement.setAttribute("data-theme", temaAntes); temaAntes = null; } }
+  window.addEventListener("beforeprint", aClaro);
+  window.addEventListener("afterprint", comoEstaba);
 
   var slug = slugDeLaUrl();
   (slug ? detalle(slug) : listado());

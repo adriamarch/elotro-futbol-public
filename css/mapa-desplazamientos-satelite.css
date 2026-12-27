@@ -250,3 +250,51 @@ body .mapad-lienzo{background:
 
 /* ---------- el mapa ya no es "espacio": sin animaciones de más en modo ligero ---------- */
 .mapad-lite:before{animation:none}
+
+/* ---------- con zoom: mapa plano, nítido y sin cielo encima ----------
+   La inclinación 3D obliga al navegador a ampliar una imagen ya pintada (escudos borrosos). */
+#mapadSvg{transition:transform .25s ease}
+.mapad-lienzo #mapadSvg.mapad-zoomed{--sat-sy:1;transform:none;-webkit-mask-image:none;mask-image:none}
+.mapad-lienzo:has(#mapadSvg.mapad-zoomed):before,
+.mapad-lienzo:has(#mapadSvg.mapad-zoomed):after{display:none}
+.sat-escudo image{image-rendering:-webkit-optimize-contrast}
+@media (prefers-reduced-motion:reduce){#mapadSvg{transition:none}}
+
+/* con zoom: escudos más grandes */
+.mapad-zoomed .sat-escudo circle,.mapad-zoomed .sat-escudo image{transform:translateY(-7px) scale(1.7)}
+
+/* ---------- ventana de transporte ---------- */
+.sat-modal{box-sizing:border-box;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;border:0;border-radius:22px;background:var(--tarjeta);color:var(--texto);box-shadow:0 30px 70px -20px rgba(3,16,58,.65)}
+.sat-modal::backdrop{background:rgba(4,14,44,.6);backdrop-filter:blur(5px)}
+.sat-modal[open]{animation:satModal .22s ease-out}
+@keyframes satModal{from{opacity:0;transform:translateY(14px) scale(.96)}}
+.sat-modal-cab{position:relative;padding:22px 44px 18px;text-align:center;color:#fff;background:radial-gradient(120% 120% at 50% 0,#1596b0,#0a55a6 55%,#083a8a)}
+.sat-modal-escudo{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 10px;border-radius:50%;background:#fff;box-shadow:0 8px 18px -6px rgba(0,0,0,.5)}
+.sat-modal-escudo[hidden]{display:none}
+.sat-modal-escudo img{width:56px;height:56px;object-fit:contain}
+.sat-modal .sat-modal-cab h2{margin:0;color:#fff;font:600 1.35rem/1.2 var(--font-tit)}
+.sat-modal-cab p{margin:5px 0 0;font-size:.82rem;color:#d6efff}
+.sat-modal-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+.sat-modal-cuerpo{padding:16px 16px 18px}
+.sat-modal .sat-modal-cuerpo h3{margin:0 0 12px;text-align:center;font:600 1rem var(--font-tit);color:var(--texto)}
+.sat-modal-ops{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.sat-modal-ops button{display:flex;flex-direction:column;align-items:center;gap:6px;width:calc((100% - 20px)/3);padding:14px 0 11px;border:1px solid var(--borde);border-radius:16px;background:var(--tarjeta);color:var(--texto);font:600 .82rem var(--font-text);cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.sat-modal-ops button:hover{transform:translateY(-2px);border-color:#1560e8}
+.sat-modal-ops button[aria-pressed=true]{background:#1560e8;border-color:#1560e8;color:#fff;box-shadow:0 10px 20px -10px #1560e8}
+.sat-modal-ops svg{width:30px;height:30px}
+.sat-modal button:focus-visible{outline:2px solid #5bb8e8;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sat-modal[open]{animation:none}.sat-modal-ops button{transition:none}}
+
+/* ---------- acabado del mapa: marco, controles, leyenda, etiquetas y aviso ---------- */
+body .mapad-lienzo:not(.mapad-fs){border-radius:22px;overflow:hidden}
+.mapad-lienzo .mapad-zoom{justify-content:center;gap:8px;padding:10px 12px 6px;background:#04215f;border-top:1px solid rgba(159,216,255,.3)}
+.mapad-lienzo .mapad-zoom button{border-radius:50%;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.mapad-lienzo .mapad-zoom button:hover{background:#1560e8;border-color:#9fd8ff}
+.mapad-lienzo .mapad-zoom .sat-vista[aria-pressed=true]{background:#fff;border-color:#fff;color:#04215f;font-weight:800}
+.mapad-lienzo .mapad-leyenda{justify-content:center;gap:6px;padding:4px 10px 11px;background:#04215f;border:0}
+.mapad-lienzo .mapad-leyenda span{padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08)}
+.mapad-lienzo .mapad-pill{fill:#fff;fill-opacity:.96;stroke:#0a2f86;stroke-opacity:.2}
+.mapad-lienzo .mapad-pill-casa{fill:#ffe27a;stroke:#c28a12;stroke-opacity:1}
+.mapad-lienzo .mapad-pill~text{fill:#061a4f}
+.mapad-lienzo .mapad-tip{background:#fff;color:#061a4f;border:0;box-shadow:0 14px 30px -10px rgba(2,12,48,.6)}
+.mapad-lienzo .mapad-tip em{color:#1560e8}

@@ -104,7 +104,7 @@
   }
 
   // Cara a cara entre dos equipos, desde el punto de vista de `a` (local del partido).
-  function caraACara(partidos, a, b, { excluirId = null, antesDe = "", n = 5 } = {}) {
+  function caraACara(partidos, a, b, { excluirId = null, antesDe = "", n = Infinity } = {}) {
     const lim = String(antesDe || "").replace(" ", "T").slice(0, 16);
     const duelos = (partidos || [])
       .filter((p) => esJugado(p) &&

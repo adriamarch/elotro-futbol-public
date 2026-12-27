@@ -5,7 +5,7 @@
  * data/estado/incidencias.json, que lee public/js/estado-historico.js.
  *
  *   web  -> GET https://elotrofutbol.eu/            (503 + página de mantenimiento = mantenimiento)
- *   api  -> GET https://api.elotrofutbol.media/api/health (responde, aunque sea con 503 JSON)
+ *   api  -> GET https://api.elotrofutbol.eu/api/health (responde, aunque sea con 503 JSON)
  *   db   -> campo "database" del JSON de /api/health (true = ok, false = incidencia)
  *
  * Reglas:
@@ -33,7 +33,7 @@ const INTENTOS = 3;
 
 const cfg = () => ({
   webUrl: process.env.MONITOR_WEB_URL || "https://elotrofutbol.eu/",
-  apiUrl: process.env.MONITOR_API_URL || "https://api.elotrofutbol.media/api/health",
+  apiUrl: process.env.MONITOR_API_URL || "https://api.elotrofutbol.eu/api/health",
   archivo: process.env.MONITOR_ARCHIVO || "data/estado/incidencias.json",
   esperaMs: Number(process.env.MONITOR_ESPERA_MS ?? 20000),
   timeoutMs: Number(process.env.MONITOR_TIMEOUT_MS ?? 20000),

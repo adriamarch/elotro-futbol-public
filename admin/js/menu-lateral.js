@@ -23,6 +23,7 @@
     check: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     feedback: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/>',
     podcast: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    alerta: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
     voto: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8l3-5 4 4v4"/><path d="m9 16 2 2 4-4"/>',
     tienda: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     comentarios: '<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>',
@@ -32,7 +33,7 @@
     usuarios: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     papelera: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5h6V7"/>',
-    luto: '<path d="M12 11C6.5 7 6 3 8.6 2c1.8-.7 3.4.7 3.4 2.6 0-1.9 1.6-3.3 3.4-2.6C18 3 17.5 7 12 11z"/><path d="M12 11l-3.6 10M12 11l3.6 10"/>',
+    brillos: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4M5 17v3M3.5 18.5h3"/>',
     red: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"/>',
     grafico: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
     curriculum: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M8.8 17c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4"/>',
@@ -60,6 +61,7 @@
       { t: "Solicitudes de edición", ic: "check", tab: "solicitudes", sub: "solicitudesRecibidas", subs: ["solicitudesRecibidas", "solicitudesMias"], badge: "badgeSolicitudesPendientes" },
       { t: "Feedback", ic: "feedback", tab: "feedback", badge: "badgeFeedbackNoLeidos" },
       { t: "Votaciones", ic: "voto", tab: "votaciones", badge: "badgeVotPendientes" },
+      { t: "Incidencias", ic: "alerta", tab: "incidencias", badge: "badgeIncPendientes" },
       { t: "Tienda", ic: "tienda", tab: "tienda", badge: "badgeTiendaPendientes" },
       { t: "Información y organigrama", ic: "info", tab: "funcionalidades", sub: "informacion" },
       // Páginas públicas que se abren dentro del panel, en un frame (ver marcos-enlaces.js).
@@ -81,7 +83,7 @@
       { t: "Reuniones", ic: "calendario", tab: "funcionalidades", sub: "reuniones" },
       { t: "Responsabilidades", ic: "check", tab: "funcionalidades", sub: "responsabilidades" },
       { t: "Redes sociales", ic: "red", tab: "funcionalidades", sub: "redesSociales" },
-      { t: "Luto web", ic: "luto", tab: "funcionalidades", sub: "luto" },
+      { t: "Decoraciones", ic: "brillos", tab: "funcionalidades", sub: "decoraciones" },
       { t: "Historial", ic: "reloj", tab: "funcionalidades", sub: "historial" },
       { t: "Analíticas", ic: "grafico", tab: "analiticas" }
     ]}
@@ -334,6 +336,7 @@
         if (x.it.badge) {
           var o = document.getElementById(x.it.badge);
           var b = x.el.querySelector(".ml-badge");
+          if (b) b.dataset.origen = x.it.badge;
           if (o && b) {
             var t = o.style.display === "none" ? "" : o.textContent.trim();
             if (t === "0") t = "";
@@ -479,6 +482,15 @@
           return api("/api/votaciones").then(function (r) {
             var n = lista(r, "votaciones").filter(function (v) { return !v.cerrada && !v.he_votado; }).length;
             poner("badgeVotPendientes", n, "");
+          });
+        } },
+      { clave: "incidencias", cada: 60000, ya: true,
+        puede: function () { return true; },
+        // Solo el número: Responsable = abiertas; colaborador = sin leer. No repinta la pestaña.
+        run: function () {
+          return api("/api/incidencias/pendientes").then(function (r) {
+            if (!r || typeof r.pendientes !== "number") throw new Error("sin datos");
+            poner("badgeIncPendientes", r.pendientes, "");
           });
         } },
       { clave: "tienda", cada: 45000, ya: true,

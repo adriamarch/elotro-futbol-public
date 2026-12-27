@@ -6,7 +6,7 @@
                     enlace?:{href,texto}, compartirUrl? }]
        opciones= { titulo?, compartirUrl?(item), onCambio?(i), onCerrar?() }
      VisorMedia.cerrar()
-     VisorMedia.urlBase / conAncho / urlDescarga / posterVideo  (utilidades Cloudinary)
+     VisorMedia.urlBase / conAncho / urlDescarga / posterVideo  (utilidades de imagen)
 
    Incluye: zoom (rueda, doble clic/toque, pellizco, botones, teclado),
    arrastrar para mover, deslizar para cambiar o cerrar, tira de
@@ -23,23 +23,12 @@
   var PASE_MS = 4500;
   var VELOCIDADES = [1, 1.25, 1.5, 2, 0.5];
 
-  /* ---------- Utilidades Cloudinary ---------- */
-  function urlBase(url) {
-    if (!url || typeof url !== "string") return url || "";
-    var m = "/upload/", k = url.indexOf(m);
-    if (k < 0) return url;
-    var resto = url.slice(k + m.length);
-    var seg = resto.split("/")[0];
-    if (/(^|,)(f_|q_|w_|h_|c_|dpr_|so_|fl_)/.test(seg)) return url.slice(0, k + m.length) + resto.slice(seg.length + 1);
-    return url;
-  }
+  /* ---------- Utilidades de imagen ---------- */
+  function urlBase(url) { return url || ""; }
   function conAncho(url, w) {
-    var b = urlBase(url), m = "/upload/", k = b.indexOf(m);
-    if (k < 0) return b;
-    var t = (realce && w >= 480)
-      ? "c_limit,dpr_auto,w_" + w + "/" + REALCE_FX + "/f_auto,q_auto"
-      : "f_auto,q_auto,c_limit,dpr_auto,w_" + w;
-    return b.slice(0, k + m.length) + t + "/" + b.slice(k + m.length);
+    var b = urlBase(url);
+    if (typeof esUrlR2 === "function" && esUrlR2(b)) return fotoMiniatura(b, w, false, realce);
+    return b;
   }
   // Ancho de la foto del visor: en móvil/tablet táctil basta con 1280 px (se ve
   // nítida y carga mucho más rápido con datos); al hacer zoom se pide la grande.
@@ -47,17 +36,9 @@
     var t = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
     return t ? 1280 : 2000;
   }
-  function urlDescarga(url) {
-    var b = urlBase(url), m = "/upload/", k = b.indexOf(m);
-    if (k < 0) return b;
-    return b.slice(0, k + m.length) + "fl_attachment/" + b.slice(k + m.length);
-  }
+  function urlDescarga(url) { return urlBase(url); }
   function posterVideo(url, w) {
-    var b = urlBase(url), m = "/upload/", k = b.indexOf(m);
-    if (k < 0) return "";
-    var jpg = b.replace(/\.[a-z0-9]{2,4}(\?.*)?$/i, ".jpg");
-    k = jpg.indexOf(m);
-    return jpg.slice(0, k + m.length) + "so_0,q_auto,c_limit,w_" + (w || 800) + "/" + jpg.slice(k + m.length);
+    return typeof r2PosterVideo === "function" ? r2PosterVideo(urlBase(url), w || 800, 0) : "";
   }
 
   /* ---------- Iconos ---------- */
@@ -108,13 +89,12 @@
   var listenersGlobales = false;
 
   /* ---------- Realce fotográfico (OPCIONAL, solo en pantalla) ----------
-     Más contraste, color y nitidez aplicados por Cloudinary en la URL: el archivo
+     Más contraste, color y nitidez aplicados por Cloudflare en la URL: el archivo
      original no se toca y la descarga sigue siendo la foto tal cual se subió.
      La preferencia se recuerda en el dispositivo (localStorage "eof_realce").
      Para activarlo por defecto a quien no haya elegido, poner REALCE_POR_DEFECTO = true.
-     Mantener REALCE_FX igual que EOF_REALCE_FX de js/config.js. */
+     */
   var REALCE_POR_DEFECTO = false;
-  var REALCE_FX = "e_improve:outdoor:40,e_vibrance:20,e_unsharp_mask:60";
   var realce = leerRealce();
   function leerRealce() {
     try {
@@ -457,7 +437,7 @@
       };
       pre.onerror = function () {
         if (!S || nodo !== el.pista.firstChild) return;
-        // La versión grande ha fallado (p. ej. Cloudinary sin cuota para transformaciones nuevas):
+        // La versión grande ha fallado (p. ej. el almacén de fotos sin cuota para transformaciones nuevas):
         // se prueban anchos menores y, al final, el original sin transformar. Pase lo que pase, la
         // foto deja de verse borrosa (antes se quedaba la miniatura difuminada para siempre).
         var respaldo = [conAncho(it.url, 1280), conAncho(it.url, 960), urlBase(it.url)]
@@ -999,7 +979,6 @@
   window.VisorMedia = {
     getRealce: function () { return realce; },
     setRealce: fijarRealce,
-    REALCE_FX: REALCE_FX,
     abrir: abrir,
     cerrar: cerrar,
     estaAbierto: function () { return !!S; },

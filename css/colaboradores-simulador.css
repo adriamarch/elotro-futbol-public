@@ -41,7 +41,7 @@ html body .sim-pill.on{
 html body .sim-pill.on small{color:rgba(255,255,255,.82)}
 html body .sim-res{margin-top:6px;padding-top:16px;border-top:1px dashed var(--borde)}
 html body .sim-res-n{display:flex;align-items:baseline;gap:8px;font-size:.9rem;color:var(--texto-suave)}
-html body .sim-res-n b{font:700 2rem/1 var(--font-tit);color:var(--rojo);font-variant-numeric:tabular-nums}
+html body .sim-res-n b{font:700 2rem/1 var(--font-tit);color:var(--rojo-tinta,var(--rojo));font-variant-numeric:tabular-nums}
 html body .sim-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
 html body .sim-seg i{height:6px;border-radius:99px;background:var(--borde);transition:background-color .3s}
 html body .sim-seg i.on{background:linear-gradient(90deg,var(--rojo),var(--celeste))}
@@ -143,7 +143,7 @@ html body .sim-soc-h{display:flex;align-items:center;gap:10px}
 html body .sim-soc-h b{display:block;font-size:.88rem;color:var(--marino-texto)}
 html body .sim-soc-h small{color:var(--texto-suave);font-size:.74rem}
 html body .sim-soc p{margin:10px 0 12px;font-size:.88rem;line-height:1.5;color:var(--texto);overflow-wrap:anywhere}
-html body .sim-soc p b{color:var(--rojo)}
+html body .sim-soc p b{color:var(--rojo-tinta,var(--rojo))}
 html body .sim-acts{display:flex;gap:22px;color:var(--texto-suave)}
 html body .sim-acts svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 

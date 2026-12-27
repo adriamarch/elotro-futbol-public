@@ -133,7 +133,7 @@ body[data-page=galerias]{
 .res-enlace-partido{
   display:inline-flex;align-items:center;align-self:flex-start;gap:4px;
   margin-top:auto;padding-top:10px;
-  color:var(--rojo);font-size:.82rem;font-weight:600;text-decoration:none;
+  color:var(--rojo-tinta,var(--rojo));font-size:.82rem;font-weight:600;text-decoration:none;
 }
 .res-enlace-partido:hover{text-decoration:underline;text-underline-offset:3px}
 .res-enlace-partido:focus-visible{outline:2px solid var(--celeste);outline-offset:3px;border-radius:4px}
@@ -179,7 +179,7 @@ body[data-page=galerias]{
 }
 .res-vacio svg{width:44px;height:44px;margin-bottom:6px;color:var(--celeste)}
 .res-vacio strong{color:var(--marino-texto);font-family:var(--font-tit);font-size:1.15rem;letter-spacing:.3px;text-transform:uppercase}
-.res-vacio-error svg{color:var(--rojo)}
+.res-vacio-error svg{color:var(--rojo-tinta,var(--rojo))}
 .res-reintentar{
   margin-top:12px;padding:10px 22px;border:0;border-radius:999px;cursor:pointer;
   background:var(--marino);color:#fff;

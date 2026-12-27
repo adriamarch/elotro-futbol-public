@@ -1,0 +1,49 @@
+.rt-form,.rt-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.rt-form input[name=texto]{flex:1 1 220px}
+.rt-ideas button{border:1px dashed currentColor;background:none;color:inherit;border-radius:99px;padding:5px 12px;cursor:pointer;opacity:.75}
+.rt-lista{list-style:none;padding:0;margin:0}
+.rt-fila{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(128,128,128,.25)}
+.rt-fila span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rt-fila small{display:block;opacity:.65}
+.rt-fila.hecha b{text-decoration:line-through;opacity:.5}
+.rt-fila.vencida small{color:#d93025;opacity:1}
+.rt-fila button{border:0;background:none;color:inherit;cursor:pointer}
+
+/* ===== Responsabilidades: rediseño ===== */
+#subpanel-responsabilidades{--r-radio:12px;font-size:15px;line-height:1.5}
+#subpanel-responsabilidades #subtabsResponsabilidades{display:flex;gap:4px;overflow-x:auto;padding:5px;margin:0 0 22px;background:var(--r-panel);border:1px solid var(--r-borde);border-radius:14px}
+#subpanel-responsabilidades #subtabsResponsabilidades button{flex:1 0 auto;min-height:42px;padding:8px 16px;border:0;border-radius:10px;background:transparent;color:var(--r-suave);font-weight:600}
+#subpanel-responsabilidades #subtabsResponsabilidades button:hover{background:var(--r-hover);color:var(--r-texto)}
+#subpanel-responsabilidades #subtabsResponsabilidades button.activo{background:#16204a;color:#fff}
+[data-theme="dark"] #subpanel-responsabilidades #subtabsResponsabilidades button.activo{background:#e6ebf7;color:#16204a}
+#subpanel-responsabilidades .info-seccion{background:var(--r-card);border:1px solid var(--r-borde);border-radius:var(--r-radio);padding:clamp(14px,2.5vw,24px);margin:0 0 18px;box-shadow:none;color:var(--r-texto)}
+#subpanel-responsabilidades .info-cab{margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--r-borde)}
+#subpanel-responsabilidades .info-eyebrow{display:none}
+#subpanel-responsabilidades .info-titulo{font-size:19px;font-weight:700;margin:0 0 4px;color:var(--r-texto)}
+#subpanel-responsabilidades .info-sub{max-width:70ch;margin:0;color:var(--r-suave);font-size:14px}
+#subpanel-responsabilidades :is(.rt-form) :is(input:not([type=checkbox]),select),#subpanel-responsabilidades .rt-fila select{min-height:40px;padding:8px 11px;border:1px solid var(--r-borde);border-radius:8px;background:var(--r-input);color:var(--r-texto);font:inherit;margin:0;width:auto;max-width:100%}
+#subpanel-responsabilidades .rt-form{padding:12px;background:var(--r-panel);border-radius:10px}
+#subpanel-responsabilidades .rt-form input[name=titulo],#subpanel-responsabilidades .rt-form input[name=texto]{flex:1 1 240px}
+#subpanel-responsabilidades .rt-form .resp-btn{min-height:40px;padding:0 20px;background:#2447c7;border-color:#2447c7;color:#fff;font-weight:600}
+#subpanel-responsabilidades .rt-fila{padding:12px 4px}
+#subpanel-responsabilidades .rt-fila input[type=checkbox]{width:20px;height:20px;flex:none}
+#subpanel-responsabilidades .rt-fila small{font-size:13px}
+#subpanel-responsabilidades :focus-visible{outline:3px solid #4d74ff;outline-offset:2px}
+@media(max-width:600px){#subpanel-responsabilidades .rt-form>*{flex:1 1 100%}#subpanel-responsabilidades .rt-fila{flex-wrap:wrap}}
+
+.tab-badge-pendientes,.ml-badge,.rf-contador{cursor:help}
+.nm-caja{position:fixed;z-index:100000;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100vw - 24px));padding:16px;border-radius:12px;background:#16204a;color:#fff;border:1px solid #6d83c9;font-size:15px;line-height:1.45}
+.nm-caja p{margin:8px 0}
+.nm-caja button{margin:4px 8px 0 0;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid #fff;background:#fff;color:#16204a;font-weight:600;cursor:pointer}
+
+/* Cabeceras planas: el estilo de organigrama.css creaba una caja dentro de otra y cortaba el icono */
+#subpanel-responsabilidades .info-seccion>.info-cab{display:flex;gap:14px;align-items:flex-start;background:none;border:0;border-bottom:1px solid var(--r-borde);border-radius:0;box-shadow:none;overflow:visible;padding:0 0 14px;margin:0 0 16px}
+#subpanel-responsabilidades .info-cab::before,#subpanel-responsabilidades .info-cab::after{display:none}
+#subpanel-responsabilidades .info-cab-ico{flex:none;margin:0;box-shadow:none}
+#subpanel-responsabilidades .info-cab-txt{min-width:0}
+#subpanel-responsabilidades :is(h3,h4){text-transform:none;letter-spacing:0}
+#subpanel-responsabilidades>.func-head{box-shadow:none;background:none;border:0;padding:0 2px 14px}
+#subpanel-responsabilidades>.func-head::before,#subpanel-responsabilidades>.func-head::after{display:none}
+#subpanel-responsabilidades #subtabsResponsabilidades button,#subpanel-responsabilidades .rt-form .resp-btn{font-size:14px}
+[data-theme="dark"] #subpanel-responsabilidades .rt-fila.vencida small{color:#ff8a80}
+@media(max-width:600px){#subpanel-responsabilidades .info-cab-ico{display:none}}

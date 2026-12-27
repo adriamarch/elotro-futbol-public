@@ -1,0 +1,25 @@
+/* Selector de idioma: cabecera, menú "Más" del móvil y centro de partido */
+.idioma-web{position:relative;flex-shrink:0}
+.idioma-web-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;padding:0 11px;border:1px solid var(--borde);border-radius:999px;background:none;color:var(--texto);font:700 .8rem/1 var(--font-text,Inter,system-ui,sans-serif);cursor:pointer;transition:background .15s,border-color .15s}
+.idioma-web-btn:hover,.idioma-web-btn[aria-expanded=true]{background:var(--fondo-alt)}
+.idioma-web-btn svg{width:17px;height:17px;flex:none}
+.idioma-web-btn:focus-visible,.idioma-web-op:focus-visible,.idioma-web-chip:focus-visible{outline:3px solid var(--celeste);outline-offset:2px}
+.idioma-web-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:1200;min-width:168px;padding:6px;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta,#fff);box-shadow:0 14px 34px rgba(12,27,46,.22)}
+[data-theme=dark] .idioma-web-menu{background:var(--tarjeta,#152b46)}
+.idioma-web-op{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--texto);font:500 .94rem/1.2 var(--font-text,Inter,system-ui,sans-serif);text-align:left;cursor:pointer}
+.idioma-web-op:hover{background:var(--fondo-alt)}
+.idioma-web-op[aria-pressed=true]{font-weight:700}
+.idioma-web-op[aria-pressed=true]::after{content:"✓";color:var(--rojo-tinta,var(--rojo));font-weight:700}
+.idioma-web-lista{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.idioma-web-chip{min-height:44px;padding:0 15px;border:1px solid var(--borde);border-radius:999px;background:var(--tarjeta,#fff);color:var(--texto);font:600 .92rem/1 var(--font-text,Inter,system-ui,sans-serif);cursor:pointer}
+.idioma-web-chip[aria-pressed=true]{border-color:var(--rojo);background:var(--rojo);color:#fff}
+/* Textos que otras hojas pintan con content: */
+[data-idioma=ca] .btn-login:after{content:"Accés"}[data-idioma=eu] .btn-login:after{content:"Sarbidea"}[data-idioma=en] .btn-login:after{content:"Log in"}
+[data-idioma=eu] #contenidoArticulo .selector-idioma-noticia:before{content:"Hizkuntza"}[data-idioma=en] #contenidoArticulo .selector-idioma-noticia:before{content:"Language"}
+[data-idioma=ca] body[data-page=calendario] .partido[data-proximo="1"]:before{content:"Proper partit"}[data-idioma=eu] body[data-page=calendario] .partido[data-proximo="1"]:before{content:"Hurrengo partida"}[data-idioma=en] body[data-page=calendario] .partido[data-proximo="1"]:before{content:"Next match"}
+[data-idioma=ca] .porra-partido[data-estado-porra=en_vivo] .porra-estado-icono:after{content:"En directe"}[data-idioma=gl] .porra-partido[data-estado-porra=en_vivo] .porra-estado-icono:after{content:"En directo"}[data-idioma=eu] .porra-partido[data-estado-porra=en_vivo] .porra-estado-icono:after{content:"Zuzenean"}[data-idioma=en] .porra-partido[data-estado-porra=en_vivo] .porra-estado-icono:after{content:"Live"}
+/* Móvil: botón compacto para que quepa el nombre del medio. En pantallas muy estrechas el modo oscuro queda en "Más". */
+@media (max-width:720px){.header-right .idioma-web-btn{width:40px;height:40px;padding:0;border-radius:50%}.header-right .idioma-web-btn svg{display:none}.header-right .idioma-web-menu{right:-60px}}
+@media (max-width:379px){.header-right #themeToggle{display:none}}
+/* Centro de partido (tiene cabecera propia) */
+.idioma-web-partido{display:flex;justify-content:flex-end;margin:0 0 12px}

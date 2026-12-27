@@ -1,7 +1,5 @@
-// Plantilla de un club: SOLO la plantilla completa con los datos de Flashscore
-// (js/plantilla-lp.js). Las estadísticas de la redacción ya no se muestran aquí;
-// /api/stats/club solo se usa para la cabecera (club, escudo, competición, grupo)
-// y el selector de clubes.
+// Plantilla de un club, SOLO con datos de Flashscore: la plantilla (js/plantilla-lp.js) y,
+// de data/estadisticas/{competicion}.json, el grupo y la lista de clubes del selector.
 const COMPETICIONES_PLANTILLA = {
   hypermotion: "LaLiga Hypermotion",
   primera_federacion: "Primera Federación",
@@ -10,16 +8,14 @@ const COMPETICIONES_PLANTILLA = {
 const PARAMS_PL = new URLSearchParams(location.search);
 const COMP_PL = COMPETICIONES_PLANTILLA[PARAMS_PL.get("c")] ? PARAMS_PL.get("c") : "hypermotion";
 let clubPl = (PARAMS_PL.get("club") || "").slice(0, 120);
-const temporadaPl = ""; // sin histórico: la plantilla de Flashscore es la de la temporada en curso
 let DATOS_PL = null;
 let LP_DOC = null; // plantilla completa de Flashscore (opcional, ver plantilla-lp.js)
 let peticionPl = 0;
-const REFRESCO_PL_MS = 120000;
 
 const contPl = document.getElementById("plantillaCont");
 const notaPl = document.getElementById("plantillaNota");
 const selClubPl = document.getElementById("plantillaClub");
-document.getElementById("plantillaVolver").href = `${baseHref()}estadisticas?c=${encodeURIComponent(COMP_PL)}${clubPl ? "&club=" + encodeURIComponent(clubPl) : ""}${temporadaPl ? "&temp=todas" : ""}`;
+document.getElementById("plantillaVolver").href = `${baseHref()}estadisticas?c=${encodeURIComponent(COMP_PL)}${clubPl ? "&club=" + encodeURIComponent(clubPl) : ""}`;
 
 fijarSeoBasico({
   titulo: `${clubPl || "Plantilla"} — plantilla | ELOTROFÚTBOLTV`,
@@ -34,12 +30,7 @@ function rutaCanonicaPl() {
 
 function urlPlantilla() {
   const p = new URLSearchParams({ c: COMP_PL, club: clubPl });
-  if (temporadaPl) p.set("temp", temporadaPl);
   return `${location.pathname}?${p.toString()}`;
-}
-
-function fichaHref(j) {
-  return `${baseHref()}jugador?c=${encodeURIComponent(COMP_PL)}&j=${encodeURIComponent(j.slug)}&t=goleadores${temporadaPl ? "&temp=todas" : ""}`;
 }
 
 function pintarPlantilla() {
@@ -70,7 +61,7 @@ function pintarPlantilla() {
         <p class="plantilla-sub">${[compNombre, d.grupo, LP_DOC.temporada].filter(Boolean).map(escapeHtml).join(" · ")} · <a href="${enlaceEquipoHref(d.club, d.competicion)}">Ver noticias del club</a></p>
       </div>
     </header>
-    ${lpHtmlPlantilla(LP_DOC, [], fichaHref, { sinTitulo: false })}`;
+    ${lpHtmlPlantilla(LP_DOC)}`;
   notaPl.hidden = true;
 }
 
@@ -79,6 +70,16 @@ function poblarClubesPl(clubes) {
   if (clubPl && !lista.includes(clubPl)) lista.unshift(clubPl);
   selClubPl.innerHTML = lista.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
   selClubPl.value = clubPl;
+}
+
+let LIGA_PL = null;
+async function cargarLigaPl() {
+  if (LIGA_PL) return LIGA_PL;
+  try {
+    const res = await fetch(`${baseHref()}data/estadisticas/${COMP_PL}.json`);
+    if (res.ok && /json/i.test(res.headers.get("Content-Type") || "")) LIGA_PL = await res.json();
+  } catch (e) { /* sin lista de clubes: se ve igualmente la plantilla pedida */ }
+  return LIGA_PL;
 }
 
 async function cargarPlantilla(silencioso = false) {
@@ -94,18 +95,12 @@ async function cargarPlantilla(silencioso = false) {
   const id = ++peticionPl;
   if (!silencioso) contPl.innerHTML = spinnerHTML();
   try {
-    const params = new URLSearchParams({ competicion: COMP_PL, club: clubPl });
-    if (temporadaPl) params.set("temporada", temporadaPl);
-    const lpPromesa = lpCargarPlantilla(clubPl); // opcional: nunca lanza, devuelve null si no hay datos
-    const datos = await conReintento(() => apiFetch(`/api/stats/club?${params.toString()}`).then((r) => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }));
-    const lp = await lpPromesa;
+    const [lp, liga] = await Promise.all([lpCargarPlantilla(clubPl), cargarLigaPl()]); // ninguna lanza: null si no hay datos
     if (id !== peticionPl) return;
-    DATOS_PL = datos;
+    const clubes = (liga && liga.clubes) || [];
+    DATOS_PL = { club: clubPl, competicion: COMP_PL, escudo_url: null, grupo: (clubes.find((c) => c.c === clubPl) || {}).g || (lp && lp.grupo) || null };
     LP_DOC = lp;
-    poblarClubesPl(datos.clubes);
+    poblarClubesPl(clubes.map((c) => c.c).sort((a, b) => a.localeCompare(b, "es")));
     pintarPlantilla();
   } catch (err) {
     if (id !== peticionPl || silencioso) return;
@@ -123,12 +118,4 @@ selClubPl.addEventListener("change", () => {
   history.replaceState(null, "", urlPlantilla());
   cargarPlantilla();
 });
-// Buscador de jugadores y clubes (Fase 3): busca en la competición y temporada de esta plantilla.
-const buscadorJugadores = iniciarBuscadorJugadores({
-  contenedor: document.getElementById("buscadorJugadores"),
-  competicion: () => COMP_PL,
-  temporada: () => temporadaPl,
-});
-
 cargarPlantilla();
-setInterval(() => { if (document.visibilityState === "visible") cargarPlantilla(true); }, REFRESCO_PL_MS);

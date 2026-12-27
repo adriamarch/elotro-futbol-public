@@ -1449,7 +1449,7 @@ function reiniciarCacheResultadosImportRapida() {
 function cargarResultadosCompeticionImportRapida(competicion, desdeFecha) {
   const clave = `${competicion}|${desdeFecha || ""}`;
   if (!CACHE_RESULTADOS_IMPORT.has(clave)) {
-    const params = new URLSearchParams({ competicion, limit: "500" });
+    const params = new URLSearchParams({ competicion, limit: "0" });
     if (desdeFecha) params.set("desde_fecha", desdeFecha);
     const promesa = apiFetch(`/api/results?${params.toString()}`).then(r => r.results || []);
     CACHE_RESULTADOS_IMPORT.set(clave, promesa);

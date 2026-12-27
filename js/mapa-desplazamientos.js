@@ -79,6 +79,21 @@
     var cx = (a.x + b.x) / 2 + nx * d * 0.18, cy = (a.y + b.y) / 2 + ny * d * 0.18;
     return "M" + a.x + "," + a.y + "Q" + cx.toFixed(1) + "," + cy.toFixed(1) + " " + b.x + "," + b.y;
   }
+  /* Sedes del mismo club (p. ej. Nou Sardenya y Can Dragó) cuentan como un solo estadio: queda la última marcada. */
+  function clave(e) { return e.c.join("|") || e.id; }
+  function marcarVisitado(id) {
+    var k = clave(porId.get(id)), h = casa();
+    if (h && clave(h) === k) return false;
+    estado.visitados.forEach(function (o) { if (clave(porId.get(o)) === k) estado.visitados.delete(o); });
+    estado.visitados.add(id); return true;
+  }
+  function sinDuplicados() { Array.from(estado.visitados).forEach(marcarVisitado); }
+  /* La otra sede de un club ya marcado (o de tu equipo) no se enseña en el mapa ni en la imagen. */
+  function oculto(e) {
+    var h = casa(), k = clave(e);
+    if (estado.visitados.has(e.id) || (h && h.id === e.id)) return false;
+    return !!(h && clave(h) === k) || Array.from(estado.visitados).some(function (o) { return clave(porId.get(o)) === k; });
+  }
   function casa() { return estado.equipo ? porClub.get(estado.equipo) || null : null; }
   function visitadosLista() {
     var h = casa();
@@ -449,7 +464,12 @@
       var d = h && h !== e ? fmt(Math.round(km(h, e))) + " km en línea recta" : (h === e ? "Tu estadio" : "");
       tip.innerHTML = "<strong>" + esc(nom(e)) + "</strong><span>" + esc(e.c.join(" · ")) + "</span>" + (d ? "<em>" + d + "</em>" : "");
       var r = p.getBoundingClientRect(), L = svg.parentNode.getBoundingClientRect();
-      tip.style.left = Math.min(L.width - 90, Math.max(90, r.left + r.width / 2 - L.left)) + "px"; tip.style.top = (r.top - L.top) + "px"; tip.hidden = false;
+      tip.hidden = false; // visible antes de medir
+      tip.style.left = "0px"; tip.style.top = "0px";
+      var medio = tip.offsetWidth / 2 + 8, abajo = r.top - L.top < tip.offsetHeight + 12;
+      tip.classList.toggle("abajo", abajo);
+      tip.style.left = Math.min(L.width - medio, Math.max(medio, r.left + r.width / 2 - L.left)) + "px";
+      tip.style.top = ((abajo ? r.bottom : r.top) - L.top) + "px";
     });
     gp.addEventListener("pointerout", function () { tip.hidden = true; });
     activarZoomYArrastre(svg);
@@ -473,6 +493,9 @@
   function aplicarVb(inmediato) {
     var svg = $("mapadSvg"), k = vb.w / M.W;
     svg.setAttribute("viewBox", vb.x + " " + vb.y + " " + vb.w + " " + vb.h);
+    /* la brújula no forma parte del zoom: misma esquina y mismo tamaño siempre */
+    var br = svg.querySelector(".mapad-brujula");
+    if (br) br.setAttribute("transform", "translate(" + (vb.x + 940 * k) + " " + (vb.y + 655 * k) + ") scale(" + k + ")");
     var zoomed = vb.w < M.W - 0.01;
     if (zoomed !== svg.classList.contains("mapad-zoomed")) svg.classList.toggle("mapad-zoomed", zoomed);
     if (kPintado === null || Math.abs(k - kPintado) > 1e-6) {
@@ -531,6 +554,7 @@
       var id = p.dataset.id, on = estado.visitados.has(id), esCasa = h && h.id === id;
       p.classList.toggle("on", on && !esCasa);
       p.classList.toggle("casa", !!esCasa);
+      p.style.display = oculto(porId.get(id)) ? "none" : "";
       p.setAttribute("aria-pressed", on || esCasa ? "true" : "false");
     });
     recolocar();
@@ -562,7 +586,7 @@
     if (!h || typeof getEscudoUrl !== "function") return;
     var url = getEscudoUrl(estado.equipo);
     if (!url) return;
-    var k = vb.w / M.W, r = 17 * k, ph = pos(h);
+    var k = vb.w / M.W, r = (k < 0.999 ? 27 : 17) * k, ph = pos(h);
     el("circle", { cx: ph.x, cy: ph.y, r: r.toFixed(2), "class": "mapad-escudo-fondo", "stroke-width": (2.6 * k).toFixed(2) }, g);
     var im = el("image", { x: (ph.x - r * 0.66).toFixed(2), y: (ph.y - r * 0.66).toFixed(2), width: (r * 1.32).toFixed(2), height: (r * 1.32).toFixed(2), preserveAspectRatio: "xMidYMid meet", href: url }, g);
     im.addEventListener("error", function () { g.innerHTML = ""; });
@@ -578,7 +602,15 @@
       var ls = partir(nom(e), 26), p = pos(e);
       return { e: e, p: p, esCasa: !!(h && e === h), rad: (h && e === h ? 19 : 7) * k, lineas: ls, ancho: Math.max.apply(null, ls.map(function (l) { return anchoLinea(l, fs, fam); })) };
     });
-    colocarEtiquetas(items, fs, M.W, M.H);
+    var sv = $("mapadSvg"), lz = sv.closest(".mapad-lienzo"), cerca = k < 0.999;
+    var esc3 = (parseFloat(sv.style.getPropertyValue("--sat-s")) || 1) * k, sy = !cerca && lz && !lz.classList.contains("sat-plano") ? SAT_SY : 1;
+    var escudos = lista.map(function (e) {
+      var q = pos(e);
+      if (h && e === h) { var rc = (cerca ? 27 : 17) * k; return { x: q.x - rc, y: q.y - 34 * esc3 - rc, w: rc * 2, h: rc * 2 }; }
+      var cy = cerca ? 33 : 26, r = cerca ? 22 : 13;
+      return { x: q.x - r * esc3, y: q.y - (cy + r) * esc3 * sy, w: r * 2 * esc3, h: r * 2 * esc3 * sy };
+    });
+    colocarEtiquetas(items, fs, M.W, M.H, escudos);
     var gf = document.createDocumentFragment();
     items.forEach(function (it) { if (it.guia) el("line", { x1: it.guia.x1.toFixed(1), y1: it.guia.y1.toFixed(1), x2: it.guia.x2.toFixed(1), y2: it.guia.y2.toFixed(1), "class": "mapad-guia", "stroke-width": (0.9 * k).toFixed(2) }, gf); });
     items.forEach(function (it) {
@@ -698,7 +730,7 @@
     if (h && h.id === id) return;
     if (!estado.equipo) { toast("Elige primero tu equipo.", "info"); $("mapadEquipo").focus(); return; }
     guardarHistorial();
-    if (estado.visitados.has(id)) estado.visitados.delete(id); else estado.visitados.add(id);
+    if (estado.visitados.has(id)) estado.visitados.delete(id); else marcarVisitado(id);
     refrescar(); guardarDiferido();
   }
   /* ---------- deshacer, aviso con acción y vuelo al estadio ---------- */
@@ -736,7 +768,7 @@
     guardarHistorial();
     document.querySelectorAll("#mapadLista .mapad-item:not([hidden])").forEach(function (li) {
       var id = li.dataset.id; if (h && h.id === id) return;
-      if (marcar && !estado.visitados.has(id)) { estado.visitados.add(id); n++; }
+      if (marcar && !estado.visitados.has(id) && !Array.from(estado.visitados).some(function (o) { return clave(porId.get(o)) === clave(porId.get(id)); }) && marcarVisitado(id)) n++;
       if (!marcar && estado.visitados.has(id)) { estado.visitados.delete(id); n++; }
     });
     if (!n) { historial.pop(); toast(marcar ? "Todos los visibles ya estaban marcados." : "No había ninguno marcado entre los visibles.", "info"); return; }
@@ -764,6 +796,7 @@
   }
 
   function refrescar() {
+    sinDuplicados(); // limpia mapas guardados que ya tuvieran las dos sedes
     sincronizarLista(); pintarMapa(); pintarEscudo();
     var s = estadisticas();
     $("mapadN").textContent = fmt(s.n);
@@ -779,7 +812,7 @@
     $("btnMapaCompartir").disabled = !hay || !s.n;
     $("btnMapaLimpiar").disabled = !s.n;
     $("mapadVacio").hidden = hay;
-    var tot = M.estadios.length - (casa() ? 1 : 0);
+    var tot = new Set(M.estadios.map(clave)).size - (casa() ? 1 : 0);
     $("mapadProgTxt").textContent = fmt(s.n) + " de " + fmt(tot) + " estadios";
     $("mapadProgBar").style.width = (tot ? Math.round(s.n / tot * 100) : 0) + "%";
     $("mapadNivel").textContent = textoNivel(s.n, tot);
@@ -872,12 +905,15 @@
     paradas.forEach(function (p) { g.addColorStop(p[0], p[1]); });
     x.save(); x.translate(cx, cy); x.scale(rx, ry); x.fillStyle = g; x.fillRect(-cx / rx - 1, -cy / ry - 1, (W + 2 * rx) / rx + 2, (H + 2 * ry) / ry + 2); x.restore();
   }
+  /* Imagen con muchos estadios: escudos sueltos y repartidos, rutas tenues y nombres solo donde caben. */
+  function esDenso(lista) { return lista.length > 12; }
+  function conNombre(lista) { return esDenso(lista) ? [] : lista; } // con muchos, los nombres van en la lista de debajo
   async function escena3D(x, X0, Y0, WS, HS, h, lista, imgs, extra, fam) {
     var a = WS / M.W, S = 2, Fw = Math.round(WS * S), Fh = Math.round(M.H * a * S);
     var F = document.createElement("canvas"); F.width = Fw; F.height = Fh;
-    var f = F.getContext("2d"); f.scale(a * S, a * S);
+    var f = F.getContext("2d"); f.scale(a * S, a * S); f.imageSmoothingQuality = "high";
     var tex = extra.tierra, ctxMod = function (id) { return window.MAPAD_SAT && MAPAD_SAT.modo ? MAPAD_SAT.modo(id) : "coche"; };
-    var dp = abanico(1.35, h), pp = function (e) { return dp.get(e.id) || e; };
+    var denso = esDenso(lista), dp = abanico(denso ? 2.1 : 1.35, h), pp = function (e) { return dp.get(e.id) || e; };
     var visit = new Set(lista.map(function (e) { return e.id; }));
     var tierraP = M.tierra.map(function (d) { return new Path2D(d); });
 
@@ -901,10 +937,11 @@
     /* --- rutas con su medio de transporte --- */
     f.save(); f.lineCap = "round"; f.lineJoin = "round";
     var rutas = [];
-    if (h) lista.forEach(function (e) {
+    if (h && estado.rutas) lista.forEach(function (e) {
       var d = curva(pp(h), pp(e)), P = new Path2D(d), md = ctxMod(e.id), n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
       rutas.push({ d: d, P: P, md: md, mx: (n[0] + 2 * n[2] + n[4]) / 4, my: (n[1] + 2 * n[3] + n[5]) / 4 });
     });
+    if (denso) f.globalAlpha = 0.4;
     rutas.forEach(function (r) { f.setLineDash([]); f.strokeStyle = "rgba(3,20,71,0.42)"; f.lineWidth = 5.2; f.stroke(r.P); });
     rutas.forEach(function (r) {
       var c = "#ffffff", w = 2.7, da = [0.1, 7.5], cap = "round";
@@ -916,6 +953,7 @@
     });
     f.restore();
     rutas.forEach(function (r) {
+      if (denso) return;
       var ic = ICONOS_T[r.md] || ICONOS_T.coche;
       f.save(); f.translate(r.mx, r.my); f.scale(1, SAT_SY);
       f.fillStyle = "#ffffff"; f.strokeStyle = "rgba(10,47,134,0.35)"; f.lineWidth = 0.8; f.beginPath(); f.arc(0, 0, 12.5, 0, Math.PI * 2); f.fill(); f.stroke();
@@ -927,48 +965,67 @@
     });
 
     /* --- estadios: de norte a sur, para que los de delante tapen a los de detrás --- */
-    M.estadios.slice().sort(function (p, q) { return pp(p).y - pp(q).y; }).forEach(function (e) {
+    var encima = []; // escudos: se pintan al final, por encima de todos los estadios
+    M.estadios.filter(function (e) { return !oculto(e); }).sort(function (p, q) { return pp(p).y - pp(q).y; }).forEach(function (e) {
       var q = pp(e), esCasa = !!(h && e === h), on = visit.has(e.id);
       if (esCasa) {
         dibujarEstadioCanvas(f, q.x, q.y, 26, "casa", SAT_SY);
         if (imgs[0]) {
+          encima.push(function () {
           f.save(); f.translate(q.x, q.y); f.scale(1, SAT_SY);
           f.shadowColor = "rgba(0,0,0,0.45)"; f.shadowBlur = 6; f.fillStyle = "#fff"; f.strokeStyle = "#ffd54a"; f.lineWidth = 2.4;
-          f.beginPath(); f.arc(0, -29, 14.5, 0, Math.PI * 2); f.fill(); f.stroke(); f.shadowBlur = 0;
-          contener(f, imgs[0], -10.2, -29 - 10.2, 20.4);
+          f.beginPath(); f.arc(0, -34, 19, 0, Math.PI * 2); f.fill(); f.stroke(); f.shadowBlur = 0;
+          contener(f, imgs[0], -13.5, -34 - 13.5, 27);
           f.restore();
+          });
         }
+      } else if (on && denso && extra.escudos.get(e.id)) {
+        encima.push(function () {
+        f.save(); f.translate(q.x, q.y); f.scale(1, SAT_SY);
+        f.fillStyle = "#fff"; f.strokeStyle = "#2fb44a"; f.lineWidth = 1.6; f.beginPath(); f.arc(0, 0, 11.5, 0, Math.PI * 2); f.fill(); f.stroke();
+        contener(f, extra.escudos.get(e.id), -8.5, -8.5, 17);
+        f.restore();
+        });
       } else if (on) {
         dibujarEstadioCanvas(f, q.x, q.y, 18, "visitado", SAT_SY);
         var im = extra.escudos.get(e.id);
         if (im) {
+          encima.push(function () {
           f.save(); f.translate(q.x, q.y); f.scale(1, SAT_SY);
-          f.fillStyle = "#fff"; f.strokeStyle = "#2fb44a"; f.lineWidth = 1.2; f.beginPath(); f.arc(0, -22, 9.2, 0, Math.PI * 2); f.fill(); f.stroke();
-          contener(f, im, -6.6, -22 - 6.6, 13.2);
+          f.fillStyle = "#fff"; f.strokeStyle = "#2fb44a"; f.lineWidth = 1.2; f.beginPath(); f.arc(0, -27, 14, 0, Math.PI * 2); f.fill(); f.stroke();
+          contener(f, im, -10.5, -27 - 10.5, 21);
           f.restore();
+          });
         }
-      } else dibujarEstadioCanvas(f, q.x, q.y, 9.5, "pend", SAT_SY);
+      } else if (denso) { f.fillStyle = "rgba(255,255,255,0.45)"; f.beginPath(); f.arc(q.x, q.y, 2.4, 0, Math.PI * 2); f.fill(); }
+      else dibujarEstadioCanvas(f, q.x, q.y, 9.5, "pend", SAT_SY);
     });
+    encima.forEach(function (pintar) { pintar(); });
 
     /* --- nombres: se colocan en coordenadas ya "aplastadas" y se dibujan estirados, así la inclinación los deja con su forma normal --- */
     if (estado.nombres && (h || lista.length)) {
       var fs = 15.5;
       f.save(); f.scale(1, SAT_SY);
       f.font = "700 " + fs + "px " + fam; f.textBaseline = "alphabetic"; f.lineJoin = "round";
-      var its = (h ? [h].concat(lista) : lista).map(function (e) {
+      var nombrados = conNombre(lista);
+      var its = (h ? [h].concat(nombrados) : nombrados).map(function (e) {
         var ls = partir(nom(e), 26), casaE = !!(h && e === h), q = pp(e);
-        return { e: e, p: { x: q.x, y: q.y / SAT_SY }, esCasa: casaE, rad: casaE ? 34 : 20, lineas: ls, ancho: Math.max.apply(null, ls.map(function (l) { return f.measureText(l).width; })) };
+        return { e: e, p: { x: q.x, y: q.y / SAT_SY }, esCasa: casaE, rad: casaE ? 40 : 26, lineas: ls, ancho: Math.max.apply(null, ls.map(function (l) { return f.measureText(l).width; })) };
       });
-      colocarEtiquetas(its, fs, M.W, M.H / SAT_SY);
+      var escudos = (h ? [h].concat(lista) : lista).map(function (e) {
+        var q = pp(e), casaE = !!(h && e === h), r = casaE ? 20 : (denso ? 12.5 : 15), cy = casaE ? -34 : (denso ? 0 : -27);
+        return { x: q.x - r, y: q.y / SAT_SY + cy - r, w: r * 2, h: r * 2 };
+      });
+      colocarEtiquetas(its, fs, M.W, M.H / SAT_SY, escudos);
       its.forEach(function (it) {
         if (!it.guia) return;
         f.strokeStyle = "rgba(255,255,255,0.7)"; f.lineWidth = 1.1; f.beginPath(); f.moveTo(it.guia.x1, it.guia.y1); f.lineTo(it.guia.x2, it.guia.y2); f.stroke();
       });
       its.forEach(function (it) {
         var r = it.r;
-        f.fillStyle = "rgba(4,23,90,0.88)"; f.strokeStyle = it.esCasa ? "rgba(255,213,74,0.95)" : "rgba(159,216,255,0.55)"; f.lineWidth = 1;
+        f.fillStyle = it.esCasa ? "#ffe27a" : "#ffffff"; f.strokeStyle = it.esCasa ? "#c28a12" : "rgba(10,47,134,0.25)"; f.lineWidth = 1;
         rectRedondo(f, r.x, r.y, r.w, r.h, fs * 0.4); f.fill(); f.stroke();
-        f.fillStyle = "#ffffff";
+        f.fillStyle = "#061a4f";
         it.lineas.forEach(function (l, i) { f.fillText(l, r.x + fs * 0.4, r.y + fs * 0.2 + fs * 1.12 * (i + 0.82)); });
       });
       f.restore();
@@ -1012,10 +1069,11 @@
   }
   async function generarCanvas() {
     var W = 1080, P = 48, k = (W - P * 2) / M.W, en3d = !!(window.MAPAD_SAT && MAPAD_SAT.activo && MAPAD_SAT.activo()), g3 = geom3d(W - P * 2), mapH = en3d ? g3.HS : M.H * k, T = fuente("--font-tit", "Oswald, Arial Narrow, sans-serif"), X = fuente("--font-text", "Inter, Arial, sans-serif");
-    var cabecera = 200, mapaY = cabecera + 24, statsY = mapaY + mapH + 16 + 24, statsH = 140, barra = 64;
+    var cabecera = 200, mapaY = cabecera + 24, listaH = esDenso(visitadosLista()) ? Math.ceil(visitadosLista().length / 4) * 40 + 16 : 0, statsY = mapaY + mapH + 16 + 24 + listaH, statsH = 140, barra = 64;
     var H = Math.round(statsY + statsH + 40 + barra);
-    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
     var x = c.getContext("2d");
+    x.scale(2, 2); x.imageSmoothingQuality = "high";
     var h = casa(), lista = visitadosLista(), s = estadisticas();
     var ses = typeof sesionLectorActual === "function" ? sesionLectorActual() : null;
     var imgs = await Promise.all([cargarImg(getEscudoUrl(estado.equipo)), cargarImg(SITE.logo)]);
@@ -1033,12 +1091,12 @@
       extra = { tierra: rec[0], nubes: rec[1], escudos: escudos };
     }
 
-    var fg = x.createLinearGradient(0, 0, W, H); fg.addColorStop(0, "#0c1b2e"); fg.addColorStop(1, "#152b46"); x.fillStyle = fg; x.fillRect(0, 0, W, H);
-    var gc = x.createLinearGradient(0, 0, W, cabecera); gc.addColorStop(0, "#0c1b2e"); gc.addColorStop(1, "#9c0e23"); x.fillStyle = gc; x.fillRect(0, 0, W, cabecera);
-    x.fillStyle = "#5bb8e8"; x.fillRect(0, cabecera - 5, W, 5);
+    var fg = x.createLinearGradient(0, 0, W, H); fg.addColorStop(0, "#06286e"); fg.addColorStop(1, "#03133f"); x.fillStyle = fg; x.fillRect(0, 0, W, H);
+    var gc = x.createLinearGradient(0, 0, W, cabecera); gc.addColorStop(0, "#083a8a"); gc.addColorStop(0.6, "#0a55a6"); gc.addColorStop(1, "#1596b0"); x.fillStyle = gc; x.fillRect(0, 0, W, cabecera);
+    x.fillStyle = "#ffd54a"; x.fillRect(0, cabecera - 6, W, 6);
     x.fillStyle = "#ffffff"; x.textBaseline = "alphabetic";
-    x.font = "700 34px " + T; x.fillText("MI MAPA DE DESPLAZAMIENTOS", P, 78);
-    x.font = "600 30px " + X; x.fillStyle = "#5bb8e8"; x.fillText(corto(estado.equipo, 30), P, 128);
+    x.font = "700 46px " + T; x.fillText("MI MAPA DE DESPLAZAMIENTOS", P, 82, W - P * 2 - 130);
+    x.font = "700 32px " + X; x.fillStyle = "#ffe27a"; x.fillText(corto(estado.equipo, 30), P, 132);
     x.font = "500 20px " + X; x.fillStyle = "rgba(255,255,255,0.85)";
     if (ses && ses.nombre) x.fillText("Mapa de " + corto(ses.nombre, 32), P, 166);
     if (imgs[0]) { x.fillStyle = "#fff"; x.beginPath(); x.arc(W - P - 52, cabecera / 2, 56, 0, Math.PI * 2); x.fill(); contener(x, imgs[0], W - P - 52 - 40, cabecera / 2 - 40, 80); }
@@ -1059,10 +1117,10 @@
     x.fillStyle = lgT; x.strokeStyle = "#4a77ab"; x.lineWidth = 1; x.lineJoin = "round";
     M.tierra.forEach(function (d) { var p = new Path2D(d); x.fill(p); x.stroke(p); });
     x.strokeStyle = "rgba(91,184,232,0.5)"; x.lineWidth = 1.4; x.stroke(new Path2D(M.marco));
-    var dp = abanico(1.15, h), pp = function (e) { return dp.get(e.id) || e; };
+    var dp = abanico(esDenso(lista) ? 2 : 1.15, h), pp = function (e) { return dp.get(e.id) || e; };
     x.fillStyle = "#6f8aad";
-    M.estadios.forEach(function (e) { var q = pp(e); x.beginPath(); x.arc(q.x, q.y, 2.6, 0, Math.PI * 2); x.fill(); });
-    if (h) {
+    M.estadios.filter(function (e) { return !oculto(e); }).forEach(function (e) { var q = pp(e); x.beginPath(); x.arc(q.x, q.y, 2.6, 0, Math.PI * 2); x.fill(); });
+    if (h && estado.rutas) {
       x.lineCap = "round"; x.strokeStyle = "rgba(255,90,112,0.8)"; x.lineWidth = 2.2; x.setLineDash([7, 6]); x.shadowColor = "rgba(255,90,112,0.8)"; x.shadowBlur = 6;
       lista.forEach(function (e) { x.stroke(new Path2D(curva(pp(h), pp(e)))); });
       x.setLineDash([]); x.shadowBlur = 0;
@@ -1086,7 +1144,8 @@
     if (estado.nombres) {
       var fs = 14.5;
       x.font = "700 " + fs + "px " + X; x.textBaseline = "alphabetic"; x.lineJoin = "round";
-      var its = (h ? [h].concat(lista) : lista).map(function (e) {
+      var nombrados = conNombre(lista);
+      var its = (h ? [h].concat(nombrados) : nombrados).map(function (e) {
         var ls = partir(nom(e), 26);
         return { e: e, p: pp(e), esCasa: !!(h && e === h), rad: (h && e === h ? (imgs[0] ? 24 : 18) : 15), lineas: ls, ancho: Math.max.apply(null, ls.map(function (l) { return x.measureText(l).width; })) };
       });
@@ -1097,14 +1156,30 @@
       });
       its.forEach(function (it) {
         var r = it.r;
-        x.fillStyle = "rgba(7,17,29,0.86)"; x.strokeStyle = h && it.e === h ? "rgba(91,184,232,0.9)" : "rgba(91,184,232,0.35)"; x.lineWidth = 1; x.beginPath();
+        x.fillStyle = h && it.e === h ? "#ffe27a" : "#ffffff"; x.strokeStyle = "rgba(10,47,134,0.25)"; x.lineWidth = 1; x.beginPath();
         if (x.roundRect) x.roundRect(r.x, r.y, r.w, r.h, fs * 0.4); else x.rect(r.x, r.y, r.w, r.h);
         x.fill(); x.stroke();
-        x.fillStyle = "#ffffff";
+        x.fillStyle = "#061a4f";
         it.lineas.forEach(function (l, i) { x.fillText(l, r.x + fs * 0.4, r.y + fs * 0.2 + fs * 1.12 * (i + 0.82)); });
       });
     }
     x.restore();
+    }
+
+    /* con muchos estadios: lista con escudo y nombre, en 4 columnas y en orden alfabético */
+    if (listaH) {
+      var orden = lista.slice().sort(function (a, b) { return nom(a).localeCompare(nom(b), "es"); });
+      var crestas = await Promise.all(orden.map(function (e) { return cargarImg(getEscudoUrl(e.c[0])); }));
+      var col = (W - P * 2) / 4, filas = Math.ceil(orden.length / 4);
+      x.save(); x.textBaseline = "middle"; x.textAlign = "left"; x.font = "600 15px " + X;
+      orden.forEach(function (e, i) {
+        var lx = P + Math.floor(i / filas) * col, ly = mapaY + mapH + 28 + (i % filas) * 40;
+        x.fillStyle = "rgba(255,255,255,0.08)"; rectRedondo(x, lx, ly, col - 8, 34, 17); x.fill();
+        x.fillStyle = "#fff"; x.beginPath(); x.arc(lx + 17, ly + 17, 15, 0, Math.PI * 2); x.fill();
+        if (crestas[i]) contener(x, crestas[i], lx + 6, ly + 6, 22);
+        x.fillStyle = "#fff"; x.fillText(corto(nom(e), 26), lx + 40, ly + 18, col - 56);
+      });
+      x.restore();
     }
 
     // cifras
@@ -1116,11 +1191,11 @@
     var cw = (W - P * 2 - 24 * 2) / 3;
     cajas.forEach(function (b, i) {
       var bx = P + i * (cw + 24);
-      x.fillStyle = "rgba(255,255,255,0.07)"; x.strokeStyle = "rgba(255,255,255,0.16)"; x.lineWidth = 1.5; x.beginPath();
+      x.fillStyle = "#ffffff"; x.strokeStyle = "#ffffff"; x.lineWidth = 1.5; x.beginPath();
       if (x.roundRect) x.roundRect(bx, statsY, cw, statsH, 16); else x.rect(bx, statsY, cw, statsH);
       x.fill(); x.stroke();
-      x.textAlign = "center"; x.fillStyle = "#ffffff"; x.font = "700 52px " + T; x.fillText(b.v, bx + cw / 2, statsY + 72);
-      x.fillStyle = "#5bb8e8"; x.font = "600 13px " + X; x.fillText(b.e, bx + cw / 2, statsY + 108);
+      x.textAlign = "center"; x.fillStyle = "#0a3fa8"; x.font = "700 58px " + T; x.fillText(b.v, bx + cw / 2, statsY + 76, cw - 24);
+      x.fillStyle = "#4a5b80"; x.font = "700 14px " + X; x.fillText(b.e, bx + cw / 2, statsY + 112, cw - 24);
       x.textAlign = "left";
     });
 
@@ -1200,7 +1275,7 @@
       var cb = ev.target.closest("input[type=checkbox]"); if (!cb) return;
       if (!estado.equipo) { cb.checked = false; toast("Elige primero tu equipo.", "info"); $("mapadEquipo").focus(); return; }
       guardarHistorial();
-      if (cb.checked) estado.visitados.add(cb.value); else estado.visitados.delete(cb.value);
+      if (cb.checked) marcarVisitado(cb.value); else estado.visitados.delete(cb.value);
       refrescar(); guardarDiferido();
     });
     $("mapadBuscar").addEventListener("input", filtrarLista);

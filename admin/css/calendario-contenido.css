@@ -1,6 +1,6 @@
 /* Calendario de contenido (Funcionalidades > Información > Horario) */
 #subpanel-informacion .cc-card-wrap{max-width:none;padding:0;background:transparent;border:0;box-shadow:none;}
-#calContenido{
+#calContenido,#calContenidoRedaccion{
   --cc-bg1:#0b1257;--cc-bg2:#050a2e;--cc-linea:rgba(255,255,255,.12);--cc-cel:rgba(255,255,255,.045);
   padding:18px;border-radius:20px;color:#fff;
   background:radial-gradient(900px 380px at 8% -12%,rgba(91,184,232,.28),transparent 60%),radial-gradient(700px 360px at 100% 0%,rgba(138,0,255,.22),transparent 55%),linear-gradient(160deg,var(--cc-bg1),var(--cc-bg2));
@@ -99,7 +99,7 @@
 @media (max-width:900px){
   .cc-scroll{display:none;}
   .cc-lista{display:flex;flex-direction:column;gap:12px;}
-  #calContenido{padding:14px 12px;border-radius:16px;}
+  #calContenido,#calContenidoRedaccion{padding:14px 12px;border-radius:16px;}
   .cc-barra{flex-direction:column;}
   .cc-det-sel{flex-wrap:wrap;border-radius:18px;}
   .cc-det-main{white-space:normal;flex-basis:60%;}

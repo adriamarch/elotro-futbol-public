@@ -29,7 +29,7 @@
 .eh-inc-meta{margin-top:2px;font-size:.82rem;color:var(--texto-suave)}
 .eh-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.74rem;font-weight:700;line-height:1.5}
 .eh-badge-ok{background:#1b8a4a1f;color:#1b8a4a}
-.eh-badge-curso{background:#d1132e1f;color:var(--rojo)}
+.eh-badge-curso{background:#d1132e1f;color:var(--rojo-tinta,var(--rojo))}
 [data-theme=dark] .eh-badge-ok{color:#5fd391}
 [data-theme=dark] .eh-badge-curso{color:#ff7a8a}
 .eh-vacio{margin:0;padding:14px 16px;border:1.5px dashed var(--borde);border-radius:var(--radio);font-size:.9rem;color:var(--texto-suave)}

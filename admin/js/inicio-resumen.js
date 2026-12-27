@@ -6,6 +6,7 @@
 //   · lo que requiere atención (reutiliza los avisos de avisos-entrada.js: window.EOFAvisosEntrada);
 //   · gráfico de evolución de los últimos 6 meses;
 //   · próximos partidos y partidos en juego;
+//   · «Pase de prensa» (Responsable, Nivel 4 y gestores de acreditaciones): % de acreditaciones que aceptan los clubes;
 //   · acciones rápidas, lo más leído, actividad reciente e insignias.
 // Los datos salen de:
 //   GET /api/me/estadisticas   (personal: totales, evolución mensual, racha, insignias, top, actividad)
@@ -198,6 +199,7 @@
               <div id="iniPartidos">${sk(3)}</div>
             </section>
             <div id="iniSemana">${hostSk(true, 2)}</div>
+            <div id="iniAcred">${hostSk(REVISA_LOCAL, 3)}</div>
             <div id="iniProgreso">${hostSk(!ADMIN, 1)}</div>
             <div id="iniRanking">${hostSk(!FOTO, 4)}</div>
             <div id="iniEquipo">${hostSk(ADMIN, 4)}</div>
@@ -434,15 +436,15 @@
   async function cargarPartidos() {
     const hoy = hoyMadrid();
     const [vivo, prog] = await Promise.all([
-      apiFetch("/api/results?estado=en_juego&limit=10").catch(() => null),
-      apiFetch("/api/results?estado=programado&orden=cercania&limit=60").catch(() => null),
+      apiFetch("/api/results?estado=en_juego&limit=0").catch(() => null),
+      apiFetch("/api/results?estado=programado&orden=cercania&limit=0").catch(() => null),
     ]);
     if (!vivo && !prog) { partidos = { error: true, vivo: [], proximos: [] }; return; }
     const futuros = ((prog && prog.results) || [])
       .filter((r) => String(r.fecha_partido || "").slice(0, 10) >= hoy)
       .sort((a, b) => String(a.fecha_partido || "9").localeCompare(String(b.fecha_partido || "9")));
-    const proximos = futuros.slice(0, 5);
-    partidos = { error: false, vivo: ((vivo && vivo.results) || []).slice(0, 5), proximos, semana: futuros };
+    const proximos = futuros;
+    partidos = { error: false, vivo: ((vivo && vivo.results) || []), proximos, semana: futuros };
   }
   function pintarPartidos() {
     const el = document.getElementById("iniPartidos");
@@ -459,8 +461,11 @@
           ? `<span class="ini-vivo"><i></i>EN VIVO</span><span class="ini-marc">${Number(r.goles_local) || 0} - ${Number(r.goles_visitante) || 0}</span>`
           : `<span class="ini-hora">${esc(horaDe(r.fecha_partido))}</span><span class="ini-dia">${esc(etiquetaDia(r.fecha_partido))}</span>`}</span>
       </button></li>`;
-    const filas = partidos.vivo.map((r) => fila(r, true)).join("") + partidos.proximos.map((r) => fila(r, false)).join("");
-    el.innerHTML = filas ? `<ul class="ini-lista">${filas}</ul>` : `<div class="ini-vacio">No hay partidos en juego ni programados próximamente.</div>`;
+    // Solo los 5 primeros (los que están en juego van delante); el resto se ve en Resultados.
+    const lista = [...partidos.vivo.map((r) => [r, true]), ...partidos.proximos.map((r) => [r, false])];
+    const filas = lista.slice(0, 5).map(([r, vivo]) => fila(r, vivo)).join("");
+    const mas = lista.length > 5 && visibleTab("resultados") ? `<button type="button" class="ini-link" data-ir="resultados.lista">Ver los ${lista.length} partidos</button>` : "";
+    el.innerHTML = filas ? `<ul class="ini-lista">${filas}</ul>${mas}` : `<div class="ini-vacio">No hay partidos en juego ni programados próximamente.</div>`;
   }
 
 
@@ -748,6 +753,72 @@
       `${visibleTab("usuarios") ? `<button type="button" class="ini-link" data-ir="usuarios">Ver usuarios</button>` : ""}`);
   }
 
+  // «Pase de prensa»: tasa de acreditaciones aceptadas por los clubes (Responsable, Nivel 4 y gestores de acreditaciones).
+  // Aceptadas / (aceptadas + rechazadas): las pendientes, en trámite y canceladas no suben ni bajan el porcentaje.
+  const PASE_C = 2 * Math.PI * 52; // circunferencia del aro (r = 52)
+  const pct1 = (n) => `${num(n)} %`;
+  function paseTono(p) { return p >= 70 ? "alto" : p >= 40 ? "medio" : "bajo"; }
+  function paseTendencia(t) {
+    const r = t.reciente, p = t.previo;
+    if (!r || r.pct == null) return `<div class="ini-pase-tend ini-pase-tend--vacia">Ningún club ha respondido en los últimos 30 días.</div>`;
+    let d = "";
+    if (p && p.pct != null) {
+      const dif = Math.round((r.pct - p.pct) * 10) / 10;
+      d = dif === 0
+        ? `<span class="ini-delta" title="Igual que los 30 días anteriores">= igual</span>`
+        : `<span class="ini-delta ${dif > 0 ? "sube" : "baja"}" title="Frente a los 30 días anteriores (${pct1(p.pct)})">${dif > 0 ? FLECHA.sube : FLECHA.baja}${dif > 0 ? "+" : ""}${num(dif)} pts</span>`;
+    }
+    return `<div class="ini-pase-tend"><span>Últimos 30 días: <b>${pct1(r.pct)}</b> <small>(${num(r.aprobadas)} de ${num(r.aprobadas + r.rechazadas)})</small></span>${d}</div>`;
+  }
+  function pintarPase() {
+    const el = document.getElementById("iniAcred");
+    if (!el) return;
+    if (errorResumen && !resumen) { if (REVISA_LOCAL) el.innerHTML = tarjetaError("iniPase", "Pase de prensa"); return; }
+    if (!resumen) return;
+    const t = resumen.acreditaciones && resumen.acreditaciones.tasa;
+    const enlace0 = visibleTab("acreditaciones") ? `<button type="button" class="ini-link" data-ir="acreditaciones">Ver solicitudes</button>` : "";
+    // Antes la tarjeta desaparecía sin decir nada si el servidor no devolvía la tasa (worker sin actualizar o error de SQL).
+    if (!t) {
+      if (resumen.acreditaciones) el.innerHTML = tarjeta("iniPase", "Pase de prensa", `<div class="ini-vacio">No se ha podido calcular el porcentaje de aceptación. Comprueba que el worker esté desplegado con la última versión.</div>`, enlace0);
+      else el.innerHTML = "";
+      return;
+    }
+    const enlace = visibleTab("acreditaciones") ? `<button type="button" class="ini-link" data-ir="acreditaciones">Ver solicitudes</button>` : "";
+    const sub = `<p class="ini-pase-sub">Tasa de acreditaciones aceptadas por los clubes</p>`;
+    if (t.pct == null) {
+      el.innerHTML = tarjeta("iniPase", "Pase de prensa", `${sub}<div class="ini-vacio">Cuando los clubes empiecen a responder, aquí verás qué porcentaje de las acreditaciones nos aceptan.${t.en_tramite ? ` Ahora hay <b>${num(t.en_tramite)}</b> en trámite.` : ""}</div>`, enlace);
+      return;
+    }
+    const entero = Math.round(t.pct), tono = paseTono(t.pct), arco = PASE_C * t.pct / 100;
+    const fila = (cls, etq, n) => `<li class="${cls}"><i aria-hidden="true"></i><span>${etq}</span><b>${num(n)}</b></li>`;
+    const chipsClub = (lista) => lista.map((c) => `<span class="ini-chip-btn est ini-pase-club" title="${num(c.aprobadas)} aceptadas y ${num(c.rechazadas)} rechazadas">${esc(c.equipo)}<small>${pct1(c.pct)}</small></span>`).join("");
+    const mejores = t.mejores || [];
+    const nombresMejores = new Set(mejores.map((c) => c.equipo));
+    const peores = (t.peores || []).filter((c) => !nombresMejores.has(c.equipo));
+    const clubes = `${mejores.length ? `<div class="ini-sub-tit">Los que mejor responden</div><div class="ini-chips-fila">${chipsClub(mejores)}</div>` : ""}${peores.length ? `<div class="ini-sub-tit">Los que más rechazan</div><div class="ini-chips-fila">${chipsClub(peores)}</div>` : ""}`;
+    el.innerHTML = tarjeta("iniPase", "Pase de prensa", `${sub}
+      <div class="ini-pase" data-tono="${tono}">
+        <div class="ini-pase-medidor">
+          <svg class="ini-pase-aro" viewBox="0 0 120 120" role="img" aria-label="${entero} % de las acreditaciones aceptadas">
+            <circle class="pista" cx="60" cy="60" r="52"/>
+            <circle class="relleno" cx="60" cy="60" r="52" transform="rotate(-90 60 60)" stroke-dasharray="${REDUCIR() ? arco.toFixed(1) : 0} ${PASE_C.toFixed(1)}" data-d="${arco.toFixed(1)}"/>
+          </svg>
+          <div class="ini-pase-num" title="${num(t.pct)} % exacto"><span><b id="iniPaseN">${REDUCIR() ? num(entero) : 0}</b><em>%</em></span><small>aceptadas</small></div>
+        </div>
+        <div class="ini-pase-datos">
+          <ul class="ini-pase-lista">${fila("ok", "Aceptadas", t.aprobadas)}${fila("no", "Rechazadas", t.rechazadas)}${fila("tr", "En trámite", t.en_tramite)}</ul>
+          ${paseTendencia(t)}
+        </div>
+      </div>
+      ${clubes}
+      <div class="ini-card-sub ini-card-sub--pie">Se cuentan las ${num(t.decididas)} que el club ya ha respondido. Las en trámite y las canceladas no cuentan.</div>`, enlace);
+    animarNumero(document.getElementById("iniPaseN"), entero);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const c = el.querySelector(".ini-pase-aro .relleno");
+      if (c) c.setAttribute("stroke-dasharray", `${c.dataset.d} ${PASE_C.toFixed(1)}`);
+    }));
+  }
+
   // Últimas noticias publicadas por la redacción (todos).
   function pintarRecientes() {
     const el = document.getElementById("iniRecientes");
@@ -809,7 +880,7 @@
     pintarChips(); pintarKpis(); pintarEvolucion(); pintarPendientes(); pintarPartidos(); pintarSemana(); pintarAtajos(); pintarWeb(); pintarHero();
     pintarTop(); pintarActividad(); pintarInsignias(); pintarPie();
     pintarAnuncio(); pintarRevision(); pintarSinCubrir(); pintarSinFotos(); pintarFotosTop();
-    pintarRanking(); pintarProgreso(); pintarEquipo(); pintarRecientes();
+    pintarRanking(); pintarProgreso(); pintarEquipo(); pintarPase(); pintarRecientes();
     document.dispatchEvent(new CustomEvent("eof:inicio-pintado"));
   }
 

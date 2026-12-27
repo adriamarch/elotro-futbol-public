@@ -1,0 +1,23 @@
+/* casillas.css — casillas y botones de opción con el aspecto de la web, en lugar de los del navegador.
+   Todo va con :where() (especificidad cero): las que ya tienen diseño propio (interruptores, chips, tarjetas…) mandan,
+   y cualquier casilla nueva sale bien sin hacer nada. Para cambiar el color en una página o apartado basta con
+   poner ahí  --casilla: <color>;  (y --casilla-marca si la marca no se lee en blanco). */
+:where(:root){--casilla:var(--rojo,#d1132e);--casilla-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.7'/%3E%3C/svg%3E")}
+:where(input[type=checkbox],input[type=radio]){-webkit-appearance:none;appearance:none;flex:none;box-sizing:border-box;width:20px;height:20px;min-width:20px;aspect-ratio:1;margin:0;padding:0;vertical-align:-4px;border:1.5px solid color-mix(in srgb,var(--texto,#1a1c22) 45%,transparent);border-radius:6px;background:var(--tarjeta,#fff) center/84% no-repeat;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s}
+:where(input[type=radio]){border-radius:50%}
+:where(input[type=checkbox],input[type=radio]):where(:hover:not(:disabled)){border-color:var(--casilla);box-shadow:0 0 0 4px color-mix(in srgb,var(--casilla) 15%,transparent)}
+:where(input[type=checkbox]:checked,input[type=checkbox]:indeterminate){border-color:var(--casilla);background-color:var(--casilla);background-image:var(--casilla-marca)}
+:where(input[type=checkbox]:indeterminate){background-image:linear-gradient(#fff,#fff);background-size:52% 2.5px}
+:where(input[type=radio]:checked){border-color:var(--casilla);background-image:radial-gradient(circle,var(--casilla) 0 45%,transparent 50%)}
+:where(input[type=checkbox],input[type=radio]):where(:focus-visible){outline:2px solid var(--celeste,#5bb8e8);outline-offset:2px}
+:where(input[type=checkbox],input[type=radio]):where(:disabled){opacity:.5;cursor:not-allowed}
+@media(pointer:coarse){:where(input[type=checkbox],input[type=radio]){width:22px;height:22px;min-width:22px}}
+@media(forced-colors:active){:where(input[type=checkbox],input[type=radio]){-webkit-appearance:auto;appearance:auto}}
+@media(prefers-reduced-motion:reduce){:where(input[type=checkbox],input[type=radio]){transition:none}}
+/* ---------- Color de cada página o apartado ---------- */
+.ct-leido{--casilla:var(--marino,#0c1b2e)}
+#subpanel-reuniones,#reunDlg{--casilla:var(--rn-acento,#1f4fbf)}
+.gc-caja{--casilla:var(--gc-azul,#1d63c4)}
+.eof-form-propio{--casilla:var(--acento)}
+/* Acentos claros en modo oscuro: la marca va oscura para que se lea. */
+[data-theme=dark] :is(#subpanel-reuniones,#reunDlg,.gc-caja,.eof-form-propio){--casilla-marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230c1b2e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 8.5l3 3 6.2-6.7'/%3E%3C/svg%3E")}

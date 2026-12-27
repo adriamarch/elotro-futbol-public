@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script src="/js/luto.js?v=d35f2c3c" defer></script>
+<script src="/js/luto.js?v=e6f0670f" defer></script>
 <meta charset="utf-8">
+<script src="/js/idioma.js?v=65fde919"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style id="sin-zoom-doble-toque">html,body{touch-action:manipulation}</style>
 <meta name="robots" content="noindex">
@@ -51,7 +52,7 @@
 </head>
 <body>
 <main>
-  <img class="logo" src="/img/logo-blanco.png" alt="ElOtroFútbol" onerror="this.remove()">
+  <img class="logo" src="/img/logo.png" alt="ElOtroFútbol" onerror="this.remove()">
   <div class="ico" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.3a10.5 10.5 0 0 1 13.6 0M8.5 15.8a6 6 0 0 1 7 0"/><circle cx="12" cy="19.4" r="1" fill="currentColor"/><path d="M3 3l18 18"/></svg>
   </div>
@@ -81,9 +82,13 @@
   var NOMBRES = { "/": "Portada", "/index.html": "Portada", "/calendario": "Calendario", "/clasificacion": "Clasificaciones", "/estadisticas": "Estadísticas",
     "/podcast": "Podcast", "/comunicados": "Comunicados", "/noticias-rapidas": "Noticias rápidas", "/guardadas": "Guardadas", "/resumenes": "Resúmenes", "/categoria": "Categoría", "/galerias": "Galerías" };
   if (!("caches" in window)) return;
-  caches.open("eof-paginas-v2").then(function (c) { return c.keys(); }).then(function (claves) {
+  // El número de versión lo pone sw.js y va cambiando: se busca el almacén que haya.
+  caches.keys().then(function (n) {
+    n = n.filter(function (k) { return /^eof-paginas-/.test(k); }).pop();
+    return n ? caches.open(n).then(function (c) { return c.keys(); }) : [];
+  }).then(function (claves) {
     var vistos = {}, items = [];
-    claves.reverse().forEach(function (k) {
+    claves.slice().reverse().forEach(function (k) {
       var u = new URL(k.url);
       if (u.pathname === location.pathname && u.search === location.search) return;
       var clave = u.pathname + u.search;
@@ -105,6 +110,6 @@
   }).catch(function () {});
 })();
 </script>
-<script src="js/foco-luz.js?v=0539f61b" defer></script>
+<script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
 </body>
 </html>

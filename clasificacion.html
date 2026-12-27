@@ -3,20 +3,39 @@
 <head>
 <meta name="google-adsense-account" content="ca-pub-7347856722927942">
 <script src="js/tema.js?v=65626bb2"></script>
-<script src="js/preferencias.js?v=7a5d996d"></script>
+<script src="js/preferencias.js?v=d8072fc7"></script><link rel="stylesheet" href="css/idioma.css?v=a00f7675"><script src="js/idioma.js?v=65fde919"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
-if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=b5004788"><\/script>');}
-else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.async=true;document.head.appendChild(s);}})();
+if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=2fcf6830"><\/script>');}
+else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.async=true;document.head.appendChild(s);}})();
 </script>
-<script src="/js/cargando.js?v=4a5cb1bc"></script>
+<script src="/js/cargando.js?v=39187328"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <style id="sin-zoom-doble-toque">html,body{touch-action:manipulation}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.elotrofutbol.media" crossorigin>
-<link rel="preconnect" href="https://res.cloudinary.com">
+<link rel="preconnect" href="https://api.elotrofutbol.eu" crossorigin>
+<script>
+/* Rendimiento: los datos de la tabla se piden YA, sin esperar a los scripts del final.
+   pedirJson() (abajo) recoge estas promesas por su ruta exacta; si fallan, camino normal. */
+(function(){try{
+  var q=new URLSearchParams(location.search).get("cat"),ok=["hypermotion","primera_federacion","segunda_federacion"];
+  if(q&&ok.indexOf(q)<0&&["tercera_federacion","copa_del_rey","copa_federacion"].indexOf(q)>-1)return;
+  var cat=ok.indexOf(q)>-1?q:"hypermotion",h=new Date(),desde=(h.getMonth()>=6?h.getFullYear():h.getFullYear()-1)+"-07-01",g=null;
+  try{g=JSON.parse(localStorage.getItem("eof_clas_v1:"+cat));}catch(e){}
+  var grupo=g&&g.desde===desde&&Date.now()-g.t<2592e5&&g.tabla.length?g.grupo:"";
+  var p=new URLSearchParams({competicion:cat,desde_fecha:desde}),r=new URLSearchParams({competicion:cat,desde_fecha:desde,limit:"0"});
+  if(grupo)r.set("grupo",grupo);
+  window.__eofClas={};
+  ["/api/results/filtros?"+p,"/api/results?"+r].forEach(function(u){
+    var c=new AbortController(),t=setTimeout(function(){c.abort();},8000);
+    var x=fetch("https://api.elotrofutbol.eu"+u,{cache:"no-store",signal:c.signal}).then(function(s){if(!s.ok)throw new Error("http "+s.status);return s.json();});
+    x.then(function(){clearTimeout(t);},function(){clearTimeout(t);});
+    window.__eofClas[u]=x;
+  });
+}catch(e){}})();
+</script>
 <title id="pageTitle">Clasificación de LaLiga Hypermotion y Federaciones — ELOTROFÚTBOLTV</title>
 <meta name="description" content="Tabla de clasificación de LaLiga Hypermotion, Primera Federación y Segunda Federación, actualizada con cada resultado: puntos, goles y posición de cada equipo.">
 <meta property="og:image" content="https://elotrofutbol.eu/img/og-default.png">
@@ -43,20 +62,22 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=ca493325">
-<link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
+<link rel="stylesheet" href="css/style.css?v=b2dd37ed">
+<link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
+<link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851"></noscript>
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
 <link rel="stylesheet" href="css/foco.css?v=c8652610">
 <link rel="stylesheet" href="css/listados-ui.css?v=74932295">
 <link rel="stylesheet" href="css/clasificacion-mejoras.css?v=b0d04510">
 <link rel="stylesheet" href="css/eliminatorias.css?v=f31cdfe0">
-<link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
-<script src="js/app-movil.js?v=894e6296" defer></script>
+<link rel="stylesheet" href="css/app-movil.css?v=3bb63728">
+<script src="js/app-movil.js?v=0b66fecf" defer></script>
 <script type="application/ld+json" id="seo-jsonld-breadcrumb">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://elotrofutbol.eu/"},{"@type":"ListItem","position":2,"name":"Clasificación"}]}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="css/animaciones-web.css?v=96e0f44d">
-<link rel="stylesheet" href="css/mejoras-globales.css?v=2cf9c6dc">
+<link rel="stylesheet" href="css/mejoras-globales.css?v=1786b165">
+<link rel="stylesheet" href="css/detalles.css?v=d2a5e960">
 </head>
 <body data-page="clasificacion">
 
@@ -108,19 +129,18 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 
 <div id="site-footer"></div>
 
-<script src="js/ui-alertas.js?v=4339c846"></script>
+<script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
-<script src="js/config.js?v=b78b3277"></script>
-<script src="js/seo.js?v=6ba12bbb"></script>
+<script src="js/config.js?v=6cc1c766"></script>
+<script src="js/seo.js?v=32aed145"></script>
 <script src="js/clubs.js?v=66edcfe5"></script>
-<script src="js/lector-auth.js?v=9a1c7f1f"></script>
-<script src="js/lecturas.js?v=e2c5de3f"></script>
-<script src="/js/luto.js?v=d35f2c3c" defer></script>
-<script src="js/layout.js?v=acab4dd3"></script>
-<script src="js/cookies.js?v=e910b476"></script>
-<script src="js/ads.js?v=132a7b89-colapso1"></script>
+<script src="js/lector-auth.js?v=adb2f3dc"></script>
+<script src="js/lecturas.js?v=a7dcc3c7"></script>
+<script src="/js/luto.js?v=e6f0670f" defer></script>
+<script src="/js/temporada.js?v=dfd36bcf" defer></script>
+<script src="js/layout.js?v=5a79f392"></script>
 <script src="js/eliminatorias.js?v=dee3db8c"></script>
-<script src="js/partidos.js?v=b4e073e3"></script>
+<script src="js/partidos.js?v=6771a8f7"></script>
 <script>
 fijarSeoBasico({
   titulo: "Clasificación de LaLiga Hypermotion y Federaciones — ELOTROFÚTBOLTV",
@@ -273,10 +293,10 @@ function hayPartidoEnJuego(partidos) {
 async function obtenerFiltros(competicion, desdeFecha) {
   try {
     const p = new URLSearchParams({ competicion, desde_fecha: desdeFecha });
-    const r = await conReintento(() => apiFetch(`/api/results/filtros?${p}`).then(x => { if (!x.ok) throw new Error("filtros"); return x.json(); }));
+    const r = await pedirJson(`/api/results/filtros?${p}`);
     if (Array.isArray(r.grupos)) return r;
   } catch (e) {}
-  const p = new URLSearchParams({ competicion, desde_fecha: desdeFecha, limit: "500" });
+  const p = new URLSearchParams({ competicion, desde_fecha: desdeFecha, limit: "0" });
   const { results } = await conReintento(() => apiFetch(`/api/results?${p}`).then(x => x.json()));
   return {
     grupos: [...new Set(results.map(r => r.grupo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
@@ -285,77 +305,120 @@ async function obtenerFiltros(competicion, desdeFecha) {
   };
 }
 
+// ---------- Tabla guardada en el dispositivo ----------
+// La última tabla vista se guarda ya calculada (unos 3 KB) para enseñarla al
+// instante en la siguiente visita mientras llegan los datos nuevos, que siempre
+// se piden. Solo vale para la misma temporada y durante 3 días.
+const CLAVE_TABLA = "eof_clas_v1:";
+const TABLA_CADUCA_MS = 3 * 24 * 60 * 60 * 1000;
+function leerTablaGuardada(cat) {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_TABLA + cat));
+    return g && g.desde === inicioTemporadaActual() && Date.now() - g.t < TABLA_CADUCA_MS && g.tabla.length ? g : null;
+  } catch (e) { return null; }
+}
+function guardarTabla(tabla) {
+  try {
+    localStorage.setItem(CLAVE_TABLA + competicionActual, JSON.stringify({
+      t: Date.now(), desde: inicioTemporadaActual(), grupo: grupoActual,
+      grupos: [...selectGrupo.options].map(o => o.value),
+      // Lo provisional no se guarda como "en vivo": al volver, el partido puede haber acabado.
+      tabla: tabla.map(f => ({ ...f, enVivo: false })),
+    }));
+  } catch (e) {}
+}
+
+// Petición a la API aprovechando la que se lanzó ya en el <head> (un solo uso,
+// misma ruta exacta). Si aquella falló, camino normal: reintento y failover.
+function pedirJson(ruta) {
+  const previa = window.__eofClas && window.__eofClas[ruta];
+  const normal = () => conReintento(() => apiFetch(ruta).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }));
+  if (!previa) return normal();
+  delete window.__eofClas[ruta];
+  return previa.catch(normal);
+}
+
 // ---------- Carga de datos ----------
-async function cargarTodo() {
+// Cuando se ha bajado la competición entera, cambiar de grupo se resuelve aquí
+// sin volver a la red (el refresco periódico sigue poniendo los datos al día).
+let COMPLETA = null; // { cat, t, partidos }
+const COMPLETA_VALE_MS = 60000;
+let turnoCarga = 0;
+
+// silencioso: hay una tabla en pantalla y solo se quiere poner al día.
+async function cargarTodo({ silencioso = false } = {}) {
   const contClas = document.getElementById("clasificacionCont");
-  if (esSoloCuadros(competicionActual)) {
+  // Si se cambia de competición o grupo antes de que llegue la respuesta, la vieja se descarta.
+  const turno = ++turnoCarga;
+  const cat = competicionActual;
+  if (esSoloCuadros(cat)) {
     // Sin tabla: solo los cuadros de esa competición.
     RESULTADOS_COMPETICION = [];
     HAY_PARTIDO_EN_VIVO_COMPETICION = false;
     poblarFiltroGrupo([]);
-    contClas.innerHTML = spinnerHTML();
+    if (!silencioso) contClas.innerHTML = spinnerHTML();
     await refrescarEliminatorias();
+    if (turno !== turnoCarga) return;
     pintarEliminatorias();
-    contClas.innerHTML = window.EOFElim && EOFElim.tiene(competicionActual) ? "" : estadoHTML({
+    contClas.innerHTML = window.EOFElim && EOFElim.tiene(cat) ? "" : estadoHTML({
       titulo: "Todavía no hay cuadros",
       texto: "Cuando haya eliminatorias de esta competición, aparecerán aquí.",
     });
+    window.__eofListo = true;
     iniciarAutoActualizacion();
     return;
   }
-  contClas.innerHTML = spinnerHTML();
+
+  let hayTabla = silencioso && !!contClas.querySelector("table");
+  if (!silencioso) {
+    const g = leerTablaGuardada(cat);
+    if (COMPLETA && COMPLETA.cat === cat && grupoActual && Date.now() - COMPLETA.t < COMPLETA_VALE_MS) {
+      ponerPartidos(COMPLETA.partidos.filter(r => r.grupo === grupoActual));
+      return;
+    }
+    if (g && (!grupoActual || grupoActual === g.grupo)) {
+      poblarFiltroGrupo(g.grupos);
+      if (g.grupos.includes(g.grupo)) { grupoActual = g.grupo; selectGrupo.value = g.grupo; }
+      pintarClasificacion(g.tabla);
+      pintarEliminatorias();
+      hayTabla = true;
+    } else contClas.innerHTML = spinnerHTML();
+  }
+
   try {
     const desdeFecha = inicioTemporadaActual();
-
-    // Primero se pide (sin filtrar por grupo) solo para saber qué
-    // grupos existen en esta competición y poblar el desplegable. Se
-    // acota también por "desde_fecha" (temporada actual): sin este
-    // filtro, con competiciones de varios grupos y muchas temporadas
-    // acumuladas (p.ej. Segunda Federación, con 5 grupos) el
-    // "limit=500" podía llenarse con partidos de un único grupo/
-    // temporada antigua y dejar fuera nombres de grupo que sí existen
-    // en la temporada actual.
-    // (Ahora los grupos y el "hay partido en vivo" los da
-    // /api/results/filtros, no los 500 partidos de /api/results.)
-    // Los filtros y los partidos se piden EN PARALELO (antes uno tras otro, lo
-    // que sumaba dos viajes completos a la API). Si ya hay un grupo elegido se
-    // pide ese grupo; si no, se pide la competición entera y, cuando los
-    // filtros dicen qué grupo toca, se filtra en el cliente (solo vale si no
-    // se ha llegado al tope de 500, que sería un resultado recortado). Si el
-    // grupo final no coincide con lo pedido, se repite la petición ya con él.
-    const pedirPartidos = (grupo) => {
-      const p = new URLSearchParams({ competicion: competicionActual, desde_fecha: desdeFecha, limit: "500" });
-      if (grupo) p.set("grupo", grupo);
-      return conReintento(() => apiFetch(`/api/results?${p.toString()}`).then(r => r.json())).then(d => d.results || []);
-    };
+    // Los filtros (grupos y si hay partido en vivo) y los partidos se piden EN
+    // PARALELO. Con grupo conocido (elegido o recordado) se pide solo ese grupo;
+    // si no, la competición entera y se filtra aquí. Si el grupo final no
+    // coincide con lo pedido, se repite la petición ya con él.
+    const pedirPartidos = (grupo) => pedirJson(rutaPartidos(cat, desdeFecha, grupo)).then(d => d.results || []);
     const grupoPedido = grupoActual;
-    const [filtros, partidosPedidos] = await Promise.all([
-      obtenerFiltros(competicionActual, desdeFecha),
+    const [filtros, pedidos] = await Promise.all([
+      obtenerFiltros(cat, desdeFecha),
       pedirPartidos(grupoPedido),
     ]);
+    if (turno !== turnoCarga) return;
     poblarFiltroGrupo(filtros.grupos);
     HAY_PARTIDO_EN_VIVO_COMPETICION = !!filtros.hay_en_juego;
+    if (!grupoPedido) COMPLETA = { cat, t: Date.now(), partidos: pedidos };
 
-    if (grupoActual === grupoPedido) {
-      RESULTADOS_COMPETICION = partidosPedidos;
-    } else if (!grupoPedido && partidosPedidos.length < 500) {
-      RESULTADOS_COMPETICION = partidosPedidos.filter(r => r.grupo === grupoActual);
-    } else {
-      RESULTADOS_COMPETICION = await pedirPartidos(grupoActual);
+    let partidos = pedidos;
+    if (grupoActual !== grupoPedido) {
+      partidos = grupoPedido ? await pedirPartidos(grupoActual) : pedidos.filter(r => r.grupo === grupoActual);
+      if (turno !== turnoCarga) return;
     }
-
-    PARTIDOS_CACHE = {};
-    RESULTADOS_COMPETICION.forEach(r => { PARTIDOS_CACHE[r.id] = r; });
-
-    pintarClasificacion();
-    pintarEliminatorias();
-    // Se (re)programa el intervalo aquí también, no solo al final del
-    // DOMContentLoaded: al cambiar de competición/grupo cambian los
-    // datos, y puede que la nueva competición sí tenga partidos en
-    // juego (o deje de tenerlos), así que el ritmo de refresco debe
-    // recalcularse en cada carga, no solo una vez al entrar en la página.
-    iniciarAutoActualizacion();
+    ponerPartidos(partidos);
   } catch (err) {
+    if (turno !== turnoCarga) return;
+    window.__eofListo = true;
+    if (hayTabla) {
+      // Mejor la última tabla buena, avisando, que una pantalla de error.
+      if (!document.getElementById("clasAviso")) {
+        contClas.insertAdjacentHTML("afterbegin", `<p id="clasAviso" class="elim-vacio" role="status">Sin conexión: esta es la última clasificación guardada.</p>`);
+      }
+      iniciarAutoActualizacion();
+      return;
+    }
     contClas.innerHTML = estadoHTML({
       titulo: "No se ha podido conectar",
       texto: "Ha habido un problema al cargar la clasificación. Comprueba tu conexión e inténtalo de nuevo.",
@@ -363,6 +426,23 @@ async function cargarTodo() {
       cta: `<a href="javascript:location.reload()" class="btn-volver">Reintentar</a>`,
     });
   }
+}
+
+function rutaPartidos(cat, desde, grupo) {
+  const p = new URLSearchParams({ competicion: cat, desde_fecha: desde, limit: "0" });
+  if (grupo) p.set("grupo", grupo);
+  return `/api/results?${p}`;
+}
+function ponerPartidos(partidos) {
+  RESULTADOS_COMPETICION = partidos;
+  PARTIDOS_CACHE = {};
+  partidos.forEach(r => { PARTIDOS_CACHE[r.id] = r; });
+  const tabla = calcularClasificacion(partidos);
+  pintarClasificacion(tabla);
+  if (tabla.length) guardarTabla(tabla);
+  pintarEliminatorias();
+  // El ritmo de refresco depende de si hay partidos en juego: se recalcula en cada carga.
+  iniciarAutoActualizacion();
 }
 
 // ---------- Cálculo de la clasificación ----------
@@ -379,6 +459,49 @@ async function cargarTodo() {
 // Se marcan aparte (fila.enVivo) para poder resaltarlos visualmente y
 // dejar claro que esos puntos todavía pueden variar hasta el pitido final.
 function calcularClasificacion(partidos) {
+  const tabla = calcularTabla(partidos);
+  ponerRacha(tabla, partidos);
+  ponerMovimiento(tabla, partidos);
+  return tabla;
+}
+// Racha: últimos 5 partidos acabados de cada equipo, del más antiguo al más reciente.
+function ponerRacha(tabla, partidos) {
+  const porEquipo = {};
+  partidos.filter((p) => p.estado === "finalizado" && p.goles_local != null && p.goles_visitante != null)
+    .sort((a, b) => String(a.fecha_partido || "").localeCompare(String(b.fecha_partido || "")) || (Number(a.jornada) || 0) - (Number(b.jornada) || 0))
+    .forEach((p) => {
+      const d = p.goles_local - p.goles_visitante, m = `${p.equipo_local} ${p.goles_local}-${p.goles_visitante} ${p.equipo_visitante}`;
+      (porEquipo[p.equipo_local] ||= []).push({ r: d > 0 ? "V" : d < 0 ? "D" : "E", m });
+      (porEquipo[p.equipo_visitante] ||= []).push({ r: d < 0 ? "V" : d > 0 ? "D" : "E", m });
+    });
+  tabla.forEach((f) => { f.racha = (porEquipo[f.equipo] || []).slice(-5); });
+}
+// Movimiento respecto a la jornada anterior: se recalcula la tabla sin la última jornada.
+// Un partido adelantado suelto no cuenta como "última jornada": hace falta que se haya
+// jugado al menos un tercio de ella.
+function ponerMovimiento(tabla, partidos) {
+  const jugados = partidos.filter((p) => (p.estado === "finalizado" || p.estado === "en_juego") && p.goles_local != null && Number(p.jornada) > 0);
+  const n = {};
+  jugados.forEach((p) => { n[p.jornada] = (n[p.jornada] || 0) + 1; });
+  const minimo = Math.max(2, Math.ceil(tabla.length / 6));
+  const ultima = Math.max(0, ...Object.keys(n).filter((j) => n[j] >= minimo).map(Number));
+  if (ultima < 2) return;
+  const antes = calcularTabla(partidos.filter((p) => !(Number(p.jornada) >= ultima)));
+  const posAntes = new Map(antes.map((f, i) => [f.equipo, i + 1]));
+  tabla.forEach((f, i) => { if (posAntes.has(f.equipo)) f.mov = posAntes.get(f.equipo) - (i + 1); });
+}
+const RACHA_NOMBRE = { V: "Victoria", E: "Empate", D: "Derrota" };
+function rachaHTML(racha) {
+  if (!racha || !racha.length) return "";
+  return `<span class="racha">${racha.map((x) => `<i class="racha-${x.r}" title="${escapeHtml(x.m)}"><span>${RACHA_NOMBRE[x.r]}</span></i>`).join("")}</span>`;
+}
+function movimientoHTML(m) {
+  if (!m) return "";
+  return m > 0
+    ? `<span class="clas-mov clas-sube" title="Sube respecto a la jornada anterior">▲${m}</span>`
+    : `<span class="clas-mov clas-baja" title="Baja respecto a la jornada anterior">▼${-m}</span>`;
+}
+function calcularTabla(partidos) {
   const tabla = {};
   function fila(equipo) {
     if (!tabla[equipo]) {
@@ -443,9 +566,12 @@ function zonaParaPosicion(pos, total) {
   return "";
 }
 
-function pintarClasificacion() {
+let ultimaTablaHtml = "";
+function pintarClasificacion(tabla = calcularClasificacion(RESULTADOS_COMPETICION)) {
   const cont = document.getElementById("clasificacionCont");
-  const tabla = calcularClasificacion(RESULTADOS_COMPETICION);
+  // Avisa a js/cargando.js: lo importante ya está en pantalla, no hace falta
+  // esperar a anuncios, cuadros ni al resto de peticiones.
+  window.__eofListo = true;
   if (!tabla.length) {
     cont.innerHTML = estadoHTML({
       titulo: "Todavía no hay clasificación",
@@ -459,13 +585,13 @@ function pintarClasificacion() {
     const zona = zonaParaPosicion(pos, tabla.length);
     return `
       <tr${zona ? ` data-zona="${zona}"` : ""}${f.enVivo ? ` class="fila-en-vivo"` : ""}>
-        <td class="col-pos"><span class="clas-pos">${pos}</span></td>
+        <td class="col-pos"><span class="clas-pos">${pos}</span>${movimientoHTML(f.mov)}</td>
         <td class="col-equipo">
           <a class="equipo-enlace" href="${enlaceEquipoHref(f.equipo, competicionActual)}">
             <img class="clas-escudo" src="${getEscudoUrl(f.equipo, f.escudoUrl)}" alt="" loading="lazy" onerror="manejarErrorEscudo(this);">
             <span>${escapeHtml(f.equipo)}</span>
             ${f.enVivo ? `<span class="en-vivo-punto" title="Partido en juego: puntos provisionales"></span>` : ""}
-          </a>
+          </a>${rachaHTML(f.racha).replace('class="racha"', 'class="racha racha-movil" aria-hidden="true"')}
         </td>
         <td>${f.pj}</td>
         <td>${f.pg}</td>
@@ -474,11 +600,12 @@ function pintarClasificacion() {
         <td>${f.gf}</td>
         <td>${f.gc}</td>
         <td>${dg > 0 ? "+" + dg : dg}</td>
+        <td class="col-racha">${rachaHTML(f.racha)}</td>
         <td class="col-puntos${f.enVivo ? " col-puntos-en-vivo" : ""}">${f.pts}</td>
       </tr>`;
   }).join("");
 
-  cont.innerHTML = `
+  const html = `
     <div class="clasificacion-tabla-wrap">
       <table class="clasificacion-tabla">
         <thead>
@@ -492,6 +619,7 @@ function pintarClasificacion() {
             <th title="Goles a favor">GF</th>
             <th title="Goles en contra">GC</th>
             <th title="Diferencia de goles">DG</th>
+            <th class="col-racha" title="Últimos cinco partidos">Racha</th>
             <th title="Puntos">Pts</th>
           </tr>
         </thead>
@@ -505,6 +633,10 @@ function pintarClasificacion() {
       <span><i class="i-descenso"></i> Descenso</span>
       ${tabla.some(f => f.enVivo) ? `<span><span class="en-vivo-punto"></span> Partido en juego: puntos provisionales</span>` : ""}
     </div>`;
+  // Si los datos nuevos dan la misma tabla no se toca el DOM (ni se recargan escudos).
+  if (html === ultimaTablaHtml && cont.querySelector("table") && !document.getElementById("clasAviso")) return;
+  ultimaTablaHtml = html;
+  cont.innerHTML = html;
 }
 
 // ---------- Auto-actualización ----------
@@ -555,9 +687,11 @@ function iniciarAutoActualizacion() {
       // bien.
       const desdeFecha = inicioTemporadaActual();
       const params = grupoActual
-        ? new URLSearchParams({ competicion: competicionActual, grupo: grupoActual, desde_fecha: desdeFecha, limit: "500" })
-        : new URLSearchParams({ competicion: competicionActual, desde_fecha: desdeFecha, limit: "500" });
+        ? new URLSearchParams({ competicion: competicionActual, grupo: grupoActual, desde_fecha: desdeFecha, limit: "0" })
+        : new URLSearchParams({ competicion: competicionActual, desde_fecha: desdeFecha, limit: "0" });
+      const turno = turnoCarga;
       const { results: nuevos } = await apiFetch(`/api/results?${params.toString()}`).then(r => r.json());
+      if (turno !== turnoCarga) return; // han cambiado de competición o grupo mientras tanto
 
       // Además de los resultados del grupo activo (para la tabla), se
       // pide aparte TODA la competición (todos los grupos) para poder
@@ -580,8 +714,11 @@ function iniciarAutoActualizacion() {
         RESULTADOS_COMPETICION = nuevos;
         PARTIDOS_CACHE = {};
         RESULTADOS_COMPETICION.forEach(r => { PARTIDOS_CACHE[r.id] = r; });
-        pintarClasificacion();
-      }
+        COMPLETA = null;
+        const tabla = calcularClasificacion(nuevos);
+        pintarClasificacion(tabla);
+        if (tabla.length) guardarTabla(tabla);
+      } else if (document.getElementById("clasAviso")) pintarClasificacion();
       // Se reevalúa el intervalo en cada tic por si ha empezado o
       // terminado algún partido: así se acelera/desacelera solo, sin
       // esperar a que quien esté mirando la tabla recargue la página.
@@ -592,17 +729,19 @@ function iniciarAutoActualizacion() {
   }, ms);
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") cargarTodo();
+  if (document.visibilityState === "visible") cargarTodo({ silencioso: true });
 });
 
-document.addEventListener("DOMContentLoaded", async () => {
-  const cuadros = refrescarEliminatorias();
-  // Si se entra directamente en una competición sin tabla, hay que esperar a saber qué cuadros hay.
-  if (esSoloCuadros(competicionActual)) await cuadros;
-  cargarTodo(); // ya se encarga de arrancar iniciarAutoActualizacion() al terminar
-});
+// Todo lo que hace falta está ya en el documento: no se espera a DOMContentLoaded,
+// que obligaba a esperar también a los scripts de anuncios y cookies.
+cargarTodo(); // arranca iniciarAutoActualizacion() al terminar
+if (!esSoloCuadros(competicionActual)) refrescarEliminatorias();
 </script>
+<!-- Cookies y anuncios, después de pintar la tabla -->
+<script src="js/cookies.js?v=e910b476"></script>
+<script src="js/ads.js?v=261c4dc2"></script>
+<script src="js/antiadblock.js?v=3507c017"></script>
 <script src="js/animaciones-web.js?v=af76e080" defer></script>
-<script src="js/foco-luz.js?v=0539f61b" defer></script>
+<script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
 </body>
 </html>

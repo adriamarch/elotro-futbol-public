@@ -60,7 +60,7 @@
     ["Incumplimiento y confidencialidad", () =>
       "<p>Podemos retirarte acreditaciones y el acceso al panel si incumples gravemente o falseas datos. No revelarás información reservada (listados de acreditados, contraseñas, contactos de clubes), tampoco después de dejar la colaboración.</p>"],
     ["Protección de datos personales", () =>
-      "<p>Usamos tus datos solo para tramitar la solicitud y autorizas comunicarlos al club y a quien gestione el acceso al recinto. Ejerce tus derechos en contacto@elotrofutbol.media. Más información en la <a href=\"/politica-privacidad\" target=\"_blank\" rel=\"noopener\">política de privacidad</a>.</p>"],
+      "<p>Usamos tus datos solo para tramitar la solicitud y autorizas comunicarlos al club y a quien gestione el acceso al recinto. Ejerce tus derechos en contacto@elotrofutbol.eu. Más información en la <a href=\"/politica-privacidad\" target=\"_blank\" rel=\"noopener\">política de privacidad</a>.</p>"],
     ["Responsabilidad y condiciones finales", () =>
       "<p>Asistes bajo tu responsabilidad y ElOtroFútbol no responde de accidentes ni de daños a tu material. Cualquiera puede terminar el contrato por escrito, y podemos actualizarlo: lo firmarás en tu siguiente solicitud. Se rige por la ley española.</p>"],
   ];

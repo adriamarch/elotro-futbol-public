@@ -19,6 +19,9 @@
 (function () {
   "use strict";
 
+  // Una instancia por calendario: «diseño» (el de siempre) y «redacción» (idéntico, guardado aparte).
+  function crearCalendarioContenido(cfg) {
+
   const DIAS = [
     ["lunes", "Lunes"], ["martes", "Martes"], ["miercoles", "Miércoles"],
     ["jueves", "Jueves"], ["viernes", "Viernes"], ["sabado", "Sábado"], ["domingo", "Domingo"],
@@ -287,7 +290,7 @@
         <label class="cc-ed-campo"><span>Día</span><select data-campo="dia">${optsDia}</select></label>
         <label class="cc-ed-campo"><span>Franja</span><select data-campo="franja">${optsFranja}</select></label>
         <div class="cc-ed-campo cc-ed-ancho"><span>Personas que hacen esta tarea</span>
-          <div class="cc-personas-ed">${chips}<input type="text" class="cc-persona-input" data-persona-input list="ccSugerencias" maxlength="60" placeholder="${x.personas.length ? "Añadir otra persona…" : "Escribe un nombre y pulsa Intro"}" autocomplete="off"><datalist id="ccSugerencias">${sugerencias}</datalist></div>
+          <div class="cc-personas-ed">${chips}<input type="text" class="cc-persona-input" data-persona-input list="${cfg.idLista}" maxlength="60" placeholder="${x.personas.length ? "Añadir otra persona…" : "Escribe un nombre y pulsa Intro"}" autocomplete="off"><datalist id="${cfg.idLista}">${sugerencias}</datalist></div>
         </div>
       </div>
       <div class="cc-ed-pie"><button type="button" class="cc-btn cc-btn-peligro" data-act="borrar">Eliminar tarea</button><button type="button" class="cc-btn" data-act="hecho">Listo</button></div>`;
@@ -482,7 +485,7 @@
     if (estado.sucio) return; // no pisar cambios sin guardar
     estado.cargando = true;
     try {
-      const d = await apiFetch("/api/calendario-contenido");
+      const d = await apiFetch(cfg.endpoint);
       if (d && d.personalizado && d.dias) {
         estado.cal = normalizar(d);
         estado.personalizado = true;
@@ -517,7 +520,7 @@
         nombre: a.nombre,
         equipo: (Array.isArray(a.equipo) ? a.equipo : (a.equipo ? [a.equipo] : [])).join(" / "),
       }));
-      const dl = cont && cont.querySelector("#ccSugerencias");
+      const dl = cont && cont.querySelector("#" + cfg.idLista);
       if (dl) dl.innerHTML = opcionesAutoresHTML();
     } catch { estado.autores = []; }
   }
@@ -531,7 +534,7 @@
     estado.guardando = true;
     pintarBarraEdicion();
     try {
-      const d = await apiFetch("/api/calendario-contenido", {
+      const d = await apiFetch(cfg.endpoint, {
         method: "PUT",
         body: JSON.stringify({ dias: estado.cal.dias, todo: estado.cal.todo }),
       });
@@ -641,7 +644,7 @@
   }
 
   function pintar() {
-    cont = document.getElementById("calContenido");
+    cont = document.getElementById(cfg.contId);
     if (!cont) return;
     ahora = ahoraMadrid();
     if (!cont.dataset.listo) {
@@ -661,7 +664,15 @@
     cargar(false);
   }
 
-  window.pintarCalendarioContenido = pintar;
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pintar);
-  else pintar();
+  return pintar;
+  }
+
+  const instancias = [
+    crearCalendarioContenido({ contId: "calContenido", endpoint: "/api/calendario-contenido", idLista: "ccSugerencias" }),
+    crearCalendarioContenido({ contId: "calContenidoRedaccion", endpoint: "/api/calendario-contenido?area=redaccion", idLista: "ccSugerenciasRedaccion" }),
+  ];
+  const pintarTodos = () => instancias.forEach((f) => f());
+  window.pintarCalendarioContenido = pintarTodos;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pintarTodos);
+  else pintarTodos();
 })();

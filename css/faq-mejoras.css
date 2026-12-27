@@ -57,7 +57,7 @@ html body :is(.ins-faq,#co-faqs,.faq) summary::marker{content:""}
 @media (hover:hover){
   html body :is(.ins-faq,#co-faqs,.faq) summary:hover{background:var(--fondo-alt)}
 }
-html body :is(.ins-faq,#co-faqs,.faq) details[open] > summary{color:var(--rojo)}
+html body :is(.ins-faq,#co-faqs,.faq) details[open] > summary{color:var(--rojo-tinta,var(--rojo))}
 [data-theme=dark] body :is(.ins-faq,#co-faqs,.faq) details[open] > summary{color:var(--celeste-claro)}
 
 /* Icono + / –: dos barras que se transforman, sin texto */
@@ -66,7 +66,7 @@ html body :is(.ins-faq,#co-faqs,.faq) summary::after{
   width:30px;height:30px;margin:-15px 0 0;padding:0;
   display:block;border-radius:50%;
   font-size:0;line-height:0;transform:none;
-  color:var(--rojo);
+  color:var(--rojo-tinta,var(--rojo));
   background-color:color-mix(in srgb,var(--rojo) 11%,transparent);
   background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);
   background-repeat:no-repeat;background-position:center;
@@ -91,7 +91,7 @@ html body :is(.ins-faq,#co-faqs,.faq) details[open] > p{
 }
 html body :is(.ins-faq,#co-faqs,.faq) details > p strong{color:var(--texto);font-weight:650}
 html body :is(.ins-faq,#co-faqs,.faq) details > p a{
-  color:var(--rojo);text-decoration:underline;text-underline-offset:3px;
+  color:var(--rojo-tinta,var(--rojo));text-decoration:underline;text-underline-offset:3px;
   text-decoration-color:color-mix(in srgb,var(--rojo) 35%,transparent);
 }
 @keyframes eofFaqEntra{

@@ -24,6 +24,7 @@
   th { font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--suave); }
   .tabla { overflow-x:auto; }
 </style>
+<link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 </head>
 <body>
 <main>
@@ -38,7 +39,7 @@
 </main>
 <script>
 (function () {
-  var API = "https://api.elotrofutbol.media";
+  var API = "https://api.elotrofutbol.eu";
   var $ = function (id) { return document.getElementById(id); };
   var ETIQUETAS = { se_enviaria: "Se enviaría", enviado: "Enviado", ya_avisado: "Ya avisado antes", sin_correo: "Sin correo en su cuenta", cuenta_inactiva: "Cuenta inactiva", usuario_no_existe: "Usuario no existe", error_al_enviar: "Error al enviar", pendiente_otra_tanda: "Pendiente: vuelve a pulsar Enviar" };
   function esc(t) { var d = document.createElement("div"); d.textContent = String(t == null ? "" : t); return d.innerHTML; }
@@ -76,6 +77,6 @@
   });
 })();
 </script>
-<script src="/js/foco-luz.js?v=0539f61b" defer></script>
+<script src="/js/foco-luz.js?v=0e1d0fbb" defer></script>
 </body>
 </html>

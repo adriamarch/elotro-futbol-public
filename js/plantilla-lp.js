@@ -4,9 +4,6 @@
 // REGLA: en toda la web las estadísticas externas salen de Flashscore. Un JSON de
 // otra fuente (p. ej. LaPreferente, que quedó en clubes que Flashscore no publica)
 // se ignora al cargarlo: ver lpEsFlashscore().
-// Van en su propia tabla, con la fuente a la vista: NO se mezclan con lo que
-// calcula la redacción con el minuto a minuto. Si un jugador de la redacción
-// se reconoce de forma inequívoca en la plantilla, su nombre enlaza a su ficha.
 
 const LP_PLURAL_POSICION = {
   Portero: "Porteros",
@@ -21,44 +18,6 @@ const LP_URL_FLASHSCORE = /^https:\/\/(www\.)?flashscore\.(com|es)\//;
 // ¿El documento viene de Flashscore? Se mira el nombre de la fuente y su URL.
 function lpEsFlashscore(doc) {
   return !!doc && /flashscore/i.test(String(doc.fuente || "")) && LP_URL_FLASHSCORE.test(String(doc.fuente_url || ""));
-}
-
-function lpNormalizar(t) {
-  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function lpTokens(t) { const n = lpNormalizar(t); return n ? n.split(" ") : []; }
-// ¿Todos los tokens de «corto» están en «largo»? Una inicial suelta vale para
-// cualquier token que empiece por esa letra (misma regla que la ficha del jugador).
-function lpContenidos(corto, largo) {
-  return corto.length > 0 && corto.every((t) => largo.some((l) => l === t || (t.length === 1 && l.startsWith(t))));
-}
-// Devuelve el jugador de Flashscore SOLO si la coincidencia es inequívoca.
-function lpBuscar(jugadoresLP, nombre) {
-  const buscado = lpTokens(nombre);
-  if (!buscado.length) return null;
-  const cands = (jugadoresLP || []).filter((p) => lpContenidos(buscado, lpTokens(`${p.alias || ""} ${p.nombre || ""}`)));
-  if (cands.length === 1) return cands[0];
-  if (cands.length > 1) {
-    const n = lpNormalizar(nombre);
-    const exactos = cands.filter((p) => lpNormalizar(p.alias) === n || lpNormalizar(p.nombre) === n);
-    return exactos.length === 1 ? exactos[0] : null;
-  }
-  return null;
-}
-
-// Mapa id de Flashscore -> jugador de la redacción. Si dos jugadores de la
-// redacción caen en el mismo de Flashscore, es ambiguo y no se enlaza ninguno.
-function lpEmparejar(jugadoresLP, jugadoresRed) {
-  const mapa = new Map();
-  (jugadoresRed || []).forEach((j) => {
-    if (!j || j.sin_nombre || !j.jugador) return;
-    const p = lpBuscar(jugadoresLP, j.jugador);
-    if (!p) return;
-    mapa.set(p.id, mapa.has(p.id) ? null : j);
-  });
-  for (const [id, j] of [...mapa]) if (!j) mapa.delete(id);
-  return mapa;
 }
 
 // Carga el JSON del club. Devuelve null si no existe, no tiene jugadores o NO es de
@@ -114,14 +73,12 @@ function lpHrefFicha(doc, p) {
 }
 const LP_PLURAL_COMPETICION = { hypermotion: 1, primera_federacion: 1 };
 
-function lpFila(p, red, fichaHref, modo, hrefFs) {
+function lpFila(p, modo, hrefFs) {
   const nombre = escapeHtml(p.alias || p.nombre || "—");
   const detalle = [p.nombre && p.alias && p.nombre !== p.alias ? p.nombre : "", p.demarcacion]
     .filter(Boolean).map(escapeHtml).join(" · ");
-  // Ficha de Flashscore primero; la de la redacción solo si ese club no tiene ficha de Flashscore.
   const celdaNombre = hrefFs
     ? `<a class="stats-jugador-nombre" href="${hrefFs}" title="Ver su ficha">${nombre}</a>`
-    : red ? `<a class="stats-jugador-nombre" href="${fichaHref(red)}" title="Ver su ficha">${nombre}</a>`
     : `<span class="lp-nombre">${nombre}</span>`;
   const portero = p.posicion === "Portero" && modo.conEnc;
   const goles = portero
@@ -138,11 +95,9 @@ function lpFila(p, red, fichaHref, modo, hrefFs) {
     </tr>`;
 }
 
-// HTML de la sección. «fichaHref» es la función de plantilla.js que construye el enlace a la ficha.
-function lpHtmlPlantilla(doc, jugadoresRed, fichaHref, opciones) {
-  const sinTitulo = !!(opciones && opciones.sinTitulo);
+// HTML de la sección.
+function lpHtmlPlantilla(doc) {
   if (!doc) return "";
-  const emparejados = lpEmparejar(doc.jugadores, jugadoresRed);
   const modo = lpModo(doc);
   const grupos = new Map();
   doc.jugadores.forEach((p) => {
@@ -157,15 +112,15 @@ function lpHtmlPlantilla(doc, jugadoresRed, fichaHref, opciones) {
       String(a.alias || a.nombre).localeCompare(String(b.alias || b.nombre), "es"));
     const titulo = k === "otros" ? "Otros" : LP_PLURAL_POSICION[k];
     return `<tr class="plantilla-lp-grupo"><th colspan="8" scope="colgroup">${titulo} (${lista.length})</th></tr>`
-      + lista.map((p) => lpFila(p, emparejados.get(p.id) || null, fichaHref, modo, lpHrefFicha(doc, p))).join("");
+      + lista.map((p) => lpFila(p, modo, lpHrefFicha(doc, p))).join("");
   }).join("");
   const fecha = doc.actualizado ? ` Actualizado el ${escapeHtml(String(doc.actualizado).split("-").reverse().join("/"))}.` : "";
   const urlOk = typeof doc.fuente_url === "string" && /^https:\/\/(www\.)?(lapreferente\.com|flashscore\.(com|es))\//.test(doc.fuente_url);
   const enlace = urlOk ? ` <a href="${escapeHtml(doc.fuente_url)}" target="_blank" rel="noopener nofollow">Ver plantilla en ${escapeHtml(doc.fuente || "la fuente")} ↗</a>` : "";
   return `
     <section class="plantilla-lp" aria-label="Plantilla completa del club">
-      ${sinTitulo ? "" : `<h2 class="plantilla-lp-titulo">Plantilla completa ${escapeHtml(doc.temporada || "")} <span class="ficha-externo-etiqueta">${escapeHtml(lpEtiquetaFuente(doc))}</span></h2>`}
-      <p class="plantilla-lp-meta">${doc.jugadores.length} jugadores. Datos no oficiales de ${escapeHtml(doc.fuente || "una fuente externa")}; suman todas las competiciones del club y pueden diferir de las cifras de la redacción.${fecha}${enlace}</p>
+      <h2 class="plantilla-lp-titulo">Plantilla completa ${escapeHtml(doc.temporada || "")} <span class="ficha-externo-etiqueta">${escapeHtml(lpEtiquetaFuente(doc))}</span></h2>
+      <p class="plantilla-lp-meta">${doc.jugadores.length} jugadores. Datos no oficiales de ${escapeHtml(doc.fuente || "una fuente externa")}; suman todas las competiciones del club.${fecha}${enlace}</p>
       <div class="clasificacion-tabla-wrap">
         <table class="clasificacion-tabla stats-tabla plantilla-lp-tabla">
           <thead><tr>

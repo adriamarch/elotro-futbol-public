@@ -76,7 +76,7 @@ html body :is(.card,.mini-card,.sim-card,.lat-card,.pc-card){
 /* ---------- Enlaces dentro de textos largos ---------- */
 html body main :is(.texto,.contenido,.cuerpo,.prosa,article) p a:not([class]),
 html body main :is(.texto,.contenido,.cuerpo,.prosa,article) li a:not([class]){
-  color:var(--rojo);text-decoration:underline;
+  color:var(--rojo-tinta,var(--rojo));text-decoration:underline;
   text-decoration-color:color-mix(in srgb,var(--rojo) 35%,transparent);
   text-decoration-thickness:1.5px;text-underline-offset:3px;
   transition:text-decoration-color .18s,color .18s;
@@ -160,3 +160,17 @@ html body main img[loading=lazy]:not([class*=logo]):not([class*=escudo]):not([cl
   }
   html body :is(.card,.mini-card,.sim-card,.lat-card,.pc-card,.btn-primario,.btn-login,.btn-instalar-app):hover{transform:none}
 }
+
+/* ---------- Detalles pequeños ---------- */
+html body{accent-color:var(--rojo)}
+html body :is(input,textarea){caret-color:var(--rojo)}
+html body table{font-variant-numeric:tabular-nums}
+#fecha-hoy::first-letter{text-transform:uppercase}
+@media(hover:hover) and (pointer:fine){
+  /* Iconos de redes: saltito */
+  html:not([data-eof-anim=off]) body .redes-mini a{transition:color .15s,transform .2s}
+  html:not([data-eof-anim=off]) body .redes-mini a:hover{transform:translateY(-2px)}
+}
+/* Los botones ceden un poco al pulsarlos */
+html:not([data-eof-anim=off]) body :is(.compartir-botones a,.compartir-botones button,.eof-chip,.idioma-web-chip):active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){html body .redes-mini a:hover{transform:none!important}}

@@ -30,6 +30,10 @@
  *      que no navegue (p. ej. «Más») o al activar el interruptor de Preferencias. Si se rechaza, no
  *      hay sensor, hay reducción de movimiento o modo ahorro, el aspecto es el de siempre.
  *
+ * FASE 4/5 (fidelidad Apple, una capa): la barra es una sola cápsula de cristal con grosor y reflejo
+ *   propios; el reflejo de la lente rota con su posición y el giroscopio; grosor de vidrio por sombras interiores, reflejo especular de dos
+ *   lóbulos en el canto de la lente y de la barra, lente casi transparente.
+ *
  * Respeta: data-eof-anim="off", prefers-reduced-motion, modo ahorro (data-eof-lg-ahorro),
  * cristal desactivado, alto contraste y forced-colors (todo eso apaga html.eof-lg-on).
  *
@@ -44,6 +48,10 @@
   if (window.EOFLiquidGlassPlus) return;
 
   var raiz = document.documentElement;
+  /* modo "una capa" (por defecto): la barra es UNA cápsula de cristal (su ::before) con el borde
+     dibujado en ella misma, y la lente una pastilla; sin capas decorativas encima. Para volver
+     al modo con luz táctil, brillos y anillo:  localStorage.setItem("eof-lgp-capas","multi") */
+  try { if (localStorage.getItem("eof-lgp-capas") !== "multi") raiz.classList.add("eof-lgp-una"); } catch (e) { raiz.classList.add("eof-lgp-una"); }
   var mqRed = window.matchMedia("(prefers-reduced-motion: reduce)");
   var BARRAS = [
     { id: "eofTabbar", tab: ".eof-tab", compactable: true },
@@ -79,13 +87,15 @@
     var C = [
       /* capas añadidas (luz de la barra, luz y aura de la lente) */
       ".eof-lgp-luz,.eof-lgp-lente-luz,.eof-lgp-aura{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;}",
-      ".eof-lgp-luz{z-index:0;opacity:0;transition:opacity .45s ease;",
-      "  background:radial-gradient(circle 120px at var(--lgp-x,50%) var(--lgp-y,50%),rgba(255,255,255,.46),rgba(255,255,255,.15) 46%,rgba(255,255,255,0) 74%);}",
-      'html[data-theme="dark"] .eof-lgp-luz{background:radial-gradient(circle 120px at var(--lgp-x,50%) var(--lgp-y,50%),rgba(255,255,255,.28),rgba(255,255,255,.09) 46%,rgba(255,255,255,0) 74%);}',
+      ".eof-lgp-luz{z-index:0;opacity:0;overflow:hidden;transition:opacity .45s ease;}",
+      ".eof-lgp-luz > i{position:absolute;display:block;left:0;top:0;width:240px;height:240px;margin:-120px 0 0 -120px;will-change:transform;",
+      "  background:radial-gradient(circle,rgba(255,255,255,.46),rgba(255,255,255,.15) 46%,rgba(255,255,255,0) 74%);}",
+      'html[data-theme="dark"] .eof-lgp-luz > i{background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,.09) 46%,rgba(255,255,255,0) 74%);}',
       ".eof-lg-ready[data-pulsado] > .eof-lgp-luz{opacity:1;transition-duration:.08s;}",
-      ".eof-lgp-lente-luz{opacity:0;transition:opacity .35s ease;",
-      "  background:radial-gradient(circle at var(--lgp-lx,50%) var(--lgp-ly,50%),rgba(255,255,255,.8),rgba(255,255,255,0) 64%);}",
-      'html[data-theme="dark"] .eof-lgp-lente-luz{background:radial-gradient(circle at var(--lgp-lx,50%) var(--lgp-ly,50%),rgba(255,255,255,.5),rgba(255,255,255,0) 64%);}',
+      ".eof-lgp-lente-luz{opacity:0;overflow:hidden;transition:opacity .35s ease;}",
+      ".eof-lgp-lente-luz > i{position:absolute;display:block;left:0;top:0;width:110px;height:110px;margin:-55px 0 0 -55px;will-change:transform;",
+      "  background:radial-gradient(circle,rgba(255,255,255,.8),rgba(255,255,255,0) 70%);}",
+      'html[data-theme="dark"] .eof-lgp-lente-luz > i{background:radial-gradient(circle,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);}',
       ".eof-lg-ready[data-pulsado] .eof-lgp-lente-luz{opacity:.9;transition-duration:.08s;}",
       ".eof-lgp-aura{opacity:0;transition:opacity .3s ease;box-shadow:0 14px 28px rgba(12,27,46,.26),0 3px 8px rgba(12,27,46,.16);}",
       'html[data-theme="dark"] .eof-lgp-aura{box-shadow:0 14px 28px rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.4);}',
@@ -114,7 +124,7 @@
          gana sin depender del orden de carga. El tinte respeta la intensidad elegida (--lg-ik). */
       "html.eof-lg-on:not([data-eof-lg-ahorro='on']):not([data-eof-lg-ocupado='on']) body:not(.eof-buscar-abierto) .main-header{",
       "  background:linear-gradient(160deg,rgb(255 255 255 / calc(.78 * var(--lg-ik,1))),rgb(255 255 255 / calc(.60 * var(--lg-ik,1))));",
-      "  -webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);}",
+      "  -webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);}",
       'html[data-theme="dark"].eof-lg-on:not([data-eof-lg-ahorro=\'on\']):not([data-eof-lg-ocupado=\'on\']) body:not(.eof-buscar-abierto) .main-header{',
       "  background:linear-gradient(160deg,rgb(40 50 70 / calc(.80 * var(--lg-ik,1))),rgb(23 29 41 / calc(.66 * var(--lg-ik,1))));}",
 
@@ -132,25 +142,26 @@
       "  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0));}",
 
       /* ── FASE 2A · 8. refracción falsa (iOS/Safari y cualquier lente sin filtro SVG) ──
-         Anillo de borde: realza brillo/contraste/saturación solo hacia el canto (máscara
-         radial), como si el cristal curvado concentrase la luz, y le añade flecos rojo/azul
-         (aberración cromática "de pega"). El centro queda limpio. */
+         La lente ya lleva su propio backdrop-filter, y un backdrop-filter anidado en un hijo
+         no ve la página (el padre es su "backdrop root"), así que el anillo NO usa ninguno:
+         todo se dibuja con degradados y sombras interiores.
+         Capas: (1) banda de luz concentrada en el canto, como si el cristal curvado juntase la
+         luz; (2) borde oscuro fino justo dentro del brillo, que da grosor de vidrio;
+         (3) flecos rojo/azul a izquierda y derecha (aberración "de pega"); (4) reflejo
+         especular en diagonal. El centro queda limpio (máscara radial). */
       ".eof-lgp-refr{display:none;position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;}",
       "html.eof-lg-on:not([data-eof-lg-ahorro='on']):not([data-eof-lg-ocupado='on']) .eof-lg-lente:not(.eof-lg-refrac) > .eof-lgp-refr{",
       "  display:block;",
-      "  -webkit-backdrop-filter:blur(.7px) saturate(1.55) brightness(1.12) contrast(1.14);",
-      "  backdrop-filter:blur(.7px) saturate(1.55) brightness(1.12) contrast(1.14);",
-      "  background:radial-gradient(ellipse 62% 46% at 50% 112%,rgba(255,255,255,.42),rgba(255,255,255,0) 72%),",
-      "             radial-gradient(ellipse 52% 36% at 50% -14%,rgba(255,255,255,.30),rgba(255,255,255,0) 70%);",
-      "  box-shadow:inset 2.5px 0 3px -1.5px rgba(255,70,90,.26),inset -2.5px 0 3px -1.5px rgba(70,140,255,.30),",
-      "             inset 0 -3px 5px -3px rgba(255,255,255,.55),inset 0 3px 5px -3px rgba(255,255,255,.4);",
-      "  -webkit-mask-image:radial-gradient(ellipse farthest-side at 50% 50%,transparent 58%,#000 99%);",
-      "  mask-image:radial-gradient(ellipse farthest-side at 50% 50%,transparent 58%,#000 99%);}",
+      "  background:radial-gradient(ellipse 54% 36% at 50% 114%,rgba(255,255,255,.46),rgba(255,255,255,0) 72%),",
+      "             radial-gradient(ellipse 46% 28% at 50% -14%,rgba(255,255,255,.32),rgba(255,255,255,0) 70%),",
+      "             linear-gradient(115deg,rgba(255,255,255,.22) 0,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 78%,rgba(255,255,255,.14) 100%);",
+      "  box-shadow:inset 2px 0 3px -1.5px rgba(255,80,100,.16),inset -2px 0 3px -1.5px rgba(80,150,255,.18);",
+      "}",
       'html[data-theme="dark"].eof-lg-on:not([data-eof-lg-ahorro=\'on\']):not([data-eof-lg-ocupado=\'on\']) .eof-lg-lente:not(.eof-lg-refrac) > .eof-lgp-refr{',
-      "  -webkit-backdrop-filter:blur(.7px) saturate(1.45) brightness(1.18) contrast(1.1);",
-      "  backdrop-filter:blur(.7px) saturate(1.45) brightness(1.18) contrast(1.1);",
-      "  background:radial-gradient(ellipse 62% 46% at 50% 112%,rgba(255,255,255,.24),rgba(255,255,255,0) 72%),",
-      "             radial-gradient(ellipse 52% 36% at 50% -14%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%);}",
+      "  background:radial-gradient(ellipse 54% 36% at 50% 114%,rgba(255,255,255,.26),rgba(255,255,255,0) 72%),",
+      "             radial-gradient(ellipse 46% 28% at 50% -14%,rgba(255,255,255,.18),rgba(255,255,255,0) 70%),",
+      "             linear-gradient(115deg,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 78%,rgba(255,255,255,.08) 100%);",
+      "  box-shadow:inset 2px 0 3px -1.5px rgba(255,80,100,.14),inset -2px 0 3px -1.5px rgba(80,150,255,.16);}",
       /* el aura de pulsación queda por encima del anillo (aparece al elevar la lente) */
       ".eof-lg-lente > .eof-lgp-refr{z-index:0;}",
 
@@ -179,13 +190,48 @@
          Un reflejo ancho dentro de un contenedor recortado; lo único que se mueve es su transform
          (se anima en el compositor: ni repinta ni recalcula el desenfoque de debajo). */
       ".eof-lgp-brillo{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;opacity:0;transition:opacity .6s ease;}",
-      ".eof-lgp-brillo > i{position:absolute;display:block;top:0;bottom:0;will-change:transform;}",
+      ".eof-lgp-brillo > i{position:absolute;display:block;top:0;bottom:0;}",
+      "html.eof-lg-on .eof-lg-ready[data-lgp-giro=\"on\"] .eof-lgp-brillo > i{will-change:transform;}",
       ".eof-lgp-brillo-barra > i{left:-60%;width:220%;background:radial-gradient(ellipse 15% 95% at 50% 0%,rgba(255,255,255,.36),rgba(255,255,255,0) 72%);}",
       ".eof-lgp-brillo-lente > i{left:-30%;width:160%;background:radial-gradient(ellipse 30% 80% at 50% 0%,rgba(255,255,255,.70),rgba(255,255,255,0) 72%);}",
       'html[data-theme="dark"] .eof-lgp-brillo-barra > i{background:radial-gradient(ellipse 15% 95% at 50% 0%,rgba(255,255,255,.22),rgba(255,255,255,0) 72%);}',
       'html[data-theme="dark"] .eof-lgp-brillo-lente > i{background:radial-gradient(ellipse 30% 80% at 50% 0%,rgba(255,255,255,.46),rgba(255,255,255,0) 72%);}',
       "html.eof-lg-on .eof-lg-ready[data-lgp-giro=\"on\"] .eof-lgp-brillo{opacity:1;}",
       "html[data-eof-lg-ahorro=\"on\"] .eof-lgp-brillo,html[data-eof-lg-ahorro=\"on\"] .eof-lgp-tinte{display:none;}",
+
+      /* ── FASE 4 · fidelidad Apple ──
+         El Liquid Glass de iOS 26 es casi transparente: su carácter está en el canto. (a) Grosor:
+         luz que entra por arriba-izquierda y rebota abajo-derecha, con una sombra fina justo
+         dentro (se pone en --lg-int, que ya usa la lente). (b) Reflejo especular de DOS lóbulos
+         (arriba-izquierda y abajo-derecha) que se apaga hacia los lados, en lente y barra.
+         (c) Menos brillo plano: el degradado superior de la lente baja a casi nada. */
+      "html.eof-lg-on{--lg-int:inset 0 0 0 .5px rgba(255,255,255,.35),inset 1.8px 3px 0 -2px rgba(255,255,255,.95),inset -2px -2px 0 -2px rgba(255,255,255,.8),inset -3px -8px 1px -6px rgba(255,255,255,.55),inset -.3px -1px 4px 0 rgba(12,27,46,.12),inset -1.5px 2.5px 0 -2px rgba(12,27,46,.18),inset 0 3px 4px -2px rgba(12,27,46,.16),inset 2px -6.5px 1px -4px rgba(12,27,46,.08);",
+      "  --lg-sombra-lente:0 1px 5px rgba(12,27,46,.10),0 8px 18px rgba(12,27,46,.12);}",
+      'html[data-theme="dark"].eof-lg-on{--lg-int:inset 0 0 0 .5px rgba(255,255,255,.14),inset 1.8px 3px 0 -2px rgba(255,255,255,.5),inset -2px -2px 0 -2px rgba(255,255,255,.4),inset -3px -8px 1px -6px rgba(255,255,255,.28),inset -.3px -1px 4px 0 rgba(0,0,0,.28),inset -1.5px 2.5px 0 -2px rgba(0,0,0,.4),inset 0 3px 4px -2px rgba(0,0,0,.34),inset 2px -6.5px 1px -4px rgba(0,0,0,.2);',
+      "  --lg-sombra-lente:0 1px 5px rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.4);}",
+      "html.eof-lg-on .eof-lg-lente::after{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 38%);}",
+      "html.eof-lg-on .eof-lg-lente::before{padding:1.5px;opacity:1;",
+      "  background:conic-gradient(from var(--lgp-ang,0deg) at 50% 50%,rgba(255,255,255,.28),rgba(255,255,255,.04) 40deg,rgba(255,255,255,.3) 100deg,rgba(255,255,255,.95) 135deg,rgba(255,255,255,.3) 170deg,rgba(255,255,255,.04) 220deg,rgba(255,255,255,.36) 290deg,rgba(255,255,255,1) 315deg,rgba(255,255,255,.45) 340deg,rgba(255,255,255,.28) 360deg);}",
+      'html[data-theme="dark"].eof-lg-on .eof-lg-lente::before{opacity:.8;}',
+
+      /* ── FASE 5 · una sola capa de cristal (estilo barra de iOS 26 / Instagram) ──
+         La cápsula es el ::before de la barra (un único backdrop-filter). Su grosor y su reflejo
+         especular de dos lóbulos van en el propio ::before (sombras interiores) y en el ::after
+         (aro con máscara), no en capas extra. Se ocultan luz táctil, brillos del giroscopio, anillo
+         de refracción y luz de la lente. Se conservan el tinte adaptativo (es el propio cristal
+         adaptándose) y el aura de pulsación. */
+      "html.eof-lgp-una .eof-lgp-luz,html.eof-lgp-una .eof-lgp-brillo,html.eof-lgp-una .eof-lgp-refr,html.eof-lgp-una .eof-lgp-lente-luz{display:none!important;}",
+      "html.eof-lgp-una.eof-lg-on #eofTabbar,html.eof-lgp-una.eof-lg-on body.con-nav-app #navApp{border-color:transparent;}",
+      "html.eof-lgp-una.eof-lg-on #eofTabbar::before,html.eof-lgp-una.eof-lg-on body.con-nav-app #navApp::before{",
+      "  box-shadow:inset 1.5px 2.5px 0 -2px rgba(255,255,255,.85),inset -1.5px -1.5px 0 -1.5px rgba(255,255,255,.55),inset 0 -8px 10px -8px rgba(255,255,255,.4),inset 0 3px 6px -3px rgba(12,27,46,.12),inset 0 -1px 3px 0 rgba(12,27,46,.06);}",
+      'html[data-theme="dark"].eof-lgp-una.eof-lg-on #eofTabbar::before,html[data-theme="dark"].eof-lgp-una.eof-lg-on body.con-nav-app #navApp::before{',
+      "  box-shadow:inset 1.5px 2.5px 0 -2px rgba(255,255,255,.42),inset -1.5px -1.5px 0 -1.5px rgba(255,255,255,.26),inset 0 -8px 10px -8px rgba(255,255,255,.16),inset 0 3px 6px -3px rgba(0,0,0,.3),inset 0 -1px 3px 0 rgba(0,0,0,.2);}",
+      "html.eof-lgp-una.eof-lg-on #eofTabbar::after,html.eof-lgp-una.eof-lg-on body.con-nav-app #navApp::after{",
+      '  content:"";position:absolute;top:-1px;right:-1px;bottom:-1px;left:-1px;z-index:0;border-radius:inherit;padding:1.25px;pointer-events:none;opacity:.9;',
+      "  background:conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.3),rgba(255,255,255,.05) 40deg,rgba(255,255,255,.2) 100deg,rgba(255,255,255,.9) 135deg,rgba(255,255,255,.2) 170deg,rgba(255,255,255,.05) 220deg,rgba(255,255,255,.3) 290deg,rgba(255,255,255,.95) 315deg,rgba(255,255,255,.4) 340deg,rgba(255,255,255,.3) 360deg);",
+      "  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);}",
+      'html[data-theme="dark"].eof-lgp-una.eof-lg-on #eofTabbar::after,html[data-theme="dark"].eof-lgp-una.eof-lg-on body.con-nav-app #navApp::after{opacity:.55;}',
+      "@media print{html.eof-lgp-una #eofTabbar::after,html.eof-lgp-una #navApp::after{display:none!important;}}",
 
       "@media (prefers-reduced-motion:reduce){",
       "  .eof-lgp-tinte,.eof-lgp-brillo,html.eof-lg-on .eof-lg-ready .eof-tab{transition:none;}",
@@ -229,17 +275,29 @@
     return mejor;
   }
 
+  /* ───────────── ángulo del reflejo ─────────────
+     La luz especular del canto no es fija: gira unos grados según dónde está la lente en la
+     pantalla y según la inclinación del móvil (giroscopio). Pasos de medio grado y solo se escribe
+     si cambia, sobre la lente y el canto de la barra (hojas, sin invalidar el resto del árbol). */
+  function angulo(b, cx) {
+    var a = ((cx / (window.innerWidth || 1)) - 0.5) * -18 + GI.x * 12;
+    a = Math.round(a * 2) / 2;
+    if (a === b.ang) return;
+    b.ang = a;
+    var v = a + "deg";
+    b.lente.style.setProperty("--lgp-ang", v);
+  }
+
   /* ───────────── luz táctil ───────────── */
   function luz(b, ev) {
-    var rb = b.el.getBoundingClientRect();
-    if (!rb.width) return;
-    b.el.style.setProperty("--lgp-x", (ev.clientX - rb.left).toFixed(0) + "px");
-    b.el.style.setProperty("--lgp-y", (ev.clientY - rb.top).toFixed(0) + "px");
+    if (raiz.classList.contains("eof-lgp-una")) return;
+    /* primero se LEE (rects) y después se ESCRIBE: sin lecturas de layout intercaladas. El rect de la
+       barra se guarda mientras dura el toque (no se mueve); el de la lente cambia al arrastrar. */
+    var rb = b.rb || (b.rb = b.el.getBoundingClientRect());
     var rl = b.lente.getBoundingClientRect();
-    if (rl.width) {
-      b.lente.style.setProperty("--lgp-lx", clamp(((ev.clientX - rl.left) / rl.width) * 100, 0, 100).toFixed(0) + "%");
-      b.lente.style.setProperty("--lgp-ly", clamp(((ev.clientY - rl.top) / rl.height) * 100, 0, 100).toFixed(0) + "%");
-    }
+    if (!rb.width) return;
+    if (b.luzI) b.luzI.style.transform = "translate3d(" + (ev.clientX - rb.left).toFixed(0) + "px," + (ev.clientY - rb.top).toFixed(0) + "px,0)";
+    if (b.llI && rl.width) b.llI.style.transform = "translate3d(" + clamp(ev.clientX - rl.left, 0, rl.width).toFixed(0) + "px," + clamp(ev.clientY - rl.top, 0, rl.height).toFixed(0) + "px,0)";
   }
 
   /* ───────────── squash & stretch con muelle ───────────── */
@@ -259,6 +317,8 @@
     b.t0 = t;
     var r = b.lente.getBoundingClientRect();
     var cx = r.left + r.width / 2;
+    b.cx = cx;
+    angulo(b, cx);
     var v = b.px == null ? 0 : (cx - b.px) / dt;
     b.px = cx;
     var av = Math.abs(v);
@@ -269,6 +329,9 @@
     var enCss = (b.lente.style.transition || "").indexOf("transform") > -1;
     var objX = enCss ? 1 + Math.min(av / 3400, 0.13) : 1;
     var objY = 1 - Math.min(av / 2600, 0.16) * 0.6;
+    /* iOS 26: la lente crece un poco mientras la mantienes pulsada */
+    var inf = b.dedo ? 1.07 : 1;
+    objX *= inf; objY *= inf;
     var K = 430, Cd = 2 * 0.55 * Math.sqrt(K);
     b.vx += (K * (objX - b.sx) - Cd * b.vx) * dt; b.sx += b.vx * dt;
     b.vy += (K * (objY - b.sy) - Cd * b.vy) * dt; b.sy += b.vy * dt;
@@ -277,9 +340,13 @@
     /* icono bajo la lente + háptico al cambiar de pestaña (solo si hay un dedo apoyado) */
     if (b.dedo && b.arrastre) marcarBajo(b, tabMasCercana(b, cx));
 
-    var quieta = av < 10 && Math.abs(b.sy - 1) < 0.002 && Math.abs(b.sx - 1) < 0.002 && Math.abs(b.vy) < 0.05;
-    if (quieta && !b.dedo) {
-      if (++b.calma > 6) { reposo(b); return; }
+    var quieta = av < 10 && Math.abs(b.sy - objY) < 0.002 && Math.abs(b.sx - objX) < 0.002 && Math.abs(b.vy) < 0.05;
+    if (quieta) {
+      if (++b.calma > 6) {
+        /* con el dedo quieto se para el bucle (mantiene el tamaño inflado); onMove/onUp lo reactivan */
+        if (b.dedo) { b.calma = 0; b.px = null; return; }
+        reposo(b); return;
+      }
     } else b.calma = 0;
     b.raf = requestAnimationFrame(function (tt) { paso(b, tt); });
   }
@@ -634,6 +701,7 @@
       GI.px = GI.x; GI.py = GI.y;
       vivas.forEach(function (b) {
         if (b.brI) b.brI.style.transform = "translate3d(" + (GI.x * 16).toFixed(2) + "%," + (GI.y * -10).toFixed(2) + "%,0)";
+        angulo(b, b.cx || (window.innerWidth || 0) / 2);
         if (b.lbI) b.lbI.style.transform = "translate3d(" + (GI.x * 14).toFixed(2) + "%," + (GI.y * -12).toFixed(2) + "%,0)";
       });
     }
@@ -735,6 +803,8 @@
     b.luz = document.createElement("span");
     b.luz.className = "eof-lgp-luz";
     b.luz.setAttribute("aria-hidden", "true");
+    b.luzI = document.createElement("i");
+    b.luz.appendChild(b.luzI);
     el.insertBefore(b.luz, lente.nextSibling);
 
     /* 2B-1: capa de tinte (bajo la luz táctil) y reflejo del giroscopio (sobre ella); ambas por
@@ -757,6 +827,8 @@
     /* anillo de refracción falsa: solo se ve si la lente no lleva el filtro SVG (CSS lo decide) */
     b.refr = document.createElement("span");
     b.refr.className = "eof-lgp-refr";
+    b.llI = document.createElement("i");
+    b.llente.appendChild(b.llI);
     [b.refr, b.aura, b.llente].forEach(function (n) { n.setAttribute("aria-hidden", "true"); lente.appendChild(n); });
     b.lbrillo = document.createElement("span");
     b.lbrillo.className = "eof-lgp-brillo eof-lgp-brillo-lente";
@@ -778,6 +850,7 @@
       if (!t || !el.contains(t)) return;
       b.dedo = true;
       b.arrastre = false;
+      b.rb = null;
       b.x0 = ev.clientX;
       luz(b, ev);
       marcarBajo(b, t);
@@ -795,6 +868,7 @@
       if (!b.dedo) return;
       b.dedo = false;
       b.arrastre = false;
+      b.rb = null;
       clearTimeout(b.tBajo);
       b.tBajo = setTimeout(function () { marcarBajo(b, null); }, 140);
       bucle(b);
@@ -831,8 +905,6 @@
     b.lente.style.removeProperty("scale");
     tabs(b).forEach(function (t) { t.classList.remove("eof-lgp-bajo", "eof-lgp-pop"); });
     b.el.classList.remove("eof-lgp-min", "eof-lgp-mov");
-    b.el.style.removeProperty("--lgp-x");
-    b.el.style.removeProperty("--lgp-y");
     if (b.el.__lgp === b) b.el.__lgp = null;
   }
 

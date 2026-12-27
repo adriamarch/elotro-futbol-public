@@ -23,7 +23,7 @@
     ".acceso-tarjeta,.cm-tarjeta,.acr-tarjeta,.acr-esc-tarjeta,.reco-tarjeta,.res-tarjeta",
     ".entrevista-tarjeta,.gn-tarjeta,.cuenta-tarjeta,.cp-tarjeta,.sa-tarjeta,.form-card,.form-card-resultado",
     ".transp-equipo-card,.transp-kpi,.stats-podio-item,.elim-ronda,.porras-resumen-item,.porras-temporada-item",
-    ".estado-item,.estado-detalle-item,.encuesta-widget,.pa-lateral,.pa-datos li,.co-plan",
+    ".estado-item,.estado-detalle-item,.encuesta-widget,.co-plan",
     '[class*="card"],[class*="tarjeta"]'
   ].join(",");
   var EXCLUIR = 'header,footer,nav,button,input,select,textarea,label,a[role="button"],[hidden],' +

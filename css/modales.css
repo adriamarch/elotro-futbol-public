@@ -419,7 +419,7 @@ body:has(.mam-modal-overlay.mam-abierto){
 .modal-caja textarea:where(:not(:disabled):not(:focus):not([aria-invalid="true"])):hover{
   border-color:color-mix(in srgb, var(--celeste) 55%, var(--borde));
 }
-.modal-caja input:disabled,
+.modal-caja input:where(:not([type=checkbox],[type=radio])):disabled,
 .modal-caja select:disabled,
 .modal-caja textarea:disabled{
   opacity:.6;cursor:not-allowed;background:var(--gris-claro);
@@ -501,7 +501,7 @@ body:has(.mam-modal-overlay.mam-abierto){
 [data-theme="dark"] .modal-caja textarea:where(:not(:disabled)){
   background:var(--panel-fondo-suave,#1a2130);
 }
-[data-theme="dark"] .modal-caja input:disabled,
+[data-theme="dark"] .modal-caja input:where(:not([type=checkbox],[type=radio])):disabled,
 [data-theme="dark"] .modal-caja select:disabled,
 [data-theme="dark"] .modal-caja textarea:disabled,
 [data-theme="dark"] .modal-caja input[readonly]{

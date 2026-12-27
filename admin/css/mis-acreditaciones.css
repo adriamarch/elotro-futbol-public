@@ -107,7 +107,7 @@
 #panel-misAcreditaciones .misacr-chip.pasado{opacity:.7;}
 
 /* Línea de progreso */
-#panel-misAcreditaciones .misacr-pasos{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 6px;padding:0;}
+#panel-misAcreditaciones .misacr-pasos{list-style:none;display:grid;grid-template-columns:repeat(var(--n,3),1fr);margin:18px 0 6px;padding:0;}
 #panel-misAcreditaciones .misacr-pasos li{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:.72rem;font-weight:600;color:var(--ma-suave);}
 #panel-misAcreditaciones .misacr-pasos li::before{content:"";position:absolute;top:7px;right:50%;width:100%;height:3px;background:var(--ma-borde);border-radius:2px;}
 #panel-misAcreditaciones .misacr-pasos li:first-child::before{display:none;}
@@ -140,4 +140,88 @@
   #panel-misAcreditaciones .misacr-item{padding:16px 16px 14px 20px;}
   #panel-misAcreditaciones .misacr-cab-der{flex-direction:row;align-items:center;flex-wrap:wrap;width:100%;}
   #panel-misAcreditaciones .misacr-resumen{grid-template-columns:repeat(2,1fr);}
+}
+
+/* ---------- Confirmación de asistencia (acreditaciones aprobadas) ---------- */
+#panel-misAcreditaciones .misacr-pasos li.baja{color:var(--texto);--c:var(--ma-no);}
+#panel-misAcreditaciones .misacr-pasos li.baja::before{background:var(--ma-no);}
+#panel-misAcreditaciones .misacr-pasos li.baja .misacr-punto{background:var(--ma-no);border-color:var(--ma-no);}
+#panel-misAcreditaciones .misacr-pasos li.actual:last-child .misacr-punto{border-color:var(--ma-pend);}
+#panel-misAcreditaciones .misacr-aviso-asist{display:flex;align-items:center;gap:8px;}
+#panel-misAcreditaciones .misacr-ic-mini{width:16px;height:16px;flex:none;}
+#panel-misAcreditaciones .misacr-ic-asist{width:26px;height:26px;}
+
+#panel-misAcreditaciones .misacr-asist{position:relative;overflow:hidden;margin:0 0 16px;padding:18px;border-radius:18px;border:1px solid var(--ma-borde);background:var(--ma-fondo);}
+#panel-misAcreditaciones .misacr-asist.sin{border-color:color-mix(in srgb,var(--ma-pend) 55%,transparent);background:linear-gradient(135deg,var(--ma-pend-bg),transparent 75%);}
+#panel-misAcreditaciones .misacr-asist.ok{border-color:color-mix(in srgb,var(--ma-ok) 50%,transparent);background:linear-gradient(135deg,var(--ma-ok-bg),transparent 80%);}
+#panel-misAcreditaciones .misacr-asist.no,#panel-misAcreditaciones .misacr-asist-no-form{border-color:color-mix(in srgb,var(--ma-no) 45%,transparent);background:linear-gradient(135deg,var(--ma-no-bg),transparent 80%);}
+#panel-misAcreditaciones .misacr-asist-cab{display:flex;align-items:center;gap:14px;margin:0 0 14px;flex-wrap:wrap;}
+#panel-misAcreditaciones .misacr-asist-cab > div{flex:1;min-width:190px;}
+#panel-misAcreditaciones .misacr-asist-ico{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;flex:none;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.14);}
+#panel-misAcreditaciones .misacr-asist-ico.sin{background:var(--ma-pend);}
+#panel-misAcreditaciones .misacr-asist-ico.ok{background:var(--ma-ok);}
+#panel-misAcreditaciones .misacr-asist-ico.no{background:var(--ma-no);}
+#panel-misAcreditaciones .misacr-asist-ico svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+#panel-misAcreditaciones .misacr-asist-tit{margin:0;font-weight:800;font-size:1.02rem;color:var(--texto);}
+#panel-misAcreditaciones .misacr-asist-ayuda,#panel-misAcreditaciones .misacr-asist-nota{margin:3px 0 0;font-size:.82rem;color:var(--ma-suave);}
+#panel-misAcreditaciones .misacr-asist-nota{margin:0 0 12px;}
+#panel-misAcreditaciones .misacr-asist-res{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-weight:700;font-size:.9rem;}
+#panel-misAcreditaciones .misacr-asist-res.ok{color:var(--ma-ok-fg);}
+#panel-misAcreditaciones .misacr-asist-res.no{color:var(--ma-no-fg);}
+
+#panel-misAcreditaciones .misacr-cuenta{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:800;background:var(--ma-card);border:1px solid var(--ma-borde);color:var(--texto);white-space:nowrap;}
+#panel-misAcreditaciones .misacr-cuenta.urgente{background:var(--ma-pend-bg);color:var(--ma-pend-fg);border-color:transparent;}
+#panel-misAcreditaciones .misacr-cuenta.pasado{opacity:.7;}
+
+/* Dos opciones grandes */
+#panel-misAcreditaciones .misacr-opciones{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+#panel-misAcreditaciones .misacr-opcion{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:16px;border-radius:16px;border:2px solid var(--ma-borde);background:var(--ma-card);color:var(--texto);font:inherit;text-align:left;cursor:pointer;
+  transition:transform .2s var(--ma-curva),border-color .2s,box-shadow .2s,background .2s;}
+#panel-misAcreditaciones .misacr-opcion b{font-size:1rem;}
+#panel-misAcreditaciones .misacr-opcion small{color:var(--ma-suave);font-size:.78rem;}
+#panel-misAcreditaciones .misacr-opcion-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;margin-bottom:6px;transition:transform .25s var(--ma-curva);}
+#panel-misAcreditaciones .misacr-opcion-ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+#panel-misAcreditaciones .misacr-opcion.si .misacr-opcion-ic{background:var(--ma-ok-bg);color:var(--ma-ok-fg);}
+#panel-misAcreditaciones .misacr-opcion.no .misacr-opcion-ic{background:var(--ma-no-bg);color:var(--ma-no-fg);}
+#panel-misAcreditaciones .misacr-opcion.si:hover{border-color:var(--ma-ok);box-shadow:0 10px 24px color-mix(in srgb,var(--ma-ok) 28%,transparent);}
+#panel-misAcreditaciones .misacr-opcion.no:hover{border-color:var(--ma-no);box-shadow:0 10px 24px color-mix(in srgb,var(--ma-no) 24%,transparent);}
+#panel-misAcreditaciones .misacr-opcion:hover{transform:translateY(-3px);}
+#panel-misAcreditaciones .misacr-opcion:hover .misacr-opcion-ic{transform:scale(1.1) rotate(-4deg);}
+#panel-misAcreditaciones .misacr-opcion:active{transform:scale(.98);}
+#panel-misAcreditaciones .misacr-opcion:disabled{opacity:.6;cursor:default;transform:none;}
+#panel-misAcreditaciones .misacr-opcion:focus-visible,#panel-misAcreditaciones .misacr-asist .misacr-btn:focus-visible{outline:3px solid var(--ma-sol);outline-offset:2px;}
+
+/* Botones dentro del bloque (los globales están pensados para la cabecera oscura) */
+#panel-misAcreditaciones .misacr-asist-btns{display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+#panel-misAcreditaciones .misacr-asist .misacr-btn{background:var(--ma-card);color:var(--texto);border:1px solid var(--ma-borde);box-shadow:none;}
+#panel-misAcreditaciones .misacr-asist .misacr-btn-no{background:var(--ma-no);border-color:var(--ma-no);color:#fff;}
+#panel-misAcreditaciones .misacr-asist .misacr-btn-cal{border-color:color-mix(in srgb,var(--ma-ok) 50%,transparent);color:var(--ma-ok-fg);}
+
+/* Motivos */
+#panel-misAcreditaciones .misacr-motivos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+#panel-misAcreditaciones .misacr-motivo{position:relative;cursor:pointer;}
+#panel-misAcreditaciones .misacr-motivo input{position:absolute;opacity:0;pointer-events:none;}
+#panel-misAcreditaciones .misacr-motivo span{display:inline-block;padding:8px 14px;border-radius:999px;font-size:.82rem;font-weight:600;border:1px solid var(--ma-borde);background:var(--ma-card);transition:background .15s,border-color .15s,transform .15s;}
+#panel-misAcreditaciones .misacr-motivo:hover span{transform:translateY(-1px);}
+#panel-misAcreditaciones .misacr-motivo input:checked + span{background:var(--ma-no-bg);border-color:var(--ma-no);color:var(--ma-no-fg);}
+#panel-misAcreditaciones .misacr-motivo input:focus-visible + span{outline:2px solid var(--ma-sol);outline-offset:2px;}
+#panel-misAcreditaciones .misacr-asist-lab{display:block;margin:0 0 4px;font-size:.78rem;font-weight:700;color:var(--ma-suave);}
+#panel-misAcreditaciones .misacr-asist-detalle{width:100%;box-sizing:border-box;margin:0 0 10px;padding:9px 12px;border-radius:10px;border:1px solid var(--ma-borde);background:var(--ma-card);color:var(--texto);font:inherit;resize:vertical;}
+
+/* Marca animada al confirmar */
+#panel-misAcreditaciones .misacr-check-aro{stroke-dasharray:57;stroke-dashoffset:0;}
+#panel-misAcreditaciones .misacr-check-tic{stroke-dasharray:14;stroke-dashoffset:0;}
+#panel-misAcreditaciones .misacr-asist.nueva{animation:misacr-celebra .7s var(--ma-curva);}
+#panel-misAcreditaciones .misacr-asist.nueva .misacr-check-aro{animation:misacr-dibuja .6s ease-out;}
+#panel-misAcreditaciones .misacr-asist.nueva .misacr-check-tic{animation:misacr-dibuja .4s .35s ease-out backwards;}
+#panel-misAcreditaciones .misacr-asist.nueva::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 30px 40px,color-mix(in srgb,var(--ma-ok) 45%,transparent),transparent 60%);animation:misacr-ola 1s ease-out forwards;}
+@keyframes misacr-dibuja{from{stroke-dashoffset:60;}to{stroke-dashoffset:0;}}
+@keyframes misacr-celebra{0%{transform:scale(.97);}50%{transform:scale(1.015);}100%{transform:none;}}
+@keyframes misacr-ola{from{opacity:1;}to{opacity:0;}}
+@media (max-width:560px){
+  #panel-misAcreditaciones .misacr-opciones{grid-template-columns:1fr;}
+  #panel-misAcreditaciones .misacr-opcion{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;}
+  #panel-misAcreditaciones .misacr-opcion-ic{margin:0;}
+  #panel-misAcreditaciones .misacr-asist-btns .misacr-btn{flex:1;justify-content:center;}
+  #panel-misAcreditaciones .misacr-pasos li{font-size:.64rem;}
 }

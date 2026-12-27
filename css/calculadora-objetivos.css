@@ -89,8 +89,8 @@
   box-shadow:0 0 0 3px rgba(209,19,46,.13),0 10px 20px -12px rgba(209,19,46,.6);
 }
 .cobj-chip[aria-pressed=true]::after{transform:scale(1)}
-.cobj-chip[aria-pressed=true] b{color:var(--rojo)}
-.cobj-chip[aria-pressed=true] small{color:var(--rojo);font-weight:600}
+.cobj-chip[aria-pressed=true] b{color:var(--rojo-tinta,var(--rojo))}
+.cobj-chip[aria-pressed=true] small{color:var(--rojo-tinta,var(--rojo));font-weight:600}
 .cobj-chip:focus-visible{outline:2px solid var(--celeste);outline-offset:3px}
 
 /* Stepper: [−] número [+] */
@@ -103,7 +103,7 @@
   -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;
 }
 .cobj-stepper button:last-of-type{
-  color:var(--rojo);border-color:color-mix(in srgb,var(--rojo) 35%,var(--borde));
+  color:var(--rojo-tinta,var(--rojo));border-color:color-mix(in srgb,var(--rojo) 35%,var(--borde));
   background:color-mix(in srgb,var(--rojo) 8%,var(--fondo-alt));
 }
 @media (hover:hover){

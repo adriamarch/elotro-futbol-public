@@ -31,7 +31,7 @@
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const toast = (msg, tipo, ms) => { try { window.EOF.toast(msg, tipo || "info", ms || 3000); } catch { /* sin toast */ } };
 
-  const MEDIO = { nombre: "El Otro Fútbol", web: "elotrofutbol.eu", correo: "contacto@elotrofutbol.media" };
+  const MEDIO = { nombre: "El Otro Fútbol", web: "elotrofutbol.eu", correo: "contacto@elotrofutbol.eu" };
   const CLAVE_LS = "eof_resp_plantillas_v1";
   const INI = "\u0001", FIN = "\u0002"; // delimitan los campos sin rellenar dentro del texto
 

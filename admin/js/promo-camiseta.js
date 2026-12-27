@@ -18,7 +18,7 @@
   const ESPERA_MS = 60 * 1000;           // 1 minuto dentro del panel
   const REINTENTO_MS = 15 * 1000;        // si hay otro aviso delante, se vuelve a intentar
   const CLAVE = "eof_promo_camiseta_2026_12";
-  const IMG_RESPALDO = "/img/promo-camiseta.jpg"; // foto oficial de la tienda, propia del sitio (no depende de Cloudinary)
+  const IMG_RESPALDO = "/img/promo-camiseta.jpg"; // foto oficial de la tienda, propia del sitio (no depende de el almacén de fotos)
 
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -151,7 +151,7 @@
     const el = crear(p);
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add("pc-visible"));
-    // Si la foto del catálogo no carga (p. ej. un 401 de Cloudinary) se usa la foto propia del sitio;
+    // Si la foto del catálogo no carga (p. ej. un 401 de el almacén de fotos) se usa la foto propia del sitio;
     // si tampoco carga, el dibujo de la camiseta, nunca una imagen rota.
     const foto = $(".pc-visual img", el);
     if (foto) foto.addEventListener("error", () => {

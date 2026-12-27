@@ -141,6 +141,7 @@
         </div>
       </div>
 
+      <div class="acr-dup" id="acrDup" role="status" aria-live="polite" hidden></div>
       <div id="acrTurnstile" style="margin:0 0 .8rem"></div>
       <div class="acr-acciones">
         <button type="submit" class="acr-enviar" id="acrBtnEnviar">Enviar solicitud</button>
@@ -619,7 +620,7 @@ async function cargarPartidosEquipo() {
   try {
     const ayer = new Date(Date.now() - 86400000);
     const desde = ayer.getFullYear() + "-" + String(ayer.getMonth() + 1).padStart(2, "0") + "-" + String(ayer.getDate()).padStart(2, "0");
-    const res = await api("/api/results?club=" + encodeURIComponent(equipo) + "&desde_fecha=" + desde + "&limit=100" + (soloCopa ? "&competicion=copa_del_rey" : ""));
+    const res = await api("/api/results?club=" + encodeURIComponent(equipo) + "&desde_fecha=" + desde + "&limit=0" + (soloCopa ? "&competicion=copa_del_rey" : ""));
     if (!res.ok) throw new Error("http " + res.status);
     const data = await res.json();
     partidos = (data.results || [])
@@ -979,6 +980,16 @@ async function enviarSolicitud(datos, forzar) {
       throw new Error(texto + " (código: " + m + ")");
     }
     if (!res.ok) throw new Error(data.error || "No se ha podido enviar la solicitud.");
+    if (data.duplicada) {
+      // El servidor ya tenía esta misma solicitud de esta persona: no se ha duplicado. Se dice, en vez de dar las gracias como si fuera nueva.
+      const dd = dupDatos();
+      dupUltima = { clave: JSON.stringify(dd), duplicada: true, conflicto: false };
+      dupPintar(dupUltima, dd);
+      estado.textContent = "Esta acreditación ya estaba solicitada a tu nombre: no la hemos duplicado.";
+      estado.classList.add("acr-error");
+      return;
+    }
+    dupUltima = null; dupPintar(null);
     firmaPrevia = null; pintarCond();
     vista("gracias");
   } catch (err) {
@@ -1001,7 +1012,7 @@ function cargarContrato() {
       const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + "css/acreditacion-contrato.css?v=15b7d22d"; l.setAttribute("data-acn", "1");
       document.head.appendChild(l);
     }
-    const sc = document.createElement("script"); sc.src = base + "js/acreditacion-contrato.js?v=294e83df";
+    const sc = document.createElement("script"); sc.src = base + "js/acreditacion-contrato.js?v=1959611f";
     sc.onload = () => resolve(!!window.EOFContrato);
     sc.onerror = () => { promesaContrato = null; resolve(false); };
     document.head.appendChild(sc);
@@ -1040,6 +1051,64 @@ $("form").addEventListener("input", () => {
   if (firmaPrevia && normNombre(recoger().nombre) !== normNombre(firmaPrevia.nombre)) { firmaPrevia = null; pintarCond(); }
 });
 
+// ---------- Comprobador anti-duplicados ----------
+// Mientras se rellena, y otra vez antes de pedir la firma, pregunta al servidor si ESTA MISMA persona ya tiene una
+// solicitud viva para este partido y función (duplicada: no se vuelve a guardar) o si OTRA persona ya pidió esa
+// función (conflicto: se avisa al enviar). Es una ayuda: si falla no estorba y el servidor lo comprueba al guardar.
+let dupTimer = null, dupSeq = 0, dupUltima = null; // dupUltima = { clave, duplicada, conflicto }
+function dupDatos() {
+  const d = recoger();
+  return { nombre: d.nombre, email: d.email, dni: d.dni, equipo: d.equipo, tipo_evento: d.tipo_evento, tipo_acreditacion: d.tipo_acreditacion, jornada_partido: d.jornada_partido, fecha_partido: d.fecha_partido };
+}
+function dupListo(d) {
+  const persona = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) || d.dni.replace(/[\s.-]/g, "").length >= 5 || nombreCompletoOk(d.nombre);
+  return !!(d.equipo && d.tipo_acreditacion && (d.jornada_partido || d.fecha_partido) && persona);
+}
+function dupPintar(r, d) {
+  const caja = $("dup");
+  if (!caja) return;
+  caja.textContent = "";
+  if (!r || (!r.duplicada && !r.conflicto)) { caja.hidden = true; caja.className = "acr-dup"; return; }
+  caja.className = "acr-dup " + (r.duplicada ? "acr-dup-repetida" : "acr-dup-ocupada");
+  const ico = document.createElement("span");
+  ico.className = "acr-dup-ico"; ico.setAttribute("aria-hidden", "true"); ico.textContent = r.duplicada ? "✓" : "!";
+  const tx = document.createElement("div");
+  tx.className = "acr-dup-txt";
+  const t = document.createElement("b");
+  t.textContent = r.duplicada ? "Ya tienes esta acreditación solicitada" : "Otra persona ya la ha pedido";
+  const p = document.createElement("p");
+  // Los valores los escribió la persona: siempre con textContent, nunca como HTML.
+  p.textContent = r.duplicada
+    ? "Tu solicitud de " + d.tipo_acreditacion + " para " + d.equipo + " en este partido ya está registrada, así que no hace falta enviarla otra vez."
+    : "Otra persona ya ha solicitado la acreditación de " + d.tipo_acreditacion + " para este partido. Puedes cambiarla o enviarla igualmente, pero lo normal es que el club no la conceda.";
+  tx.append(t, p);
+  caja.append(ico, tx);
+  caja.hidden = false;
+}
+async function dupComprobar() {
+  const d = dupDatos();
+  if (!dupListo(d)) { dupSeq++; dupUltima = null; dupPintar(null); return null; }
+  const clave = JSON.stringify(d);
+  if (dupUltima && dupUltima.clave === clave) return dupUltima;
+  const mi = ++dupSeq;
+  try {
+    const res = await api("/api/acreditaciones/comprobar", {
+      method: "POST",
+      headers: cabecerasAcred({ "Content-Type": "application/json" }),
+      body: JSON.stringify(d),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (mi !== dupSeq) return null; // ha llegado una consulta más reciente
+    if (!res.ok || data.sin_comprobar) { dupPintar(null); return null; }
+    dupUltima = { clave, duplicada: !!data.duplicada, conflicto: !!data.conflicto };
+    dupPintar(dupUltima, d);
+    return dupUltima;
+  } catch (e) { return null; }
+}
+function dupProgramar() { clearTimeout(dupTimer); dupTimer = setTimeout(dupComprobar, 700); }
+$("form").addEventListener("input", dupProgramar);
+$("form").addEventListener("change", dupProgramar);
+
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const estado = $("estado"); estado.textContent = ""; estado.className = "acr-estado";
@@ -1054,6 +1123,14 @@ $("form").addEventListener("submit", async (e) => {
     if (primero) primero.scrollIntoView({ behavior: "smooth", block: "center" });
     estado.textContent = "Revisa los campos marcados en rojo.";
     estado.classList.add("acr-error");
+    return;
+  }
+  // Comprobador anti-duplicados: si esta misma persona ya la tiene pedida, no se firma ni se envía nada.
+  const dup = await dupComprobar();
+  if (dup && dup.duplicada) {
+    estado.textContent = "Esta acreditación ya está solicitada a tu nombre: no hace falta enviarla otra vez.";
+    estado.classList.add("acr-error");
+    const caja = $("dup"); if (caja) caja.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   // Sin firmar el contrato no se envía nada (el servidor lo vuelve a comprobar).

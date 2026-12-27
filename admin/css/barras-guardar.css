@@ -1,0 +1,24 @@
+/* barras-guardar.css — barras flotantes de «Guardar» del panel, todas iguales.
+   Lo que queda por debajo de la barra (y en sus esquinas) es fondo liso: no asoma el formulario por detrás.
+   Se hace con sombras macizas del color de fondo, que no ocupan sitio ni alargan la página. */
+:is(#formArticle .nn-barra,#panel-resultados .barra-acciones-form-principal,.acred-barra,.relleno-auto .relleno-barra-sucia,#subpanel-reuniones .reun-aj-acciones,#subpanel-decoraciones .deco-pie){
+  --bg-tapa:var(--fondo-alt);
+  position:sticky;bottom:12px;border-radius:16px;-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--texto) 7%,transparent),0 10px 0 6px var(--bg-tapa),0 -14px 22px -14px rgba(12,27,46,.28);
+}
+#formArticle .nn-barra,#panel-resultados .barra-acciones-form-principal,html #subpanel-reuniones .reun-aj-acciones,html[data-theme=dark] #subpanel-reuniones .reun-aj-acciones{background:var(--tarjeta)}
+/* Estas dos van dentro de una tarjeta: su fondo es el de la tarjeta. Con overflow:hidden la tarjeta no las dejaba flotar. */
+#panel-resultados .barra-acciones-form-principal{--bg-tapa:var(--tarjeta);background:var(--fondo-alt)}
+.relleno-auto .relleno-barra-sucia{--bg-tapa:var(--tarjeta)}
+#formCardResultado,#rellenoAuto{overflow:clip}
+#subpanel-reuniones .reun-aj-acciones{padding:12px 16px;border:1px solid var(--borde)}
+#formArticle .nn-barra + #msgOk{margin-top:18px}
+/* Con la barra de navegación de abajo: se colocan encima de ella y se tapa todo el hueco. */
+@media(max-width:900px){
+  :is(#formArticle .nn-barra,#panel-resultados .barra-acciones-form-principal,.acred-barra,.relleno-auto .relleno-barra-sucia,#subpanel-reuniones .reun-aj-acciones,#subpanel-decoraciones .deco-pie){
+    bottom:calc(88px + env(safe-area-inset-bottom));
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--texto) 7%,transparent),0 10px 0 6px var(--bg-tapa),0 50px 0 6px var(--bg-tapa),0 calc(92px + env(safe-area-inset-bottom)) 0 6px var(--bg-tapa),0 -14px 22px -14px rgba(12,27,46,.28);
+  }
+}
+/* La del editor de noticias, en móvil, va al final del formulario (como siempre): flotando taparía media pantalla. */
+@media(max-width:720px){#formArticle .nn-barra{position:static;box-shadow:none}}

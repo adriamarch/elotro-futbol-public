@@ -63,11 +63,41 @@
     var r = document.querySelector("input[name=satModo]:checked");
     return r ? r.value : "coche";
   }
+  /* Ventana para elegir el transporte (se abre desde la lista o desde la insignia de la ruta). */
+  var modal = null, modalId = null;
+  function crearModal() {
+    modal = document.createElement("dialog");
+    modal.className = "sat-modal";
+    modal.setAttribute("aria-labelledby", "satModalTit");
+    modal.innerHTML = '<div class="sat-modal-cab"><button type="button" class="sat-modal-x" aria-label="Cerrar">×</button>' +
+      '<span class="sat-modal-escudo"><img alt="" width="56" height="56"></span><h2 id="satModalTit"></h2><p></p></div>' +
+      '<div class="sat-modal-cuerpo"><h3>¿Cómo fuiste?</h3><div class="sat-modal-ops">' +
+      MODOS.map(function (m) {
+        return '<button type="button" data-modo="' + m.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sat-i-' + m.id + '"/></svg><span>' + m.n + "</span></button>";
+      }).join("") + "</div></div>";
+    document.body.appendChild(modal);
+    modal.querySelector("img").addEventListener("error", function () { this.parentNode.hidden = true; });
+    modal.addEventListener("keydown", function (ev) { ev.stopPropagation(); });
+    modal.addEventListener("click", function (ev) {
+      var op = ev.target.closest("button[data-modo]");
+      if (op) { modos[modalId] = op.dataset.modo; guardarModos(); sincronizar(); }
+      if (op || ev.target === modal || ev.target.closest(".sat-modal-x")) modal.close();
+    });
+  }
   function ciclar(id) {
-    var i = MODOS.findIndex(function (m) { return m.id === modos[id]; });
-    modos[id] = MODOS[(i + 1) % MODOS.length].id;
-    guardarModos();
-    sincronizar();
+    var e = porId.get(id);
+    if (!e) return;
+    if (!modal) crearModal();
+    modalId = id;
+    var li = document.querySelector('#mapadLista .mapad-item[data-id="' + id + '"]');
+    var nombre = li && li.querySelector("strong"), km = li && li.querySelector(".mapad-item-km");
+    modal.querySelector("h2").textContent = nombre ? nombre.textContent : e.n;
+    modal.querySelector("p").textContent = [e.c.join(" · "), km ? km.textContent.trim() : ""].filter(Boolean).join(", ");
+    var url = typeof getEscudoUrl === "function" ? getEscudoUrl(e.c[0]) : "", marco = modal.querySelector(".sat-modal-escudo");
+    marco.hidden = !url;
+    if (url) marco.firstChild.src = url;
+    modal.querySelectorAll("button[data-modo]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.modo === modos[id])); });
+    modal.showModal();
   }
 
   /* ---------- puntos: estadio, candado y escudo ---------- */
@@ -112,17 +142,29 @@
       if (!p.querySelector(".sat-marca")) dibujarMarca(p);
     });
   }
+  /* Los escudos van en una capa propia por encima de TODOS los estadios, para que ninguno los tape. */
   function ponerEscudos() {
-    if (typeof getEscudoUrl !== "function") return;
+    var casa = $("mapadEscudoMapa");
+    if (typeof getEscudoUrl !== "function" || !casa) return;
+    var capa = $("satEscudos") || el("g", { id: "satEscudos", "aria-hidden": "true" });
+    if (capa.nextSibling !== casa) casa.parentNode.insertBefore(capa, casa);
+    var antes = {}, ahora = {};
+    Array.prototype.forEach.call(capa.children, function (n) { antes[n.dataset.id] = n; });
     document.querySelectorAll("#mapadPuntos .mapad-punto.on").forEach(function (p) {
-      if (p.querySelector(".sat-escudo")) return;
-      var e = porId.get(p.dataset.id), url = e && e.c && e.c[0] ? getEscudoUrl(e.c[0]) : "";
-      if (!url) return;
-      var g = el("g", { "class": "sat-escudo", transform: "translate(0 -26)" }, p.querySelector(".sat-marca") || p);
-      el("circle", { r: 11.5 }, g);
-      var im = el("image", { x: -8.2, y: -8.2, width: 16.4, height: 16.4, preserveAspectRatio: "xMidYMid meet", href: url }, g);
-      im.addEventListener("error", function () { if (g.parentNode) g.parentNode.removeChild(g); });
+      var id = p.dataset.id, e = porId.get(id), n = antes[id];
+      if (!n) {
+        var url = e && e.c && e.c[0] ? getEscudoUrl(e.c[0]) : "";
+        if (!url) return;
+        n = el("g", { "data-id": id }, capa);
+        var g = el("g", { "class": "sat-escudo", transform: "translate(0 -26)" }, el("g", { "class": "sat-marca" }, n));
+        el("circle", { r: 13 }, g);
+        var im = el("image", { x: -10, y: -10, width: 20, height: 20, preserveAspectRatio: "xMidYMid meet", href: url }, g);
+        im.addEventListener("error", function () { g.style.display = "none"; });
+      }
+      n.setAttribute("transform", p.getAttribute("transform") || "");
+      ahora[id] = true;
     });
+    Array.prototype.slice.call(capa.children).forEach(function (n) { if (!ahora[n.dataset.id]) capa.removeChild(n); });
   }
 
   /* ---------- rutas: insignia de transporte en el centro ---------- */
@@ -217,7 +259,7 @@
     if (obsRutas) obsRutas.disconnect();
     decorarPuntos();
     obsPuntos = new MutationObserver(programar);
-    obsPuntos.observe(gp, { attributes: true, attributeFilter: ["class"], subtree: true });
+    obsPuntos.observe(gp, { attributes: true, attributeFilter: ["class", "transform"], subtree: true });
     var gr = $("mapadRutas");
     if (gr) { obsRutas = new MutationObserver(programar); obsRutas.observe(gr, { childList: true }); }
     programar();

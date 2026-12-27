@@ -1,0 +1,49 @@
+/* Doble verificación del «se puede subir» (Ver noticias): tarjeta flotante al pasar el ratón por la etiqueta (la etiqueta no cambia).
+   Se apoya en las variables del panel (--tarjeta, --borde, --texto, --texto-suave), así que sigue solo el modo claro/oscuro. */
+
+/* ---------- Tarjeta flotante ---------- */
+.dv-pop{
+  position:fixed;z-index:10050;width:min(250px,calc(100vw - 24px));padding:10px 12px 9px;
+  background:var(--tarjeta,#fff);color:var(--texto,#1a1c22);
+  border:1px solid var(--borde,#e7e9ee);border-radius:14px;
+  box-shadow:0 2px 6px rgba(12,27,46,.08),0 18px 40px -10px rgba(12,27,46,.3);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(6px) scale(.97);transform-origin:var(--dv-flecha-x,50%) 0;
+  transition:opacity .14s ease,transform .2s cubic-bezier(.2,.85,.25,1),visibility .14s;
+  font-size:.78rem;line-height:1.35;
+}
+.dv-pop[data-lado="arriba"]{transform:translateY(-6px) scale(.97);transform-origin:var(--dv-flecha-x,50%) 100%;}
+.dv-pop.visible{opacity:1;visibility:visible;transform:none;}
+.dv-pop::before{ /* flecha */
+  content:"";position:absolute;left:calc(var(--dv-flecha-x,50%) - 6px);top:-7px;width:12px;height:12px;
+  background:var(--tarjeta,#fff);border-left:1px solid var(--borde,#e7e9ee);border-top:1px solid var(--borde,#e7e9ee);
+  border-top-left-radius:4px;transform:rotate(45deg);
+}
+.dv-pop[data-lado="arriba"]::before{top:auto;bottom:-7px;transform:rotate(225deg);}
+
+.dv-cab{margin:0 0 8px;font-size:.84rem;font-weight:800;}
+.dv-cab.ok{color:#15803d;}
+.dv-cab.no{color:#b45309;}
+
+.dv-fila{display:flex;align-items:flex-start;gap:8px;padding:5px 0;}
+.dv-fila+.dv-fila{border-top:1px solid var(--borde,#e7e9ee);}
+.dv-fila-ico{
+  flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  color:#fff;background:#16a34a;
+}
+.dv-fila.espera .dv-fila-ico{background:#d97706;}
+.dv-fila.aviso .dv-fila-ico{background:#dc2626;}
+.dv-fila-ico svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.dv-fila-txt{display:flex;flex-direction:column;min-width:0;}
+.dv-fila-txt b{font-weight:700;font-size:.78rem;}
+.dv-fila-txt span{font-size:.72rem;color:var(--texto-suave,#5a6270);}
+.dv-pie{margin:6px 0 0;padding-top:6px;border-top:1px solid var(--borde,#e7e9ee);font-size:.68rem;color:var(--texto-suave,#5a6270);}
+
+/* ---------- Modo oscuro ---------- */
+[data-theme="dark"] .dv-pop{box-shadow:0 2px 6px rgba(0,0,0,.5),0 22px 46px -10px rgba(0,0,0,.75);}
+[data-theme="dark"] .dv-cab.ok{color:#4ade80;}
+[data-theme="dark"] .dv-cab.no{color:#fbbf24;}
+
+@media (prefers-reduced-motion:reduce){
+  .dv-pop{transition:none;}
+}

@@ -1,0 +1,102 @@
+/* Panel > Funcionalidades > Decoraciones */
+#decoRaiz{container:deco/inline-size;--d-v:#c81e3a;--d-verde:#1f9d57}
+.deco-vacio{padding:26px;text-align:center;color:var(--texto-suave)}
+.deco-general{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;padding:18px 20px;border:1px solid var(--borde);border-radius:18px;background:var(--tarjeta);cursor:pointer;transition:background .25s,border-color .25s}
+.deco-general strong{display:block;font-size:1.05rem;color:var(--texto)}
+.deco-general small{font-size:.82rem;color:var(--texto-suave)}
+.deco-general.on{border-color:transparent;background:linear-gradient(120deg,#0f3d2a,#12532f 55%,#7d1428)}
+.deco-general.on strong{color:#fff}.deco-general.on small{color:rgba(255,255,255,.82)}
+.deco-int{position:relative;flex:none;display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+#panel-funcionalidades .deco-int input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.deco-int>span{position:relative;width:48px;height:28px;border-radius:999px;background:#aab3c0;transition:background .2s}
+.deco-int>span:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.deco-int input:checked+span{background:var(--d-verde)}
+.deco-general.on .deco-int input:checked+span{background:#35c777}
+.deco-int input:checked+span:after{transform:translateX(20px)}
+.deco-int input:focus-visible+span{outline:3px solid var(--celeste);outline-offset:2px}
+.deco-cuerpo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.deco-lado{position:sticky;top:16px}
+.deco-lista{display:flex;flex-direction:column;gap:10px;min-width:0}
+.deco-lista.todo-apagado .deco-dibujo{filter:grayscale(1);opacity:.5}
+.deco-ficha{border:1px solid var(--borde);border-radius:16px;background:var(--tarjeta);transition:border-color .2s}
+.deco-ficha:hover,.deco-ficha.abierta{border-color:color-mix(in srgb,var(--d-v) 45%,var(--borde))}
+.deco-cab{display:flex;align-items:center;padding-right:14px}
+.deco-abrir{display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.deco-abrir:focus-visible{outline:2px solid var(--celeste);outline-offset:-2px;border-radius:16px}
+.deco-dibujo{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:14px;background:color-mix(in srgb,var(--d-v) 9%,var(--fondo-alt))}
+.deco-dibujo svg{width:34px;height:auto}
+.deco-nada{fill:none;stroke:var(--texto-suave);stroke-width:1.8}
+.deco-nombre{flex:1;min-width:0}
+.deco-nombre strong{display:block;font-size:.98rem;color:var(--texto);overflow-wrap:anywhere}
+.deco-nombre span{font-size:.82rem;color:var(--texto-suave)}
+.deco-estado{flex:none;padding:4px 10px;border-radius:999px;background:var(--fondo-alt);color:var(--texto-suave);font-size:.74rem;font-weight:600}
+.deco-estado.hoy{background:var(--d-verde);color:#fff}
+.deco-flecha{flex:none;width:20px;height:20px;fill:none;stroke:var(--texto-suave);stroke-width:2;transition:transform .2s}
+.abierta .deco-flecha{transform:rotate(180deg)}
+.deco-ficha.apagada .deco-dibujo{filter:grayscale(1);opacity:.55}
+.deco-editor{padding:16px;border-top:1px solid var(--borde)}
+.deco-campos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#panel-funcionalidades .deco-campo{display:block;min-width:0;margin:0}
+.deco-campo>span:first-child,.deco-elige legend{display:block;margin-bottom:6px;font-size:.8rem;font-weight:600;color:var(--texto)}
+#panel-funcionalidades .deco-campo input,#panel-funcionalidades .deco-campo select{width:100%;min-height:44px;margin:0;padding:0 12px;border:1px solid var(--borde);border-radius:11px;background:var(--fondo);color:var(--texto);font:inherit;font-size:.94rem}
+.deco-fecha{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
+.deco-elige{min-width:0;margin:18px 0 0;padding:0;border:0}
+.deco-elige>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+#panel-funcionalidades .deco-elige label{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;margin:0;padding:10px 4px 8px;border:1.5px solid var(--borde);border-radius:12px;cursor:pointer;text-align:center}
+#panel-funcionalidades .deco-elige input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.deco-elige label:hover{background:var(--fondo-alt)}
+#panel-funcionalidades .deco-elige label:has(input:checked){border-color:var(--d-v);background:color-mix(in srgb,var(--d-v) 9%,var(--tarjeta))}
+.deco-elige label:has(input:focus-visible){outline:2px solid var(--celeste);outline-offset:2px}
+.deco-elige label span{display:grid;place-items:center;height:32px}
+.deco-elige label svg{width:30px;height:30px}
+.deco-elige small{font-size:.7rem;line-height:1.2;color:var(--texto-suave)}
+#panel-funcionalidades .deco-luces{display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 0 0;font-size:.92rem;font-weight:500;color:var(--texto);cursor:pointer}
+#panel-funcionalidades .deco-luces input{width:20px;height:20px;margin:0;accent-color:var(--d-v)}
+.deco-acciones{display:flex;gap:10px;margin-top:10px}
+.deco-acciones a,.deco-acciones button,.deco-serie{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid var(--borde);border-radius:999px;background:var(--tarjeta);color:var(--texto);font:600 .85rem var(--font-text);text-decoration:none;cursor:pointer}
+.deco-acciones a:hover,.deco-serie:hover{background:var(--fondo-alt)}
+.deco-acciones button{color:#c2253b}[data-theme=dark] .deco-acciones button{color:#ff8b99}
+.deco-nueva{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1.5px dashed color-mix(in srgb,var(--texto) 28%,transparent);border-radius:16px;background:none;color:var(--texto);font:600 .92rem var(--font-text);cursor:pointer}
+.deco-nueva:hover{border-color:var(--d-v);background:color-mix(in srgb,var(--d-v) 6%,transparent)}
+.deco-nueva svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.deco-pie{position:sticky;bottom:12px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px;padding:12px 16px;border:1px solid var(--borde);border-radius:16px;background:var(--tarjeta)}
+.deco-pie.pendiente{border-color:#d99a1b;box-shadow:0 8px 26px rgba(12,27,46,.16)}
+.deco-pie .btn-primari{margin:0}.deco-pie .btn-primari:disabled{opacity:.5;cursor:default}
+.deco-aviso{font-size:.86rem;color:var(--texto-suave)}
+.deco-aviso.ok{color:#177a43;font-weight:600}.deco-aviso.mal{color:#c2253b;font-weight:600}
+[data-theme=dark] .deco-aviso.ok{color:#4cd08a}[data-theme=dark] .deco-aviso.mal{color:#ff8b99}
+/* Vista previa: copia pequeña de la cabecera pública, siempre en claro */
+.deco-previa{border:1px solid var(--borde);border-radius:16px;overflow:hidden;background:#fff}
+.deco-pv-barra{padding:7px 14px;background:#0c1b2e;color:#a8dcf5;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deco-pv-cab{display:flex;align-items:center;gap:14px;padding:18px 16px;border-bottom:4px solid #d1132e}
+.deco-pv-logo{position:relative;flex:none}.deco-pv-logo img{display:block;height:62px;width:auto}
+.deco-pv-logo i{position:absolute;right:-15%;top:-17%;width:52%;transform:rotate(16deg)}.deco-pv-logo i svg{display:block;width:100%}
+.deco-pv-cab b{font:700 1.2rem var(--font-tit);color:#0c1b2e}.deco-pv-cab em{font-style:normal;color:#d1132e}
+.deco-pv-nav{position:relative;display:flex;gap:14px;padding:20px 16px 14px;background:#12243c}
+.deco-pv-nav u{width:52px;height:7px;border-radius:4px;background:rgba(255,255,255,.35)}
+.deco-pv-luces{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-around;border-top:1.5px solid #5b6a80}
+.deco-pv-luces i{width:6px;height:9px;border-radius:2px 2px 5px 5px;animation:decoLuz 2.4s infinite}.deco-pv-luces i:nth-child(even){animation-delay:-1.2s}
+@keyframes decoLuz{50%{opacity:.3}}
+.deco-pv-cuerpo{position:relative;display:grid;gap:10px;height:170px;padding:18px 16px;align-content:start;overflow:hidden}
+.deco-pv-cuerpo s{height:11px;border-radius:6px;background:#e6eaf0}.deco-pv-cuerpo s:first-child{height:56px;border-radius:10px}.deco-pv-cuerpo s:last-of-type{width:60%}
+.deco-pv-cuerpo svg{position:absolute;top:-18px;height:auto;animation:decoCae linear infinite}
+@keyframes decoCae{to{transform:translate(18px,205px) rotate(200deg)}}
+.deco-pv-pie{margin:10px 2px 0;font-size:.8rem;color:var(--texto-suave)}
+@container deco (max-width:820px){.deco-cuerpo{grid-template-columns:minmax(0,1fr)}.deco-lado{position:static;order:-1}.deco-pv-cuerpo{height:110px}}
+@container deco (max-width:520px){.deco-campos{grid-template-columns:minmax(0,1fr)}.deco-abrir{flex-wrap:wrap;gap:10px 12px;padding:12px}.deco-estado{order:5;margin-left:64px}.deco-flecha{margin-left:auto}.deco-nombre{flex:1 1 50%}.deco-pie .btn-primari,.deco-pie .deco-serie{flex:1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.deco-pv-cuerpo svg,.deco-pv-luces i{animation:none}.deco-pv-cuerpo svg{top:40%}}
+/* En móvil, por encima de la barra de abajo. */
+@media(max-width:900px){.deco-pie{bottom:calc(88px + env(safe-area-inset-bottom));padding:10px 12px;gap:8px 10px}.deco-pie .btn-primari,.deco-pie .deco-serie{padding-inline:12px;font-size:.82rem;letter-spacing:0}.deco-aviso{flex-basis:100%;order:-1;font-size:.8rem}}
+/* Luto: aparte de lo festivo */
+.deco-luto{margin-bottom:14px;border:1px solid var(--borde);border-radius:18px;background:var(--tarjeta)}
+.deco-luto>summary{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 18px;list-style:none;cursor:pointer}
+.deco-luto>summary::-webkit-details-marker{display:none}
+.deco-luto>summary:focus-visible{outline:2px solid var(--celeste);outline-offset:-2px;border-radius:18px}
+.deco-luto-ico{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:14px;background:#0b0b0d;color:#fff}
+[data-theme=dark] .deco-luto-ico{box-shadow:0 0 0 1px rgba(229,231,235,.28)}
+.deco-luto-ico svg{height:32px;width:auto}
+.deco-luto[open]>summary .deco-flecha{transform:rotate(180deg)}
+.deco-estado.luto-on{background:#0b0b0d;color:#fff}[data-theme=dark] .deco-estado.luto-on{background:#e5e7eb;color:#111}
+.deco-luto-cuerpo{padding:18px;border-top:1px solid var(--borde)}
+@media(max-width:600px){.deco-luto>summary{flex-wrap:wrap;gap:8px 12px;padding:12px 14px}.deco-luto>summary .deco-nombre{flex:1 1 55%}.deco-luto>summary .deco-estado{order:5;margin-left:64px}.deco-luto-cuerpo{padding:14px}}
+@media(max-width:560px){#decoPie>button{flex:1 1 0;width:auto;min-width:0;justify-content:center;line-height:1.2;white-space:normal}}

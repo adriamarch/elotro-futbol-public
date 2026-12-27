@@ -7,24 +7,24 @@
    (antes esperaba a DOMContentLoaded, o sea, a que se ejecutaran todos). cargaPerfilAutor() la recoge de aquí;
    si falla o no existe, hace su carga normal con apiFetch (mismo resultado, solo que más tarde). */
 (function(){try{var id=new URLSearchParams(location.search).get("id");if(!id||!window.fetch)return;
-window.__eofAutorPre={id:id,p:fetch("https://api.elotrofutbol.media/api/autores/"+encodeURIComponent(id),{cache:"no-store"}).then(function(r){return r.ok?r.json().then(function(d){return{status:200,datos:d};}):{status:r.status,datos:null};}).catch(function(){return null;})};}catch(e){}})();
+window.__eofAutorPre={id:id,p:fetch("https://api.elotrofutbol.eu/api/autores/"+encodeURIComponent(id),{cache:"no-store"}).then(function(r){return r.ok?r.json().then(function(d){return{status:200,datos:d};}):{status:r.status,datos:null};}).catch(function(){return null;})};}catch(e){}})();
 </script>
 <script src="js/tema.js?v=65626bb2"></script>
-<script src="/js/luto.js?v=d35f2c3c" defer></script>
-<script src="js/preferencias.js?v=7a5d996d"></script>
+<script src="/js/luto.js?v=e6f0670f" defer></script>
+<script src="/js/temporada.js?v=dfd36bcf" defer></script>
+<script src="js/preferencias.js?v=d8072fc7"></script><link rel="stylesheet" href="css/idioma.css?v=a00f7675"><script src="js/idioma.js?v=65fde919"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
-if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=b5004788"><\/script>');}
-else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.async=true;document.head.appendChild(s);}})();
+if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=2fcf6830"><\/script>');}
+else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.async=true;document.head.appendChild(s);}})();
 </script>
-<script src="/js/cargando.js?v=4a5cb1bc"></script>
+<script src="/js/cargando.js?v=39187328"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <style id="sin-zoom-doble-toque">html,body{touch-action:manipulation}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.elotrofutbol.media" crossorigin>
-<link rel="preconnect" href="https://res.cloudinary.com">
+<link rel="preconnect" href="https://api.elotrofutbol.eu" crossorigin>
 <title id="pageTitle">Autor — ELOTROFÚTBOLTV</title>
 <meta property="og:image" content="https://elotrofutbol.eu/img/og-default.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,18 +33,19 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=ca493325">
+<link rel="stylesheet" href="css/style.css?v=b2dd37ed">
+<link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 <link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
 <link rel="stylesheet" href="css/foco.css?v=c8652610">
-<link rel="stylesheet" href="css/perfil-autor-mejoras.css?v=3c119b49">
-<link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
-<script src="js/app-movil.js?v=894e6296" defer></script>
+<link rel="stylesheet" href="css/perfil-autor-mejoras.css?v=2f289dc9">
+<link rel="stylesheet" href="css/app-movil.css?v=3bb63728">
+<script src="js/app-movil.js?v=0b66fecf" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="css/proteccion-copia.css?v=bebad1ae">
 <link rel="stylesheet" href="css/animaciones-web.css?v=96e0f44d">
-<link rel="stylesheet" href="css/mejoras-globales.css?v=2cf9c6dc">
+<link rel="stylesheet" href="css/mejoras-globales.css?v=1786b165">
 </head>
 <body>
 
@@ -58,7 +59,6 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
       <div class="pa-identidad" aria-hidden="true">
         <div class="pa-avatar-wrap"><span class="pa-avatar pa-sk"></span></div>
         <div class="pa-id-texto">
-          <span class="pa-sk pa-sk-rol"></span>
           <span class="pa-sk pa-sk-nombre"></span>
           <span class="pa-sk pa-sk-linea"></span>
           <div class="pa-sk-chips"><span class="pa-sk"></span><span class="pa-sk"></span></div>
@@ -73,7 +73,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
         </div>
         <div class="pa-lateral">
           <span class="pa-sk pa-sk-h2"></span>
-          <div class="pa-datos"><span class="pa-sk pa-sk-dato"></span><span class="pa-sk pa-sk-dato"></span><span class="pa-sk pa-sk-dato"></span><span class="pa-sk pa-sk-dato"></span></div>
+          <span class="pa-sk pa-sk-p"></span><span class="pa-sk pa-sk-p"></span><span class="pa-sk pa-sk-p"></span>
         </div>
       </div>
     </div>
@@ -88,51 +88,19 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 
 <div id="site-footer"></div>
 
-<script src="js/ui-alertas.js?v=4339c846"></script>
+<script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
-<script src="js/config.js?v=b78b3277"></script>
-<script src="js/seo.js?v=6ba12bbb"></script>
+<script src="js/config.js?v=6cc1c766"></script>
+<script src="js/seo.js?v=32aed145"></script>
 <script src="js/clubs.js?v=66edcfe5"></script>
-<script src="js/lector-auth.js?v=9a1c7f1f"></script>
-<script src="js/lecturas.js?v=e2c5de3f"></script>
-<script src="js/layout.js?v=acab4dd3"></script>
+<script src="js/lector-auth.js?v=adb2f3dc"></script>
+<script src="js/lecturas.js?v=a7dcc3c7"></script>
+<script src="js/layout.js?v=5a79f392"></script>
 <script src="js/cookies.js?v=e910b476"></script>
-<script src="js/ads.js?v=132a7b89-colapso1"></script>
-<script src="js/main.js?v=e03866c3"></script>
+<script src="js/ads.js?v=261c4dc2"></script>
+<script src="js/antiadblock.js?v=3507c017"></script>
+<script src="js/main.js?v=4b79d5d4"></script>
 <script>
-// Cifras de "Actividad": cuentan de 0 al valor al entrar en pantalla (sin movimiento si el sistema lo pide).
-function animarCifras(raiz) {
-  const els = raiz.querySelectorAll(".pa-cifra[data-n]");
-  if (!els.length) return;
-  if (!("IntersectionObserver" in window) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-  const t0 = performance.now();
-  const contar = (el) => {
-    const fin = Number(el.dataset.n);
-    if (!isFinite(fin) || fin <= 0) { el.textContent = (fin || 0).toLocaleString("es-ES"); return; }
-    const dur = Math.min(1300, 550 + Math.log10(fin + 1) * 220);
-    const ini = performance.now();
-    const paso = (t) => {
-      const p = Math.min((t - ini) / dur, 1);
-      el.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))).toLocaleString("es-ES");
-      if (p < 1) requestAnimationFrame(paso);
-    };
-    requestAnimationFrame(paso);
-  };
-  const hechos = new Set();
-  const io = new IntersectionObserver((entradas) => {
-    entradas.forEach((e) => {
-      if (!e.isIntersecting) return;
-      io.unobserve(e.target);
-      hechos.add(e.target);
-      // las cifras que ya están a la vista esperan a que termine la entrada de la ficha
-      setTimeout(() => contar(e.target), Math.max(0, 650 - (performance.now() - t0)));
-    });
-  }, { threshold: 0.6 });
-  els.forEach((el) => { el.textContent = "0"; io.observe(el); });
-  // red de seguridad: si algo no llegó a observarse, se deja el valor real
-  setTimeout(() => els.forEach((el) => { if (!hechos.has(el)) el.textContent = Number(el.dataset.n).toLocaleString("es-ES"); }), 6000);
-}
-
 let paEsqueleto = null;
 async function cargaPerfilAutor() {
   const id = new URLSearchParams(location.search).get("id");
@@ -175,7 +143,7 @@ async function cargaPerfilAutor() {
       });
       return;
     }
-    const { autor, articulos, galerias, fotos_sin_partido, fotos_total, estadisticas, destacado, mas_leidas } = datos;
+    const { autor, articulos, galerias, fotos_sin_partido, fotos_total, estadisticas, destacado, mas_leidas, reconocimientos } = datos;
     fijarSeoBasico({
       titulo: `${autor.nombre} — ELOTROFÚTBOLTV`,
       descripcion: autor.bio || (autor.cargo ? `${autor.nombre}, ${autor.cargo} en ELOTROFÚTBOLTV.` : `Perfil de ${autor.nombre}, autor en ELOTROFÚTBOLTV.`),
@@ -208,7 +176,7 @@ async function cargaPerfilAutor() {
     // Avatar: foto con su foco, o iniciales si no hay foto (o si falla al cargar).
     const inicialesAutor = escapeHtml(iniciales(nombre) || "?");
     const avatarInterior = autor.avatar_url
-      ? `<img${EOF_FOCO.attrs(autor.avatar_foco, "pa-avatar")} src="${urlExternaSegura(cloudinaryOptimizada(autor.avatar_url, 340))}" alt="${escapeHtml(nombre)}" width="170" height="170" onload="this.classList.add('ok')" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className:'pa-avatar pa-avatar-iniciales', textContent:'${inicialesAutor}'}))">`
+      ? `<img${EOF_FOCO.attrs(autor.avatar_foco, "pa-avatar")} src="${urlExternaSegura(fotoOptimizada(autor.avatar_url, 340))}" alt="${escapeHtml(nombre)}" width="170" height="170" onload="this.classList.add('ok')" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className:'pa-avatar pa-avatar-iniciales', textContent:'${inicialesAutor}'}))">`
       : `<span class="pa-avatar pa-avatar-iniciales" aria-hidden="true">${inicialesAutor}</span>`;
     const avatarHTML = `<span class="pa-avatar-wrap">${avatarInterior}</span>`;
 
@@ -228,70 +196,94 @@ async function cargaPerfilAutor() {
 
     // Experiencia: cada línea escrita en el panel pasa a ser un punto de la línea de tiempo.
     const lineasExperiencia = String(autor.experiencia || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const experienciaHTML = lineasExperiencia.length
-      ? `<ol class="pa-linea">${lineasExperiencia.map((l, i) => `<li style="--i:${i}">${escapeHtml(l)}</li>`).join("")}</ol>`
-      : `<p class="pa-vacio">No hay experiencias previas.</p>`;
+    const experienciaHTML = `<ol class="pa-linea">${lineasExperiencia.map((l, i) => `<li style="--i:${i}">${escapeHtml(l)}</li>`).join("")}</ol>`;
 
     // Actividad, calculada con las noticias recientes que devuelve la API.
+    // La API manda "AAAA-MM-DD HH:MM:SS" en UTC; Safari no entiende el espacio.
+    const aFecha = (t) => { const v = String(t || "").trim().replace(" ", "T"); return new Date(/T/.test(v) && !/(Z|[+-]\d\d:?\d\d)$/.test(v) ? v + "Z" : v); };
     const hace = (fecha) => {
       const dias = Math.floor((Date.now() - fecha.getTime()) / 86400000);
       if (dias <= 0) return "Hoy";
       if (dias === 1) return "Ayer";
       if (dias < 7) return `Hace ${dias} días`;
       if (dias < 30) { const s = Math.floor(dias / 7); return `Hace ${s} ${s === 1 ? "semana" : "semanas"}`; }
-      return formatFecha(fecha.toISOString());
+      return fecha.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
     };
-    const fechas = lista.map((a) => new Date(a.fecha_publicacion)).filter((d) => !isNaN(d.getTime())).sort((a, b) => b - a);
+    const fechas = lista.map((a) => aFecha(a.fecha_publicacion)).filter((d) => !isNaN(d.getTime())).sort((a, b) => b - a);
     const cuentaCat = {};
     lista.forEach((a) => { if (a.categoria) cuentaCat[a.categoria] = (cuentaCat[a.categoria] || 0) + 1; });
     const secciones = Object.entries(cuentaCat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([cat]) => cat);
     const nf = (n) => Number(n).toLocaleString("es-ES");
-    // La cifra visible cuenta de 0 al valor; lectores de pantalla leen el valor final.
-    const cifra = (n) => `<strong class="pa-cifra" data-n="${Number(n) || 0}" aria-hidden="true">${nf(n)}</strong><span class="pa-sr">${nf(n)}</span>`;
     const ETIQUETA_TIPO = { noticia: "Noticias", cronica: "Crónicas", previa: "Previas", opinion: "Opinión", entrevista: "Entrevistas", analisis: "Análisis", reportaje: "Reportajes" };
     const nombreTipo = (t) => ETIQUETA_TIPO[t] || (String(t || "").charAt(0).toUpperCase() + String(t || "").slice(1).replace(/_/g, " "));
     const stats = estadisticas && estadisticas.articulos_total > 0 ? estadisticas : null;
-    const desdeTxt = stats && stats.primera_publicacion && !isNaN(new Date(stats.primera_publicacion).getTime())
-      ? new Date(stats.primera_publicacion).toLocaleDateString("es-ES", { month: "short", year: "numeric" }) : "";
-    const ultimaFecha = stats && stats.ultima_publicacion ? new Date(stats.ultima_publicacion) : null;
-    const lateralStatsHTML = stats
-      ? `<aside class="pa-lateral" aria-label="Actividad de ${escapeHtml(nombre)}">
-          <h2 class="pa-h2">Actividad</h2>
-          <ul class="pa-datos">
-            <li>${cifra(stats.articulos_total)}<span>Publicaciones</span></li>
-            ${stats.lecturas_total ? `<li>${cifra(stats.lecturas_total)}<span>Lecturas</span></li>` : ""}
-            ${esFotografo && fotos_total ? `<li>${cifra(fotos_total)}<span>Fotos publicadas</span></li>` : ""}
-            ${desdeTxt ? `<li><strong class="pa-cifra pa-cifra-texto">${escapeHtml(desdeTxt)}</strong><span>Publicando desde</span></li>` : ""}
-            <li><strong class="pa-cifra pa-cifra-texto">${ultimaFecha && !isNaN(ultimaFecha.getTime()) ? escapeHtml(hace(ultimaFecha)) : "—"}</strong><span>Última publicación</span></li>
-          </ul>
-          ${(stats.por_tipo || []).length > 1 || ((stats.por_tipo || [])[0] && (stats.por_tipo[0].tipo !== "noticia")) ? `<h3 class="pa-h3">Qué publica</h3>
-          <ul class="pa-secciones">${stats.por_tipo.map((t) => `<li>${escapeHtml(nombreTipo(t.tipo))} · ${nf(t.n)}</li>`).join("")}</ul>` : ""}
-          ${(stats.por_categoria || []).length ? `<h3 class="pa-h3" style="margin-top:18px">Secciones en las que escribe</h3>
-          <ul class="pa-secciones">${stats.por_categoria.map((c) => `<li>${escapeHtml(categoriaLabel(c.categoria))} · ${nf(c.n)}</li>`).join("")}</ul>` : ""}
-        </aside>`
-      : "";
-    const lateralHTML = lateralStatsHTML ? lateralStatsHTML : (esFotografo && !lista.length && fotos_total)
-      ? `<aside class="pa-lateral" aria-label="Actividad de ${escapeHtml(nombre)}">
-          <h2 class="pa-h2">Actividad</h2>
-          <ul class="pa-datos">
-            <li>${cifra(fotos_total)}<span>Fotos publicadas</span></li>
-            <li>${cifra(listaGalerias.length)}<span>Partidos fotografiados</span></li>
-          </ul>
-        </aside>`
-      : lista.length
-      ? `<aside class="pa-lateral" aria-label="Actividad de ${escapeHtml(nombre)}">
-          <h2 class="pa-h2">Actividad</h2>
-          <ul class="pa-datos">
-            <li>${cifra(lista.length)}<span>Noticias recientes</span></li>
-            <li><strong class="pa-cifra pa-cifra-texto">${fechas.length ? escapeHtml(hace(fechas[0])) : "—"}</strong><span>Última publicación</span></li>
-          </ul>
-          ${secciones.length ? `<h3 class="pa-h3">Secciones en las que escribe</h3>
-          <ul class="pa-secciones">${secciones.map((cat) => `<li>${escapeHtml(categoriaLabel(cat))}</li>`).join("")}</ul>` : ""}
-        </aside>`
-      : `<aside class="pa-lateral" aria-label="Actividad de ${escapeHtml(nombre)}">
-          <h2 class="pa-h2">Actividad</h2>
-          <p class="pa-vacio">Todavía no ha publicado noticias.</p>
-        </aside>`;
+    const desdeTxt = stats && stats.primera_publicacion && !isNaN(aFecha(stats.primera_publicacion).getTime())
+      ? aFecha(stats.primera_publicacion).toLocaleDateString("es-ES", { month: "short", year: "numeric" }) : "";
+    const ultimaFecha = stats && stats.ultima_publicacion ? aFecha(stats.ultima_publicacion) : null;
+    // Banda de cifras bajo el nombre. Solo salen las que existen.
+    const cifras = [];
+    const pon = (nombreCifra, valor) => { if (valor) cifras.push(`<div><dt>${nombreCifra}</dt><dd>${escapeHtml(String(valor))}</dd></div>`); };
+    if (stats) pon("Publicaciones", nf(stats.articulos_total));
+    else if (lista.length) pon("Noticias recientes", nf(lista.length));
+    if (stats && stats.lecturas_total) pon("Lecturas", nf(stats.lecturas_total));
+    if (esFotografo && fotos_total) pon("Fotos publicadas", nf(fotos_total));
+    if (esFotografo && listaGalerias.length) pon("Partidos fotografiados", nf(listaGalerias.length));
+    pon("Publica desde", desdeTxt);
+    const ultima = ultimaFecha && !isNaN(ultimaFecha.getTime()) ? ultimaFecha : fechas[0];
+    if (ultima) pon("Última publicación", hace(ultima));
+    const cifrasHTML = cifras.length ? `<dl class="pa-cifras">${cifras.join("")}</dl>` : "";
+
+    // Reparto de lo publicado por tipo y por sección, con barras proporcionales.
+    const reparto = (titulo, filas) => {
+      if (!filas.length) return "";
+      const max = Math.max(...filas.map((f) => f.n), 1);
+      return `<section><h2 class="pa-h2">${titulo}</h2><ul class="pa-reparto">${filas.map((f) =>
+        `<li><span>${escapeHtml(f.t)}</span><b>${nf(f.n)}</b><i style="--p:${Math.max(2, Math.round(f.n / max * 100))}%" aria-hidden="true"></i></li>`).join("")}</ul></section>`;
+    };
+    const porSeccion = stats ? (stats.por_categoria || []).map((c) => ({ t: categoriaLabel(c.categoria), n: c.n })) : secciones.map((c) => ({ t: categoriaLabel(c), n: cuentaCat[c] }));
+    const porTipo = stats ? (stats.por_tipo || []).map((t) => ({ t: nombreTipo(t.tipo), n: t.n })) : [];
+    const lateralInterior = reparto("Secciones en las que escribe", porSeccion) + (porTipo.length > 1 ? reparto("Qué publica", porTipo) : "");
+    const lateralHTML = lateralInterior ? `<aside class="pa-lateral">${lateralInterior}</aside>` : "";
+    const principalHTML = [
+      autor.bio ? `<section class="pa-bloque"><h2 class="pa-h2">Sobre ${escapeHtml(primerNombre)}</h2><p class="pa-bio">${escapeHtml(autor.bio)}</p></section>` : "",
+      lineasExperiencia.length ? `<section class="pa-bloque"><h2 class="pa-h2">Experiencia previa</h2>${experienciaHTML}</section>` : "",
+    ].join("");
+
+    // Reconocimientos del mes: cuántas veces y en qué meses ha sido Redactor/a o Fotógrafo/a del mes.
+    const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const premios = (Array.isArray(reconocimientos) ? reconocimientos : []).filter((r) => r && /^\d{4}-(0[1-9]|1[0-2])$/.test(r.mes));
+    const ICONO_COPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+    const ICONO_CAMARA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+    const veces = (n) => `${n} ${n === 1 ? "vez" : "veces"}`;
+    const grupos = [
+      { tipo: "redactor", titulo: "Redactor/a del mes", icono: ICONO_COPA },
+      { tipo: "foto", titulo: "Fotógrafo/a del mes", icono: ICONO_CAMARA },
+    ].map((g) => ({ ...g, lista: premios.filter((r) => r.tipo === g.tipo) })).filter((g) => g.lista.length);
+    const ultimoPremio = premios.reduce((m, r) => (r.mes > m ? r.mes : m), "");
+    const VISIBLES = 12;
+    const mesPremio = (r, i) => {
+      const cuando = `<span class="pa-premio-mes">${MESES[Number(r.mes.slice(5)) - 1]}</span><span class="pa-premio-anio">${r.mes.slice(0, 4)}</span>`;
+      const src = r.foto ? urlExternaSegura(fotoOptimizada(r.foto.url, 480, nombre)) : "";
+      const n = Number(r.publicaciones) || 0;
+      return `<li class="pa-premio${src ? " pa-premio-foto" : ""}${r.mes === ultimoPremio ? " pa-premio-ultimo" : ""}" style="--i:${Math.min(i, 8)}"${i >= VISIBLES ? " hidden" : ""}>
+        ${src ? `<span class="pa-premio-img"><img${EOF_FOCO.attrs(r.foto.foco, "")} src="${src}" alt="${escapeHtml(r.foto.titulo || "Foto del mes")}" loading="lazy" decoding="async" onerror="this.closest('.pa-premio').classList.remove('pa-premio-foto');this.parentNode.remove()"></span>` : ""}
+        <span class="pa-premio-txt">${cuando}
+        ${r.tipo === "redactor" && n ? `<span class="pa-premio-dato">${n} ${n === 1 ? "publicación" : "publicaciones"}</span>` : ""}
+        ${r.foto && r.foto.titulo ? `<span class="pa-premio-dato">${escapeHtml(r.foto.titulo)}</span>` : ""}</span>
+      </li>`;
+    };
+    const premiosHTML = grupos.length ? `<section class="pa-premios" id="reconocimientos" aria-labelledby="paPremiosTit">
+          <h2 class="pa-h2" id="paPremiosTit">Reconocimientos</h2>
+          <div class="pa-premios-grupos">${grupos.map((g) => `<div class="pa-premios-grupo">
+            <div class="pa-premios-cab">
+              <span class="pa-medalla">${g.icono}</span>
+              <div><h3 class="pa-premios-tit">${g.titulo}</h3><p class="pa-premios-veces">${veces(g.lista.length)}</p></div>
+            </div>
+            <ol class="pa-premios-lista">${g.lista.map(mesPremio).join("")}</ol>
+            ${g.lista.length > VISIBLES ? `<button type="button" class="pa-premios-mas" onclick="this.previousElementSibling.querySelectorAll('[hidden]').forEach(n=>n.hidden=false);this.remove()">Ver todos</button>` : ""}
+          </div>`).join("")}</div>
+        </section>` : "";
+    const insigniasHTML = grupos.map((g) => `<a class="pa-insignia" href="${escapeHtml(location.pathname + location.search)}#reconocimientos">${g.icono}<span>${g.titulo}</span><b aria-label="${veces(g.lista.length)}">×${g.lista.length}</b></a>`).join("");
 
     cont.innerHTML = `
       <section class="pa-ficha pa-in" aria-labelledby="paNombre">
@@ -299,30 +291,20 @@ async function cargaPerfilAutor() {
         <div class="pa-identidad">
           ${avatarHTML}
           <div class="pa-id-texto">
-            <span class="pa-rol">${esFotografo ? "Fotógrafo" : "Autor"}</span>
             <h1 class="pa-nombre" id="paNombre">${escapeHtml(nombre)}</h1>
-            ${(autor.cargo || autor.ciudad) ? `<p class="pa-subtitulo">${autor.cargo ? `<span class="pa-cargo">${escapeHtml(autor.cargo)}</span>` : ""}${autor.ciudad ? `<span class="pa-ciudad"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>${escapeHtml(autor.ciudad)}</span>` : ""}</p>` : ""}
+            ${`<p class="pa-subtitulo"><span class="pa-cargo">${escapeHtml(autor.cargo || (esFotografo ? "Fotógrafo/a" : "Autor/a"))}</span>${autor.ciudad ? `<span class="pa-ciudad"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>${escapeHtml(autor.ciudad)}</span>` : ""}</p>`}
             ${equipos.length ? `<ul class="pa-clubes" aria-label="Clubes que sigue">${equipos.map(clubHTML).join("")}</ul>` : ""}
+            ${insigniasHTML ? `<div class="pa-insignias">${insigniasHTML}</div>` : ""}
           </div>
           ${redesHTML ? `<div class="pa-redes" aria-label="Redes sociales">${redesHTML}</div>` : ""}
         </div>
-        <div class="pa-cuerpo">
-          <div class="pa-principal">
-            <section class="pa-bloque">
-              <h2 class="pa-h2">Sobre ${escapeHtml(primerNombre)}</h2>
-              ${autor.bio
-                ? `<p class="pa-bio">${escapeHtml(autor.bio)}</p>`
-                : `<p class="pa-vacio">Este autor todavía no ha añadido una presentación.</p>`}
-            </section>
-            <section class="pa-bloque">
-              <h2 class="pa-h2">Experiencia previa</h2>
-              ${experienciaHTML}
-            </section>
-          </div>
+        ${cifrasHTML}
+        ${premiosHTML}
+        ${principalHTML || lateralHTML ? `<div class="pa-cuerpo${principalHTML && lateralHTML ? "" : " pa-cuerpo-uno"}">
+          ${principalHTML ? `<div class="pa-principal">${principalHTML}</div>` : ""}
           ${lateralHTML}
-        </div>
+        </div>` : ""}
       </section>`;
-    animarCifras(cont);
 
     // Noticia destacada (la que la propia persona fija) y lo más leído de su firma.
     const destWrap = document.getElementById("destacadosAutorWrap");
@@ -337,7 +319,7 @@ async function cargaPerfilAutor() {
     const galeriasWrap = document.getElementById("galeriasAutorWrap");
     if (galeriasWrap && (listaGalerias.length || listaOtrasFotos.length)) {
       const imgFoto = (f, clase, ancho) => {
-        const src = urlExternaSegura(cloudinaryOptimizada(f.url, ancho, f.autor_nombre || nombre));
+        const src = urlExternaSegura(fotoOptimizada(f.url, ancho, f.autor_nombre || nombre));
         return src ? `<img${EOF_FOCO.attrs(f.foco, clase)} src="${src}" alt="${escapeHtml(f.titulo || ("Foto de " + nombre))}" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.classList.add('err')">` : "";
       };
       const escudoMini = (equipo, url) => {
@@ -394,6 +376,6 @@ document.addEventListener("DOMContentLoaded", cargaPerfilAutor);
 </script>
 <script src="js/proteccion-copia.js?v=3a8bf3dd" defer></script>
 <script src="js/animaciones-web.js?v=af76e080" defer></script>
-<script src="js/foco-luz.js?v=0539f61b" defer></script>
+<script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
 </body>
 </html>

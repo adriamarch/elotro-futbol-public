@@ -2,10 +2,10 @@
 // cuenta (el subdominio workers.dev): ese subdominio se
 // ha desactivado solo más de una vez sin que nadie lo tocara, dejando la
 // API entera inalcanzable hasta reactivarlo a mano en el dashboard de
-// Cloudflare. api.elotrofutbol.media es una ruta ([[routes]] en
+// Cloudflare. api.elotrofutbol.eu es una ruta ([[routes]] en
 // worker/wrangler.toml) sobre un dominio que gestionamos nosotros, así
 // que no depende de esa configuración de cuenta.
-const API_URL = "https://api.elotrofutbol.media";
+const API_URL = "https://api.elotrofutbol.eu";
 
 // URL de la API secundaria (Railway), usada como respaldo por apiFetch()
 // cuando la primaria no responde. Se puede sobrescribir definiendo
@@ -13,7 +13,9 @@ const API_URL = "https://api.elotrofutbol.media";
 // archivo (por ejemplo, para apuntar a un entorno de pruebas distinto),
 // pero por defecto ya viene puesta aquí para que el failover funcione
 // nada más desplegar, sin tener que tocar cada HTML uno a uno.
-const API_URL_SECUNDARIA_POR_DEFECTO = "https://elotro-futbol-api-production.up.railway.app";
+// Respaldo = el MISMO worker por el otro dominio (api.elotrofutbol.eu): si api.elotrofutbol.eu
+// no responde, las lecturas se reintentan solas en .eu (y el circuito vuelve a probar la primaria).
+const API_URL_SECUNDARIA_POR_DEFECTO = "https://api.elotrofutbol.eu";
 
 // API SECUNDARIA DESACTIVADA (oct-2026): el servicio de Railway ya no se
 // usa. Con SECUNDARIA_ACTIVA = false, SECONDARY_API queda vacía y todo el
@@ -72,6 +74,9 @@ if (typeof window !== "undefined") {
 //     y confiar de nuevo en ella. Esto evita el parpadeo PRIMARY/SECONDARY/
 //     PRIMARY/SECONDARY si la primaria está inestable en vez de caída.
 const EOF_API_TIMEOUT_MS = 8000;
+// Timeout del intento a la SECUNDARIA cuando la petición usa el timeout por defecto: si su dominio está
+// bloqueado por un ISP (timeout de conexión), se falla en 4 s en vez de 8.
+const EOF_SECONDARY_TIMEOUT_MS = 4000;
 const EOF_CIRCUIT_FAILS_TO_OPEN = 3;
 const EOF_CIRCUIT_OPEN_MS = 30000;
 const EOF_CIRCUIT_OKS_TO_CLOSE = 2;
@@ -282,7 +287,7 @@ async function apiFetch(path, options = {}) {
   }
 
   eofApiState.activa = "SECONDARY";
-  return eofFetchConTimeout(`${SECONDARY_API}${path}`, options, timeoutPeticion);
+  return eofFetchConTimeout(`${SECONDARY_API}${path}`, options, timeoutPeticion === EOF_API_TIMEOUT_MS ? EOF_SECONDARY_TIMEOUT_MS : timeoutPeticion);
 }
 
 // Se expone también como window.eofApiFetch (además de la función global
@@ -370,6 +375,7 @@ const PATROCINADORES = [
   // haya, más lleno se ve el carrusel — no hay límite.
   { nombre: "TarrakoStore", logo: "img/patrocinadores/TarrakoStore.webp", url: "https://tarrako.store", destacado: true },
   { nombre: "NàsticExpress", logo: "img/patrocinadores/NasticExpress.webp", url: "https://www.instagram.com/nastic.express/" },
+  { nombre: "Camiseta Fútbol Barata", logo: "img/patrocinadores/CamisetaFutbolBarata.webp", url: "https://www.instagram.com/camisetafutbolbarata/" },
 ];
 
 const CATEGORIES = {
@@ -436,73 +442,15 @@ function urlNoticia(categoria, slug) {
   return `/futbol/${categoriaUrlSlug(categoria)}/${encodeURIComponent(slug)}`;
 }
 
-// ---------- Cuentas de Cloudinary CAÍDAS (respaldo visual) ----------
-// Si una cuenta de Cloudinary se desactiva (p. ej. por pasarse del plan gratis), TODAS sus
-// imágenes responden 401 y la web se llena de iconos rotos y huecos vacíos. Apuntando aquí su
-// cloud name, la web deja de pedirle imágenes (cero errores 401, páginas más rápidas) y pinta
-// en su lugar la imagen de respaldo del sitio. Además, cualquier imagen de Cloudinary que
-// falle (esté o no en esta lista) se sustituye automáticamente por el respaldo.
-// Cuando la cuenta vuelva a funcionar (o se migre), basta con quitarla de esta lista.
-const EOF_CLOUDS_CAIDAS = [];
+// ---------- Imagen de respaldo para fotos que no cargan ----------
 const EOF_IMG_RESPALDO = "/img/sin-imagen-v2.svg";
 const EOF_IMG_RESPALDO_MINI = "/img/sin-imagen-mini-v2.svg";   // para avatares y miniaturas (< 140 px)
 function imgRespaldo(ancho) { return ancho && ancho < 140 ? EOF_IMG_RESPALDO_MINI : EOF_IMG_RESPALDO; }
 
-// Proxy con caché propio (ver proxyImagenCloudinary en _worker.js): las imágenes se piden a
-// Cloudinary UNA vez por variante y después salen de la caché de Cloudflare. Así se gastan
-// muchísimos menos créditos/ancho de banda y, si Cloudinary se cae o se desactiva, lo que ya
-// estaba en caché sigue sirviéndose. Poner a false para pedir directamente a Cloudinary.
-const EOF_IMG_PROXY = true;
-const EOF_CLOUDINARY_HOST = "https://res.cloudinary.com/";
-
-// Autodetección: si una cuenta falla 3 veces SIN servir ni una imagen, se considera caída
-// durante 30 min en ese navegador (se vuelve a probar sola). No hace falta tocar nada.
-const EOF_CAIDA_AUTO_MS = 30 * 60 * 1000;
-const EOF_CAIDA_LS = "eof_cloud_caida";
-function cloudDeUrl(url) {
-  const m = /(?:res\.cloudinary\.com|\/_img)\/([^\/]+)\//.exec(url || "");
-  return m ? m[1] : "";
-}
-function cloudinaryCaidaAuto(cloud) {
-  try {
-    const o = JSON.parse(localStorage.getItem(EOF_CAIDA_LS) || "{}");
-    const t = o && o[cloud];
-    return !!t && Date.now() - t < EOF_CAIDA_AUTO_MS;
-  } catch (e) { return false; }
-}
-function marcarCloudinaryCaida(cloud) {
-  try {
-    const o = JSON.parse(localStorage.getItem(EOF_CAIDA_LS) || "{}") || {};
-    o[cloud] = Date.now();
-    localStorage.setItem(EOF_CAIDA_LS, JSON.stringify(o));
-  } catch (e) { /* sin localStorage: queda solo el respaldo por imagen */ }
-}
-
-function cloudinaryCaida(url) {
-  if (!url || typeof url !== "string") return false;
-  const c = cloudDeUrl(url);
-  if (!c) return false;
-  return EOF_CLOUDS_CAIDAS.indexOf(c) !== -1 || cloudinaryCaidaAuto(c);
-}
-
-// Reescribe una URL de entrega de Cloudinary para que pase por el proxy con caché.
-function cloudinaryViaProxy(url) {
-  if (!EOF_IMG_PROXY || typeof url !== "string") return url;
-  if (url.indexOf(EOF_CLOUDINARY_HOST) !== 0 || url.indexOf("/image/upload/") === -1) return url;
-  return "/_img/" + url.slice(EOF_CLOUDINARY_HOST.length);
-}
-
-(function respaldoImagenesCloudinary() {
+(function respaldoImagenes() {
   if (typeof document === "undefined" || typeof window === "undefined") return;
   if (window.__eofRespaldoImg) return;
   window.__eofRespaldoImg = true;
-  const ESTADO_CLOUD = {};
-  document.addEventListener("load", function (ev) {
-    const im = ev.target;
-    if (!im || im.tagName !== "IMG") return;
-    const c = cloudDeUrl(im.currentSrc || im.src || "");
-    if (c && !im.dataset.eofRespaldo) (ESTADO_CLOUD[c] = ESTADO_CLOUD[c] || { ok: 0, fallo: 0 }).ok++;
-  }, true);
   try {
     const st = document.createElement("style");
     st.textContent =
@@ -539,19 +487,16 @@ function cloudinaryViaProxy(url) {
       img.src = originalR2;
       return;
     }
-    // Portadas y fotos: Cloudinary, R2 (dominio propio / transformaciones) o cualquier .foco-img.
+    // Portadas y fotos: el almacén de fotos, R2 (dominio propio / transformaciones) o cualquier .foco-img.
     // Si el <img> ya lleva su propio respaldo (EOF_FOCO.alFallar) se deja a ese manejador.
     if (/sin-imagen(-mini)?-v2\.svg/.test(src)) return;     // ya es el respaldo (evita bucles)
     if (/EOF_FOCO\.alFallar/.test(img.getAttribute("onerror") || "")) return;
-    const esFotoWeb = /res\.cloudinary\.com\/|\/_img\/|\/cdn-cgi\/image\//.test(src)
+    const esFotoWeb = /\/upload\/|\/cdn-cgi\/image\//.test(src)
       || (typeof EOF_R2_HOST === "string" && src.indexOf(EOF_R2_HOST) === 0)
       || img.classList.contains("foco-img");
     if (!esFotoWeb) return;
     if (img.dataset.eofRespaldo) return;                  // ya sustituida (evita bucles)
     img.dataset.eofRespaldo = "1";
-    const cl = cloudDeUrl(src), est = (ESTADO_CLOUD[cl] = ESTADO_CLOUD[cl] || { ok: 0, fallo: 0 });
-    est.fallo++;
-    if (cl && est.ok === 0 && est.fallo >= 3) marcarCloudinaryCaida(cl);
     // Fotos sueltas DENTRO del texto de una noticia (o de sus collages): repetir el respaldo
     // queda feo y se ocultan. La portada/cabecera y la galería principal sí muestran el respaldo.
     if (img.closest && img.closest(".article-body, .article-galeria-collages")) {
@@ -584,7 +529,7 @@ function cloudinaryViaProxy(url) {
 // EOF_R2_HOST. R2 no transforma imágenes, así que el redimensionado/recorte/formato se pide a
 // Cloudflare Image Transformations con /cdn-cgi/image/<opciones>/<url original> (mismo dominio
 // que el sitio; hay que tener activado "Transformations" en la zona elotrofutbol.eu Y permitir como origen
-// de las fotos media.elotrofutbol.media: Cloudflare solo transforma imágenes de la MISMA zona
+// de las fotos media.elotrofutbol.eu: Cloudflare solo transforma imágenes de la MISMA zona
 // salvo que se añadan en Images > Transformations > Sources).
 // Si esa URL falla (transformaciones sin activar, límite del plan, página en un dominio de
 // pruebas...), el listener de errores de más abajo vuelve solo a la foto original, así que nunca
@@ -592,13 +537,13 @@ function cloudinaryViaProxy(url) {
 // FASE 2: las fotos de R2 llevan la marca del sitio (PNG fijo) y la del autor (texto) dibujadas por
 // Cloudflare con `draw=` en la propia URL /cdn-cgi/image/ (ver EOF_R2_MARCA más abajo). El original
 // guardado en R2 nunca se modifica.
-const EOF_R2_HOST = "https://media.elotrofutbol.media/";
+const EOF_R2_HOST = "https://media.elotrofutbol.eu/";
 // Otros dominios públicos del MISMO bucket que también son R2. Las fotos guardadas en la base
 // de datos llevan la URL absoluta con la que se subieron: si algún día se conecta
 // media.elotrofutbol.eu al bucket (misma zona que el sitio => /cdn-cgi/image/ funciona sin
 // permisos extra) y R2_PUBLIC_URL del Worker pasa a ese dominio, las fotos antiguas
 // (.media) y las nuevas (.eu) se siguen reconociendo como R2 sin tocar la base de datos.
-const EOF_R2_HOSTS_EXTRA = ["https://media.elotrofutbol.eu/"];
+const EOF_R2_HOSTS_EXTRA = [];
 const EOF_R2_TRANSFORMAR = true;
 // Host (con barra final) de R2 con el que empieza la URL, o "" si no es de R2.
 function r2HostDe(url) {
@@ -663,7 +608,7 @@ function urlOriginalDeR2(src) {
   return j === -1 ? "" : resto.slice(j + 1);
 }
 
-// Fotograma de portada de un vídeo de R2 (Cloudinary lo sacaba con "so_0"). Lo genera Cloudflare
+// Fotograma de portada de un vídeo de R2 (el almacén de fotos lo sacaba con "so_0"). Lo genera Cloudflare
 // Media Transformations (/cdn-cgi/media/...; se activa junto a Image Transformations en la zona).
 // Acepta MP4 H.264: con otros formatos (webm, mov raro) la URL falla y el <img>/<video> se queda
 // sin portada, como en la fase 1. Ancho permitido por Cloudflare: 10-2000 px.
@@ -675,7 +620,7 @@ function r2PosterVideo(url, ancho, segundo) {
 }
 
 // ---------- Marca de agua de las fotos de R2 (Cloudflare Images, `draw`) ----------
-// Equivale a EOF_MARCA_AGUA (Cloudinary) pero con las capas de Cloudflare:
+// Equivale a EOF_MARCA_AGUA (el almacén de fotos) pero con las capas de Cloudflare:
 //  - SITIO: PNG fijo (img/marca-agua-sitio.png) arriba a la derecha, al 19 % del ancho de la foto.
 //  - AUTOR: texto "© Nombre" abajo a la izquierda (fuente fonts/marca-autor.ttf), con una copia
 //    negra desplazada 2 px detrás para que se lea sobre cielo o camisetas claras.
@@ -684,7 +629,7 @@ function r2PosterVideo(url, ancho, segundo) {
 // pedido a la foto (el PNG sí va en % del ancho: "19p").
 // Apagar todo: activa:false. Apagar solo el texto: autor.activa:false (queda la marca del sitio).
 // OJO: estas funciones solo se usan cuando el llamador pide la marca (marcar === true): ver
-// cloudinaryOptimizada / cloudinaryMiniatura más abajo.
+// fotoOptimizada / fotoMiniatura más abajo.
 const EOF_R2_MARCA = {
   activa: true,
   logo: "/img/marca-agua-sitio.png",
@@ -696,7 +641,7 @@ const EOF_R2_MARCA = {
   opacidad: 0.92,
   autor: {
     activa: true,
-    // Letra = 2,27 % del ancho (como el rótulo de Cloudinary para nombres cortos); los nombres
+    // Letra = 2,27 % del ancho (como el rótulo de el almacén de fotos para nombres cortos); los nombres
     // largos se reducen para no pasar del 26 % del ancho. Mínimo 11 px para que se lea.
     tamanoRel: 0.0227,
     topeAncho: 0.26,
@@ -785,109 +730,20 @@ function r2DegradarMarca(src) {
   return src.slice(0, ini) + resto + src.slice(j);
 }
 
-// ---------- Marca de agua automática (arriba a la derecha, dentro de la propia foto) ----------
-// Se pide a Cloudinary como capa (overlay) en la URL de ENTREGA: el archivo original
-// guardado NO se modifica y no hay que hacer nada al subir una foto, todas las fotos públicas
-// salen marcadas solas. Es un componente aparte, DESPUÉS del redimensionado, y con tamaño
-// relativo (fl_relative): ocupa siempre la misma proporción del ancho, sea cual sea la foto.
-// - Por defecto es TEXTO (no depende de ningún fichero en Cloudinary, no puede romper fotos).
-// - Para usar el LOGO: sube img/logo-blanco.png a Cloudinary con el public ID "eof/marca-agua"
-//   y pon aquí logoId: "eof:marca-agua" (las "/" del public ID se escriben ":").
-// - Se omite en imágenes pequeñas (anchoMin): avatares y miniaturas donde no se leería.
-// Apagar todo: activa:false.
-const EOF_MARCA_AGUA = {
-  activa: true,
-  texto: "ELOTROFÚTBOLTV",
-  logoId: "",
-  anchoMin: 400,   // px: por debajo de este ancho no se marca
-  tamano: 0.19,    // ancho de la marca = 19 % del ancho de la foto
-  // Estilo de la marca del sitio: etiqueta azul marino translúcida (color de la marca, el
-  // mismo --marino de la web) con letras blancas, en mayúsculas separadas. Se lee bien sobre
-  // césped, cielo o camisetas. "fondo" admite rgb:RRGGBBAA (AA = transparencia); "" = sin etiqueta.
-  fondo: "rgb:12325aCC",
-  espaciado: 7,    // separación entre letras (letter_spacing)
-  margen: 0.02,    // separación al borde = 2 % del ancho
-  opacidad: 92,    // 0-100
-  // Marca del AUTOR de la foto (fotógrafo / crédito), abajo a la izquierda, en la posición
-  // contraria a la del sitio. Solo se pinta si la foto tiene autor. autor.activa:false la apaga.
-  autor: {
-    activa: true,
-    tamano: 0.26,    // tope del ancho de la marca = 26 % del ancho de la foto
-    opacidad: 92,
-    maxCaracteres: 40,
-  },
-};
 
-// Texto de una capa de Cloudinary: URL-encode y doble codificación de "," y "/" (que en la
-// URL de transformación separan componentes).
-function marcaTextoCloudinary(t) {
-  return encodeURIComponent(t).replace(/%2C/g, "%252C").replace(/%2F/g, "%252F");
-}
 
-// Componente de la marca del autor (abajo a la izquierda) o "" si no hay autor / está apagada.
-function marcaAutorComponente(credito) {
-  const a = EOF_MARCA_AGUA.autor;
-  if (!a || !a.activa) return "";
-  let t = String(credito || "").replace(/^\s*©\s*/, "").replace(/\s+/g, " ").trim();
-  if (!t) return "";
-  if (t.length > a.maxCaracteres) t = t.slice(0, a.maxCaracteres - 1).trim() + "…";
-  const m = EOF_MARCA_AGUA;
-  // Ancho relativo proporcional al nº de caracteres (así la letra mide lo mismo en todas las
-  // fotos y los nombres cortos no salen enormes), con tope en autor.tamano.
-  const ancho = Math.min(a.tamano, Math.round((t.length + 2) * 12.5) / 1000);
-  return `l_text:Arial_60_bold_italic:${marcaTextoCloudinary("© " + t)},co_white`
-    + `/c_scale,w_${ancho},fl_relative/o_${a.opacidad}/e_shadow:55,x_2,y_3`
-    + `/fl_layer_apply,g_south_west,x_${m.margen},y_${m.margen}`;
-}
 
-// Devuelve el componente de transformación (sin "/" inicial ni final) o "" si no toca marcar.
-function marcaAguaComponente(ancho, credito) {
-  const m = EOF_MARCA_AGUA;
-  if (!m.activa) return "";
-  if (ancho && ancho < m.anchoMin) return "";
-  const autor = marcaAutorComponente(credito);
-  const capa = m.logoId
-    ? `l_${m.logoId}/c_scale,w_${m.tamano},fl_relative/o_${m.opacidad}`
-    : `l_text:Arial_90_bold_letter_spacing_${m.espaciado}:${marcaTextoCloudinary(m.texto)},co_white`
-      + (m.fondo ? `,b_${m.fondo},bo_14px_solid_${m.fondo}` : "")
-      + `/c_scale,w_${m.tamano},fl_relative/o_${m.opacidad}/e_shadow:35,x_2,y_3`;
-  return `${capa}/fl_layer_apply,g_north_east,x_${m.margen},y_${m.margen}` + (autor ? "/" + autor : "");
-}
 
-// ---------- Optimización de imágenes de Cloudinary ----------
-// Las fotos de noticias/collages/avatares se suben a Cloudinary tal
-// cual llegan del redactor (sin recomprimir ni recodificar, ver
-// subirACloudinary en el Worker: así no se pierde calidad si luego se
-// necesita el archivo original). Eso significa que, servidas "en
-// crudo", pueden pesar varios MB y tardar mucho en cargar en el sitio
-// público. Cloudinary permite pedir una versión ya optimizada de esa
-// misma imagen simplemente insertando parámetros de transformación en
-// la URL (sin tocar el archivo guardado): f_auto elige el formato más
-// ligero que soporte el navegador (WebP/AVIF en vez de JPEG/PNG),
-// q_auto ajusta la calidad de compresión automáticamente, y c_limit +
-// w_/dpr_auto evita mandar una imagen a una resolución mucho mayor de
-// la que realmente se va a mostrar en pantalla.
-// Se aplica solo si la URL es realmente de Cloudinary (contiene
-// "/upload/"): los escudos locales (img/escudos/...) y el logo del
-// sitio no pasan por aquí, así que se devuelven tal cual.
-//
-// MARCA DE AGUA: NO se aplica por defecto. Solo se pinta si el llamador pasa marcar === true,
-// y eso solo lo hacen las galerías de contenido de "Subir contenido" (galeria.html y
-// galeria-general.html). Noticias, portada, avatares, autor, minuto a minuto, etc. salen sin marca.
-function cloudinaryOptimizada(url, anchoMax, credito, marcar) {
+// ---------- Optimización de imágenes ----------
+// Las fotos de R2 se piden redimensionadas a Cloudflare. El resto de URL se devuelven tal cual.
+// La marca de agua solo se pinta si el llamador pasa marcar === true (galerías).
+function fotoOptimizada(url, anchoMax, credito, marcar) {
   if (!url || typeof url !== "string") return url;
-  if (cloudinaryCaida(url)) return imgRespaldo(anchoMax);
   if (esUrlR2(url)) {
     const marcaR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(anchoMax, credito) : "";
     return r2Transformada(url, "format=auto,quality=85,fit=scale-down" + (anchoMax ? `,width=${anchoMax}` : "") + (marcaR2 ? "," + marcaR2 : ""));
   }
-  const marca = "/upload/";
-  const i = url.indexOf(marca);
-  if (i === -1) return url;
-  let transformacion = `f_auto,q_auto,c_limit,dpr_auto${anchoMax ? `,w_${anchoMax}` : ""}`;
-  const marcaAgua = marcar === true ? marcaAguaComponente(anchoMax, credito) : "";
-  if (marcaAgua) transformacion += "/" + marcaAgua;
-  return cloudinaryViaProxy(url.slice(0, i + marca.length) + transformacion + "/" + url.slice(i + marca.length));
+  return url;
 }
 
 // ---------- Miniaturas nítidas y ligeras para galerías ----------
@@ -896,7 +752,7 @@ function cloudinaryOptimizada(url, anchoMax, credito, marcar) {
 // ampliaba una foto pequeña (c_limit,w_420) hasta ~1,6x, y dpr_auto no
 // funciona sin Client Hints, así que en pantallas retina salía borrosa.
 // Solución:
-//  1) El recorte 4:5 lo hace Cloudinary (c_lfill + g_auto: elige la zona
+//  1) El recorte 4:5 lo hace el almacén de fotos (c_lfill + g_auto: elige la zona
 //     interesante y NUNCA amplía una foto pequeña) -> la foto llega ya
 //     con la forma de la celda y todos sus píxeles son útiles.
 //  2) srcset + sizes: el navegador elige solo el ancho justo según el
@@ -909,13 +765,6 @@ function cloudinaryOptimizada(url, anchoMax, credito, marcar) {
 // se manda con c_limit y anchos mayores (ver miniaturaSizes).
 const MINIATURA_ANCHOS = [240, 360, 480, 640, 800, 1000, 1280];
 
-// Realce fotográfico OPCIONAL (más contraste, color y nitidez). Se pide a Cloudinary
-// en un componente aparte, DESPUÉS del redimensionado, para que la nitidez actúe sobre
-// los píxeles finales. No toca el original. Mantener igual que REALCE_FX de visor-media.js.
-// Ajustar a gusto: e_improve:<outdoor|indoor>:<0-100> (indoor va mejor con focos de noche),
-// e_vibrance:<-100..100>, e_unsharp_mask:<1-2000>.
-const EOF_REALCE_FX = "e_improve:outdoor:40,e_vibrance:20,e_unsharp_mask:60";
-
 // ¿Está activado el realce en este dispositivo? (lo gestiona VisorMedia/realce-fotos.js)
 function realceActivo() {
   try { return typeof VisorMedia !== "undefined" && !!VisorMedia.getRealce && VisorMedia.getRealce(); }
@@ -924,10 +773,9 @@ function realceActivo() {
 
 // "realce" es opcional: si no se indica, se usa la preferencia del dispositivo.
 // "marcar" (opcional, por defecto false): true = pintar la marca de agua (solo galerías de
-// "Subir contenido"; ver el comentario de cloudinaryOptimizada).
-function cloudinaryMiniatura(url, ancho, recortar, realce, credito, marcar) {
+// "Subir contenido"; ver el comentario de fotoOptimizada).
+function fotoMiniatura(url, ancho, recortar, realce, credito, marcar) {
   if (!url || typeof url !== "string") return url;
-  if (cloudinaryCaida(url)) return imgRespaldo(ancho);
   if (esUrlR2(url)) {
     // fit=crop recorta sin ampliar (como c_lfill); gravity=auto elige la zona interesante (g_auto).
     const formaR2 = recortar === false ? "fit=scale-down" : `fit=crop,gravity=auto,height=${Math.round(ancho * 1.25)}`;
@@ -935,26 +783,14 @@ function cloudinaryMiniatura(url, ancho, recortar, realce, credito, marcar) {
     const marcaMiniR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(ancho, credito) : "";
     return r2Transformada(url, `${formaR2},width=${ancho},format=auto,quality=82${onR2 ? "," + EOF_R2_REALCE_FX : ""}${marcaMiniR2 ? "," + marcaMiniR2 : ""}`);
   }
-  const marca = "/upload/";
-  const i = url.indexOf(marca);
-  if (i === -1) return url;
-  const forma = recortar === false ? "c_limit" : "c_lfill,g_auto,ar_4:5";
-  const on = realce === undefined ? realceActivo() : !!realce;
-  let t = on
-    ? `${forma},w_${ancho}/${EOF_REALCE_FX}/f_auto,q_auto:good,fl_progressive`
-    : `${forma},w_${ancho},f_auto,q_auto:good,fl_progressive`;
-  const marcaAgua = marcar === true ? marcaAguaComponente(ancho, credito) : "";
-  if (marcaAgua) t += "/" + marcaAgua;
-  return cloudinaryViaProxy(url.slice(0, i + marca.length) + t + "/" + url.slice(i + marca.length));
+  return url;
 }
 
-function cloudinarySrcset(url, recortar, realce, credito, marcar) {
+function fotoSrcset(url, recortar, realce, credito, marcar) {
   if (!url || typeof url !== "string") return "";
-  if (esUrlR2(url) && !esImagenR2Transformable(url)) return "";
-  if (!esUrlR2(url) && url.indexOf("/upload/") === -1) return "";
-  if (cloudinaryCaida(url)) return "";
+  if (!esImagenR2Transformable(url)) return "";
   return MINIATURA_ANCHOS
-    .map((w) => `${cloudinaryMiniatura(url, w, recortar, realce, credito, marcar)} ${w}w`)
+    .map((w) => `${fotoMiniatura(url, w, recortar, realce, credito, marcar)} ${w}w`)
     .join(", ");
 }
 
@@ -1161,7 +997,7 @@ function contextoNoticiaHTML(a, { variante = "card" } = {}) {
   return `<span class="ctx-noticia ctx-${variante}"><span class="ctx-fila ctx-fila-cat">${cat}${tipoHTML}</span></span>`;
 }
 
-function formatFecha(fechaStr) {
+function formatFecha(fechaStr) {if(/T\d\d:\d\d.*(Z|[+-]\d\d:\d\d)$/.test(String(fechaStr||"").trim()))return formatFechaConHora(fechaStr);
   if (!fechaStr) return "";
   fechaStr = String(fechaStr).trim();
 
@@ -1564,7 +1400,7 @@ function togglesArticuloHTML(r) {
 // destaque de verdad dentro de la crónica.
 function cartelGaleriaPartidoHTML(r) {
   if (!r.url_galeria || !r.galeria_disponible) return "";
-  const fondoUrl = r.foto_portada_galeria ? cloudinaryOptimizada(r.foto_portada_galeria, 900) : "";
+  const fondoUrl = r.foto_portada_galeria ? fotoOptimizada(r.foto_portada_galeria, 900) : "";
   const estiloFondo = fondoUrl ? ` style="background-image:url('${escapeHtml(fondoUrl)}');"` : "";
   return `
     <a href="${escapeHtml(r.url_galeria)}" class="cartel-galeria-articulo con-foto"${estiloFondo}>
@@ -2244,7 +2080,7 @@ function copiarEnlaceCompartir(btn) {
 // Los avatares de muchos sitios (cabecera, panel, listados de usuarios, avisos...) se pintan como
 // FONDO CSS (background-image), y un fondo roto no lanza ningún error: se veía un círculo vacío.
 // Aquí se comprueba cada avatar de fondo una vez (por URL) y, si la foto no carga (cuenta de
-// Cloudinary desactivada, enlace caído...), se cambia por una silueta de persona. Los avatares
+// el almacén de fotos desactivada, enlace caído...), se cambia por una silueta de persona. Los avatares
 // <img> que fallan también pasan a la silueta. Funciona en la web pública y en el panel.
 (function respaldoAvatares() {
   if (typeof document === "undefined" || typeof window === "undefined") return;
@@ -2318,7 +2154,7 @@ function copiarEnlaceCompartir(btn) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
 
-  // Avatares <img> (no solo de Cloudinary: Google, Discord...) que fallan: silueta.
+  // Avatares <img> (no solo de el almacén de fotos: Google, Discord...) que fallan: silueta.
   document.addEventListener("error", function (ev) {
     const img = ev.target;
     if (!img || img.tagName !== "IMG" || img.dataset.eofAvatarMal) return;

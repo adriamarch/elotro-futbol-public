@@ -97,7 +97,7 @@
     for (const club of clubes) {
       try {
         const d = await apiFetch("/api/results?club=" + encodeURIComponent(club) +
-          "&desde_fecha=" + iso(ahora - 2 * 864e5) + "&limit=60");
+          "&desde_fecha=" + iso(ahora - 2 * 864e5) + "&limit=0");
         (d.results || []).forEach(function (r) {
           const f = aFecha(r.fecha_partido);
           if (!f || r.estado === "anulado") return;
@@ -132,7 +132,7 @@
   }
   async function partidoActual(p) {
     try {
-      const d = await apiFetch("/api/results?club=" + encodeURIComponent(p.club) + "&desde_fecha=" + iso(Date.now() - 3 * 864e5) + "&limit=60");
+      const d = await apiFetch("/api/results?club=" + encodeURIComponent(p.club) + "&desde_fecha=" + iso(Date.now() - 3 * 864e5) + "&limit=0");
       return (d.results || []).find(function (r) { return r.id === p.id; }) || null;
     } catch (e) { return null; }
   }

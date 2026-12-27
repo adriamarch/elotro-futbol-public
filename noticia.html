@@ -14,23 +14,23 @@
      sirva. -->
 <base href="/">
 <script src="js/tema.js?v=65626bb2"></script>
-<script src="/js/luto.js?v=d35f2c3c" defer></script>
-<script src="js/preferencias.js?v=7a5d996d"></script>
+<script src="/js/luto.js?v=e6f0670f" defer></script>
+<script src="/js/temporada.js?v=dfd36bcf" defer></script>
+<script src="js/preferencias.js?v=d8072fc7"></script><link rel="stylesheet" href="css/idioma.css?v=a00f7675"><script src="js/idioma.js?v=65fde919"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
-if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=b5004788"><\/script>');}
-else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.async=true;document.head.appendChild(s);}})();
+if(a||/[?&]splash=1(&|$)/.test(location.search)){document.write('<script src="/js/splash.js?v=2fcf6830"><\/script>');}
+else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.async=true;document.head.appendChild(s);}})();
 </script>
-<script src="/js/cargando.js?v=4a5cb1bc"></script>
+<script src="/js/cargando.js?v=39187328"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <style id="sin-zoom-doble-toque">html,body{touch-action:manipulation}</style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://api.elotrofutbol.media" crossorigin>
-<link rel="preconnect" href="https://res.cloudinary.com">
+<link rel="preconnect" href="https://api.elotrofutbol.eu" crossorigin>
 <link rel="dns-prefetch" href="https://platform.twitter.com">
 <link rel="dns-prefetch" href="https://syndication.twitter.com">
 <link rel="dns-prefetch" href="https://pbs.twimg.com">
@@ -55,23 +55,24 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,500;1,700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=ca493325">
+<link rel="stylesheet" href="css/style.css?v=b2dd37ed">
+<link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 <link rel="stylesheet" href="css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="css/proteccion-copia.css?v=bebad1ae">
 <link rel="stylesheet" href="css/accesibilidad.css?v=191b9263">
 <script src="js/accesibilidad.js?v=59fdae75" defer></script>
 <link rel="stylesheet" href="css/foco.css?v=c8652610">
 <link rel="stylesheet" href="css/partido-articulo-mejoras.css?v=88b35855">
-<link rel="stylesheet" href="css/noticia-mejoras.css?v=460bceaf">
+<link rel="stylesheet" href="css/noticia-mejoras.css?v=691b2281">
 <link rel="stylesheet" href="css/google-noticias.css?v=6c845653">
 <link rel="stylesheet" href="css/noticia-programada.css?v=31c8223a">
 <link rel="stylesheet" href="css/aviso-actualizacion.css?v=2b363770">
-<link rel="stylesheet" href="css/noticia-lateral.css?v=c2c9e47d">
-<link rel="stylesheet" href="css/encuestas.css?v=e8f09cab">
+<link rel="stylesheet" href="css/noticia-lateral.css?v=90390ba7">
+<link rel="stylesheet" href="css/encuestas.css?v=d7e017b2">
 <link rel="stylesheet" href="css/visor-media.css?v=db0d997d">
 <link rel="stylesheet" href="css/credito-copyright.css?v=3ff9b8cf">
-<link rel="stylesheet" href="css/app-movil.css?v=b6df23d4">
-<script src="js/app-movil.js?v=894e6296" defer></script>
+<link rel="stylesheet" href="css/app-movil.css?v=3bb63728">
+<script src="js/app-movil.js?v=0b66fecf" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
 /* Columnas de publicidad laterales: ocultas por defecto y solo en pantallas anchas.
@@ -86,7 +87,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
   .eof-rail > [data-eof-ad]{position:sticky;top:110px;}
 }
 </style>
-<link rel="stylesheet" href="css/mejoras-globales.css?v=2cf9c6dc">
+<link rel="stylesheet" href="css/mejoras-globales.css?v=1786b165">
+<link rel="stylesheet" href="css/detalles.css?v=d2a5e960">
 </head>
 <body>
 
@@ -102,26 +104,28 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=b5004788";s.a
 
 <div id="site-footer"></div>
 
-<script src="js/ui-alertas.js?v=4339c846"></script>
+<script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
 <script src="js/vendor/purify.min.js?v=fc42f9bf"></script>
-<script src="js/config.js?v=b78b3277"></script>
+<script src="js/config.js?v=6cc1c766"></script>
 <script src="js/en-vivo.js?v=3e8f8994"></script>
-<script src="js/seo.js?v=6ba12bbb"></script>
+<script src="js/seo.js?v=32aed145"></script>
 <script src="js/clubs.js?v=66edcfe5"></script>
-<script src="js/lector-auth.js?v=9a1c7f1f"></script>
-<script src="js/lecturas.js?v=e2c5de3f"></script>
-<script src="js/escuchar.js?v=04a4445e"></script>
+<script src="js/lector-auth.js?v=adb2f3dc"></script>
+<script src="js/lecturas.js?v=a7dcc3c7"></script>
+<script src="js/escuchar.js?v=e29379bf"></script>
+<script src="js/noticia-extras.js?v=81d87bb4"></script>
 <script src="js/aviso-actualizacion.js?v=a1c549cd"></script>
 <script src="js/noticia-lateral.js?v=62ef6b1a"></script>
 <script src="js/google-noticias.js?v=6d2e2f5d"></script>
 <script src="js/turnstile.js?v=c9b660c4"></script>
 <script src="js/encuestas.js?v=c585e64f"></script>
-<script src="js/layout.js?v=acab4dd3"></script>
+<script src="js/layout.js?v=5a79f392"></script>
 <script src="js/cookies.js?v=e910b476"></script>
 <script src="js/proteccion-copia.js?v=3a8bf3dd" defer></script>
-<script src="js/ads.js?v=132a7b89-colapso1"></script>
-<script src="js/visor-media.js?v=ceb650cf"></script>
+<script src="js/ads.js?v=261c4dc2"></script>
+<script src="js/antiadblock.js?v=3507c017"></script>
+<script src="js/visor-media.js?v=53453932"></script>
 <script src="js/analiticas-tracking.js?v=9ebd17e7"></script>
 <script>
 const ES_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
@@ -370,7 +374,7 @@ function descargarIcsProgramada(programado, objetivoMs, tipoLabel, url) {
   const lineas = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ELOTROFUTBOLTV//Noticia programada//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${programado.slug}-${objetivoMs}@elotrofutbol.media`,
+    `UID:${programado.slug}-${objetivoMs}@elotrofutbol.eu`,
     `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(objetivoMs)}`, `DTEND:${f(objetivoMs + 15 * 60000)}`,
     `SUMMARY:${esc("Se publica: " + programado.titulo)}`,
     `DESCRIPTION:${esc(tipoLabel + " de ELOTROFÚTBOLTV. Ábrela aquí: " + url)}`,
@@ -455,7 +459,7 @@ function pintarCuentaAtrasProgramada(programado) {
 
   // Portada de la noticia como fondo difuminado (la misma que ya ve X/Facebook).
   if (programado.imagen_url && /^https?:\/\//i.test(programado.imagen_url)) {
-    const urlImg = typeof cloudinaryOptimizada === "function" ? cloudinaryOptimizada(programado.imagen_url, 1100) : programado.imagen_url;
+    const urlImg = typeof fotoOptimizada === "function" ? fotoOptimizada(programado.imagen_url, 1100) : programado.imagen_url;
     const img = new Image();
     img.onload = () => {
       const fondo = cont.querySelector(".pg-fondo");
@@ -599,11 +603,9 @@ function mostrarAvisoPreview() {
 }
 
 // ---------- Traducciones de la noticia (solo contenido, no la interfaz) ----------
-// El selector de idioma de esta página es independiente del idioma de la
-// interfaz (que siempre está en castellano). Solo cambia el título, el
-// subtítulo y el cuerpo de la noticia, y solo entre los idiomas que el
-// redactor haya traducido al subirla; si un idioma no está disponible se
-// muestra en castellano con un aviso de "Disponible en...".
+// La noticia se abre en el idioma que el lector ya tiene elegido en la web (o en
+// el de ?lang=xx). No hay selector aquí: solo un aviso que dice si está traducida a
+// ese idioma o si se muestra en castellano. En castellano no sale nada.
 const IDIOMAS_NOTICIA = [
   { cod: "es", nombre: "Castellano" },
   { cod: "eu", nombre: "Euskera" },
@@ -613,6 +615,7 @@ const IDIOMAS_NOTICIA = [
 ];
 let ARTICULO_ACTUAL = null;
 let IDIOMA_NOTICIA_ACTUAL = "es";
+let IDIOMA_PEDIDO = "es";
 let FOTOS_DE_TEXTO_ACTUAL = null;
 
 // Peu de foto con el crédito/cita de la fotografía (autor, agencia...),
@@ -661,8 +664,22 @@ function creditoFotoHTML(f) {
 // web y rompería el enlace; y los que sí son externos se abren en pestaña
 // nueva con rel="noopener noreferrer" para no perder al lector de la noticia
 // ni exponer la página de origen a la de destino.
+// Letra capital: marca el primer párrafo de texto de la noticia (aunque antes haya una
+// foto). Solo si empieza por letra, con comillas o interrogación delante si acaso.
+function marcarLetraCapital(cuerpo) {
+  const p = [...cuerpo.querySelectorAll("p")].find((x) =>
+    x.textContent.trim().length > 40 && !x.closest("blockquote,figure,table,li,.article-img,.eof-ad-wrap,.foto-articulo"));
+  if (!p || !/^[\s"'«“‘¿¡(]*\p{L}/u.test(p.textContent)) return;
+  p.classList.add("letra-capital");
+  if (p.textContent.trim().length > 300) p.classList.add("letra-capital-3");
+}
+
 function arreglarEnlacesCuerpo(cuerpoEl) {
   if (!cuerpoEl) return;
+  marcarLetraCapital(cuerpoEl);
+  // Marca de final, como en las revistas: en el último párrafo con texto.
+  const parrafos = [...cuerpoEl.querySelectorAll(":scope > p")].filter((x) => x.textContent.trim().length > 20);
+  if (parrafos.length > 1) parrafos[parrafos.length - 1].classList.add("fin-noticia");
   cuerpoEl.querySelectorAll("a[href]").forEach((a) => {
     const href = a.getAttribute("href").trim();
     if (!href) return;
@@ -675,6 +692,7 @@ function arreglarEnlacesCuerpo(cuerpoEl) {
     if (esExterna) {
       a.setAttribute("target", "_blank");
       a.setAttribute("rel", "noopener noreferrer");
+      if (a.textContent.trim() && !a.querySelector("img,svg") && !a.closest("blockquote.twitter-tweet,.instagram-media") && !/(^|\/\/)([\w-]+\.)*elotrofutbol\.eu(\/|$)/i.test(a.href)) a.classList.add("enlace-fuera");
     }
   });
 }
@@ -718,6 +736,72 @@ function scriptInstagram() {
   return SCRIPT_INSTAGRAM_EMBED_CARGANDO;
 }
 
+// ---------- Publicación de X o Instagram que no se puede enseñar ----------
+// Si se ha borrado, es privada o algo impide cargarla, en vez del recuadro gris
+// «No se encontró» de la red social sale esta tarjeta. Es reversible: si la
+// publicación acaba cargando (conexión lenta), la tarjeta se quita sola.
+const ICONO_RED = {
+  tw: '<path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.4 21H2.3l7.2-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.5 4.7H5.6z" fill="currentColor" stroke="none"/>',
+  ig: '<rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>',
+};
+function mostrarRedCaida(caja, tipo, urlOriginal, borrada) {
+  if (!caja || caja.querySelector(".red-caida")) return;
+  const t = (x) => (window.EOFIdioma ? EOFIdioma.t(x) : x);
+  const red = tipo === "tw" ? "X" : "Instagram";
+  let enlace = "", cuenta = "";
+  try {
+    const u = new URL(urlOriginal);
+    if (/^https?:$/.test(u.protocol) && /(^|\.)(x|twitter|instagram)\.com$/i.test(u.hostname)) {
+      enlace = u.href;
+      const m = tipo === "tw" && u.pathname.match(/^\/(\w{1,20})\/status/);
+      if (m && m[1] !== "i") cuenta = "@" + m[1];
+    }
+  } catch { /* sin enlace */ }
+  const tarjeta = document.createElement("div");
+  tarjeta.className = `red-caida red-caida-${tipo}`;
+  tarjeta.setAttribute("data-no-traducir", "");
+  tarjeta.innerHTML = `
+    <span class="red-caida-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_RED[tipo]}</svg></span>
+    <strong>${t(borrada ? `Esta publicación de ${red} ya no está disponible` : `No se ha podido cargar la publicación de ${red}`)}</strong>
+    <p>${t(borrada ? "Puede que se haya borrado o que la cuenta sea privada. La noticia sigue completa." : "Puede ser la conexión o un bloqueador de tu navegador. La noticia sigue completa.")}</p>
+    ${cuenta ? `<span class="red-caida-cuenta">${escapeHtml(cuenta)}</span>` : ""}
+    ${enlace ? `<a class="red-caida-btn" href="${escapeHtml(enlace)}" target="_blank" rel="noopener noreferrer">${t(`Abrir en ${red}`)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9l6-6M4 3h5v5"/></svg></a>` : ""}`;
+  caja.classList.remove("tw-pendiente");
+  caja.classList.add("red-caida-activa");
+  caja.appendChild(tarjeta);
+}
+function quitarRedCaida(caja) {
+  const tarjeta = caja.querySelector(".red-caida");
+  if (tarjeta) tarjeta.remove();
+  caja.classList.remove("red-caida-activa");
+}
+// Vigila lo que pinta la red social. El recuadro de «no encontrado» es mucho más bajo
+// que una publicación de verdad (un tuit mide 180 px o más; un post, 400 o más).
+function vigilarEmbed(caja, tipo, urlOriginal) {
+  const minimo = tipo === "tw" ? 140 : 330, inicio = Date.now();
+  let bajoDesde = 0;
+  const reloj = setInterval(() => {
+    const marco = caja.querySelector("iframe"), alto = marco ? marco.offsetHeight : 0, pasado = Date.now() - inicio;
+    if (!caja.isConnected || pasado > 30000) { clearInterval(reloj); return; }
+    if (alto >= minimo) { quitarRedCaida(caja); if (pasado > 6000) clearInterval(reloj); return; }
+    if (alto > 20) {
+      if (!bajoDesde) bajoDesde = Date.now();
+      if (Date.now() - bajoDesde > 2500) mostrarRedCaida(caja, tipo, urlOriginal, true);
+    } else {
+      bajoDesde = 0;
+      if (pasado > 9000) mostrarRedCaida(caja, tipo, urlOriginal, false);
+    }
+  }, 500);
+}
+async function tuitBorrado(urlOriginal) {
+  const m = String(urlOriginal).match(/\/status(?:es)?\/(\d+)/);
+  if (!m) return false;
+  try {
+    const res = await Promise.race([apiFetch(`/api/tuit-existe?id=${m[1]}`), new Promise((_, no) => setTimeout(no, 2500))]);
+    return res.ok && (await res.json()).existe === false;
+  } catch { return false; }
+}
+
 // Cada embed se "hincha" solo cuando está cerca de la pantalla (900 px de
 // margen), no todos de golpe al cargar la noticia: así la página pinta
 // antes y no se descargan 5 tweets que el lector quizá no llega a ver.
@@ -742,7 +826,7 @@ function cargarEmbedsRedesSiHaceFalta(cuerpoEl) {
       // Menos peticiones y un tweet más ligero: sin rastreo, sin hilo de respuestas.
       bq.setAttribute("data-dnt", "true");
       bq.setAttribute("data-conversation", "none");
-      bq.setAttribute("data-lang", "es");
+      bq.setAttribute("data-lang", (window.EOFIdioma && EOFIdioma.actual()) || "es");
       bq.setAttribute("data-theme", oscuro ? "dark" : "light");
     }
     const caja = bq.closest(".article-tweet") || bq.parentElement;
@@ -758,8 +842,13 @@ function cargarEmbedsRedesSiHaceFalta(cuerpoEl) {
     bq.dataset.embedProc = "1";
     const caja = bq.closest(".article-tweet") || bq.parentElement || bq;
     const quitarEsqueleto = () => caja.classList.remove("tw-pendiente");
-    if (bq.dataset.embedTipo === "tw") {
-      scriptTwitter().then(() => {
+    const tipo = bq.dataset.embedTipo;
+    const enlaces = bq.querySelectorAll("a[href]");
+    const urlOriginal = tipo === "tw" ? (enlaces.length ? enlaces[enlaces.length - 1].href : "") : (bq.getAttribute("data-instgrm-permalink") || (enlaces[0] || {}).href || "");
+    if (tipo === "tw") {
+      Promise.all([scriptTwitter(), tuitBorrado(urlOriginal)]).then(([, borrado]) => {
+        if (borrado) { mostrarRedCaida(caja, tipo, urlOriginal, true); return; }
+        vigilarEmbed(caja, tipo, urlOriginal);
         bq.classList.remove("tw-diferido");
         bq.classList.add("twitter-tweet");
         if (window.twttr && window.twttr.widgets) {
@@ -768,6 +857,7 @@ function cargarEmbedsRedesSiHaceFalta(cuerpoEl) {
       });
     } else {
       scriptInstagram().then(() => {
+        vigilarEmbed(caja, tipo, urlOriginal);
         bq.classList.remove("ig-diferido");
         bq.classList.add("instagram-media");
         if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process(caja);
@@ -804,7 +894,7 @@ function tweetEmbedHTML(t) {
 //  - YouTube: no se carga nada de YouTube hasta que la persona pulsa play (miniatura +
 //    botón; al pulsar se sustituye por el iframe de youtube-nocookie con autoplay).
 //    Así la página no descarga el reproductor ni cookies de terceros por defecto.
-//  - Cloudinary: <video> nativo con controles, sin descargar el archivo hasta darle a
+//  - el almacén de fotos: <video> nativo con controles, sin descargar el archivo hasta darle a
 //    play (preload="metadata") y con póster generado desde el primer fotograma.
 function idYoutubeDesdeUrl(url) {
   const m = String(url || "").match(/[?&]v=([A-Za-z0-9_-]{11})(?:[&#]|$)/);
@@ -865,14 +955,14 @@ function collageHTML(fotos) {
   }
   if (fotos.length === 1) {
     const f = fotos[0];
-    return `<div class="article-img">${EOF_FOCO.img({ src: cloudinaryOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
+    return `<div class="article-img">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
   }
   const pedida = fotos[0].plantilla || "2-horizontal";
   const plantilla = FOTOS_POR_PLANTILLA_COLLAGE[pedida] === fotos.length ? pedida : (COLLAGE_PLANTILLA_POR_NUM[fotos.length] || pedida);
   return `
     <div class="article-collage collage-${plantilla}">
       ${fotos.map((f) => `
-        <div class="article-collage-foto">${EOF_FOCO.img({ src: cloudinaryOptimizada(f.url, 700, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`).join("")}
+        <div class="article-collage-foto">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 700, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`).join("")}
     </div>`;
 }
 
@@ -906,7 +996,7 @@ function construirCuerpoConFotos(deTexto, cuerpoOriginal) {
   const fotoHTML = (f) =>
     f.esTweet
       ? tweetEmbedHTML(f)
-      : `<div class="article-img">${EOF_FOCO.img({ src: cloudinaryOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
+      : `<div class="article-img">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
   // Bloque a insertar al principio de todo: primero las fotos sueltas de
   // "inicio" (comportamiento clásico), luego los collages marcados como
   // "inicio" (un collage entero, no fotos sueltas).
@@ -990,35 +1080,27 @@ function textoArticuloEnIdioma(article, idioma) {
   };
 }
 
-// Centra el chip del idioma activo dentro de la fila de idiomas (en móvil la
-// fila hace scroll horizontal). Solo mueve el scroll de la propia fila, nunca
-// el de la página.
-function centrarIdiomaActivo() {
-  const fila = document.querySelector(".selector-idioma-noticia");
-  const activo = fila && fila.querySelector(".idioma-noticia-btn.activo");
-  if (!fila || !activo || fila.scrollWidth <= fila.clientWidth) return;
-  const izq = activo.offsetLeft - (fila.clientWidth - activo.offsetWidth) / 2;
-  fila.scrollTo({ left: Math.max(0, izq), behavior: "smooth" });
-}
+// Textos del aviso, ya en el idioma del lector.
+const TEXTOS_AVISO_IDIOMA = {
+  ca: { si: "Disponible en el teu idioma: català", siSub: "Estàs llegint la traducció d'aquesta notícia.", ver: "Mostra l'original en castellà", orig: "Estàs llegint l'original en castellà", volver: "Torna al català", no: "No disponible en català", noSub: "Encara no hem traduït aquesta notícia. Te la mostrem en castellà." },
+  gl: { si: "Dispoñible no teu idioma: galego", siSub: "Estás a ler a tradución desta nova.", ver: "Ver o orixinal en castelán", orig: "Estás a ler o orixinal en castelán", volver: "Volver ao galego", no: "Non dispoñible en galego", noSub: "Aínda non traducimos esta nova. Mostrámoscha en castelán." },
+  eu: { si: "Zure hizkuntzan eskuragarri: euskara", siSub: "Albiste honen itzulpena irakurtzen ari zara.", ver: "Ikusi jatorrizkoa gaztelaniaz", orig: "Jatorrizkoa irakurtzen ari zara, gaztelaniaz", volver: "Itzuli euskarara", no: "Ez dago euskaraz eskuragarri", noSub: "Oraindik ez dugu albiste hau itzuli. Gaztelaniaz erakusten dizugu." },
+  en: { si: "Available in your language: English", siSub: "You're reading the translation of this story.", ver: "Show the original in Spanish", orig: "You're reading the original in Spanish", volver: "Back to English", no: "Not available in English", noSub: "We haven't translated this story yet. We're showing it in Spanish." },
+};
 
-function selectorIdiomaHTML(article) {
-  // En previsualización no hay "idiomas_disponibles" (no viene de la API
-  // tal cual), así que se calcula igual aquí a partir de los campos.
-  const disponibles = article.idiomas_disponibles || IDIOMAS_NOTICIA
-    .map((i) => i.cod)
-    .filter((cod) => cod === "es" || (article[`titulo_${cod}`] && article[`contenido_${cod}`]));
-
-  const botones = IDIOMAS_NOTICIA.map(({ cod, nombre }) => {
-    const disponible = disponibles.includes(cod);
-    return `<button type="button" class="idioma-noticia-btn${cod === IDIOMA_NOTICIA_ACTUAL ? " activo" : ""}" data-idioma="${cod}" ${disponible ? "" : "disabled"} title="${disponible ? nombre : nombre + ": disponible solo en castellano"}" aria-label="${nombre}"><span class="nombre-idioma">${nombre}</span><span class="cod-idioma" aria-hidden="true">${cod.toUpperCase()}</span></button>`;
-  }).join("");
-
+function avisoIdiomaHTML(article) {
+  const t = TEXTOS_AVISO_IDIOMA[IDIOMA_PEDIDO];
+  if (!t) return "";
+  const hay = disponiblesDeArticulo(article).includes(IDIOMA_PEDIDO);
+  const icono = hay
+    ? '<path d="M4 6h9M8.5 4v2c0 4.5-2 7.5-5 9M6 9.5c1 2.5 3 4.300 5.5 5.5M12.5 20l4-10 4 10M14 16.5h5"/>'
+    : '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.300h.01"/>';
   return `
-    <div class="selector-idioma-noticia">
-      ${botones}
-    </div>
-    <p class="aviso-idioma-noticia" style="display:none;"></p>
-  `;
+    <aside class="aviso-idioma ${hay ? "aviso-idioma-si" : "aviso-idioma-no"}" lang="${IDIOMA_PEDIDO}" data-no-traducir>
+      <span class="aviso-idioma-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg></span>
+      <span class="aviso-idioma-txt"><strong>${hay ? t.si : t.no}</strong><small>${hay ? t.siSub : t.noSub}</small></span>
+      ${hay ? `<button type="button" class="aviso-idioma-btn">${t.ver}</button>` : ""}
+    </aside>`;
 }
 
 function disponiblesDeArticulo(article) {
@@ -1027,12 +1109,12 @@ function disponiblesDeArticulo(article) {
     .filter((cod) => cod === "es" || (article[`titulo_${cod}`] && article[`contenido_${cod}`]));
 }
 
-// Una misma foto puede subirse dos veces a Cloudinary (p. ej. como portada y
+// Una misma foto puede subirse dos veces a el almacén de fotos (p. ej. como portada y
 // otra vez dentro del texto, o una por cada redactor al fusionar previas): son
 // archivos distintos y no se detectan por URL. Aquí se comparan por contenido
 // (hash perceptual dHash 8x8 de una miniatura) y, en orden de aparición
 // (portada primero), se oculta la segunda y siguientes. Si algo falla
-// (sin CORS, no es Cloudinary...) la foto se deja visible.
+// (sin CORS, no es el almacén de fotos...) la foto se deja visible.
 const _hashFotoCache = new Map();
 const _hashResuelto = new Map(); // url -> hash ya calculado (consulta síncrona al pintar)
 
@@ -1043,10 +1125,9 @@ const _hashResuelto = new Map(); // url -> hash ya calculado (consulta síncrona
 function hashVisualFoto(src) {
   if (_hashFotoCache.has(src)) return _hashFotoCache.get(src);
   const p = new Promise((resolve) => {
-    const m = String(src).match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?:[^/]*,[^/]*\/|[a-z]{1,3}_[^/]+\/)*(v\d+\/.+)$/i);
-    if (!m) return resolve(null);
-    // c_fit (no c_scale) para conservar la proporción real de la foto.
-    const miniatura = m[1] + "f_jpg,q_auto,w_136,h_128,c_fit/" + m[2].replace(/\.[a-z0-9]{2,4}$/i, "") + ".jpg";
+    const original = (typeof urlOriginalDeR2 === "function" && urlOriginalDeR2(String(src))) || String(src);
+    if (typeof esImagenR2Transformable !== "function" || !esImagenR2Transformable(original)) return resolve(null);
+    const miniatura = r2Transformada(original, "width=136,height=128,fit=scale-down,format=jpeg");
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => {
@@ -1100,7 +1181,7 @@ function fotosIguales(a, b) {
 async function precalentarHashesFotos(article, limiteMs = 1400) {
   try {
     const urls = new Set();
-    const add = (u) => { if (typeof u === "string" && /res\.cloudinary\.com/i.test(u)) urls.add(u); };
+    const add = (u) => { if (typeof u === "string" && esUrlR2(u)) urls.add(u); };
     add(article.imagen_url);
     let imgs = article.imagenes;
     if (typeof imgs === "string") { try { imgs = JSON.parse(imgs); } catch { imgs = []; } }
@@ -1190,25 +1271,13 @@ function aplicarIdiomaNoticia(idioma, { actualizarUrl = true } = {}) {
     ocultarFotosRepetidas(document.getElementById("contenidoArticulo"));
   }
 
-  document.querySelectorAll(".idioma-noticia-btn").forEach((b) => {
-    b.classList.toggle("activo", b.dataset.idioma === idioma);
-  });
-  centrarIdiomaActivo();
-
-  const aviso = document.querySelector(".aviso-idioma-noticia");
+  const aviso = document.querySelector(".aviso-idioma-si");
   if (aviso) {
-    if (!disponible) {
-      const nombreIdioma = (IDIOMAS_NOTICIA.find((i) => i.cod === idioma) || {}).nombre || idioma;
-      const nombresDisponibles = disponibles
-        .map((cod) => (IDIOMAS_NOTICIA.find((i) => i.cod === cod) || {}).nombre)
-        .filter(Boolean)
-        .join(", ");
-      aviso.textContent = `Esta noticia no está disponible en ${nombreIdioma}. Se muestra en castellano. Disponible en: ${nombresDisponibles}.`;
-      aviso.style.display = "block";
-    } else {
-      aviso.textContent = "";
-      aviso.style.display = "none";
-    }
+    const t = TEXTOS_AVISO_IDIOMA[IDIOMA_PEDIDO], original = idiomaAMostrar === "es";
+    aviso.classList.toggle("viendo-original", original);
+    aviso.querySelector("strong").textContent = original ? t.orig : t.si;
+    aviso.querySelector("small").hidden = original;
+    aviso.querySelector(".aviso-idioma-btn").textContent = original ? t.volver : t.ver;
   }
 
   // <html lang>, title, meta description, canonical, hreflang, og:locale
@@ -1485,14 +1554,9 @@ function renderizaArticulo(article) {
   // preestablecido en sus preferencias (por defecto castellano).
   let idiomaPreferido = "es";
   try { idiomaPreferido = (window.EOFPrefs && window.EOFPrefs.leer().idioma) || "es"; } catch { idiomaPreferido = "es"; }
-  // Si el idioma de las preferencias NO está traducido en esta noticia, se abre
-  // directamente en el idioma en que está escrita (castellano), con ese idioma
-  // marcado en el selector y sin aviso de "no disponible": el lector no ha
-  // pedido nada en esa noticia, solo tiene una preferencia general.
-  const disponiblesInicial = disponiblesDeArticulo(article);
-  IDIOMA_NOTICIA_ACTUAL = (idiomaUrl && IDIOMAS_NOTICIA.some((i) => i.cod === idiomaUrl))
-    ? idiomaUrl
-    : (disponiblesInicial.includes(idiomaPreferido) ? idiomaPreferido : "es");
+  // Si no está traducida a ese idioma se muestra en castellano, con el aviso.
+  IDIOMA_PEDIDO = IDIOMAS_NOTICIA.some((i) => i.cod === idiomaUrl) ? idiomaUrl : idiomaPreferido;
+  IDIOMA_NOTICIA_ACTUAL = disponiblesDeArticulo(article).includes(IDIOMA_PEDIDO) ? IDIOMA_PEDIDO : "es";
   try {
 
     // Fotos: cada una (salvo la portada, que siempre se muestra arriba del
@@ -1516,25 +1580,14 @@ function renderizaArticulo(article) {
     // separan aquí para no tratarlos como una foto más (no tienen foco,
     // no entran en collages ni en la galería visual de fotos).
     const tweetsArticulo = imagenesArticulo.filter((v) => v && (v.tipo === "tweet" || v.tipo === "video"));
-    // Clave para saber si dos URLs son la misma foto de Cloudinary aunque
+    // Clave para saber si dos URLs son la misma foto de el almacén de fotos aunque
     // cambie la transformación (w_900, f_auto...), la versión (v123) o la
     // query string (misma lógica que claveImagenFusion del Worker).
     const claveFoto = (url) => {
       const u = String(url == null ? "" : url).trim();
       if (!u) return "";
       const limpia = u.split(/[?#]/)[0];
-      const m = limpia.match(/^https?:\/\/res\.cloudinary\.com\/([^/]+)\/(?:image|video)\/upload\/(.+)$/i);
-      if (!m) return limpia.replace(/^http:/i, "https:");
-      const partes = m[2].split("/");
-      // Se quitan solo las transformaciones (w_900, f_auto,q_auto...) y la versión
-      // (v123). Si hay versión, TODO lo anterior es transformación; si no, solo los
-      // tramos con coma o con parámetros conocidos de Cloudinary. Antes también se
-      // recortaban carpetas tipo "eof_cronicas/", y dos fotos distintas con el mismo
-      // nombre de archivo en carpetas distintas contaban como la misma y se perdía una.
-      const iVer = partes.findIndex((x) => /^v\d+$/.test(x));
-      if (iVer > -1 && iVer < partes.length - 1) partes.splice(0, iVer + 1);
-      else while (partes.length > 1 && (partes[0].includes(",") || /^(?:w|h|c|f|q|g|ar|dpr|e|a|b|bo|co|o|r|x|y|z|fl|l|t|u|e|pg)_[^/]+$/i.test(partes[0]))) partes.shift();
-      return m[1] + "/" + partes.join("/").replace(/\.[a-z0-9]{2,4}$/i, "");
+      return limpia.replace(/^http:/i, "https:");
     };
     // Una misma foto no debe salir dos veces (p. ej. al fusionar previas o
     // crónicas del mismo partido): se queda la primera aparición.
@@ -1678,19 +1731,19 @@ function renderizaArticulo(article) {
       <div data-eof-ad="cabecera"></div>
       <div class="eof-con-rails">
       <aside class="eof-rail eof-rail-izq" aria-label="Lectura de la noticia"></aside>
-      <aside class="eof-rail eof-rail-der" aria-label="Te puede interesar y publicidad"><div data-eof-ad="lateral"></div></aside>
+      <aside class="eof-rail eof-rail-der" aria-label="Te puede interesar y publicidad"><div data-eof-ad="lateral"><div class="eof-ad-wrap eof-ad-lateral"><span class="eof-ad-etiqueta">Publicidad</span><div class="eof-ad-contenedor" style="min-height:600px"></div></div></div></aside>
       <div class="article-header">
         ${contextoNoticiaHTML(article, { variante: "cabecera" })}
         <h1>${escapeHtml(article.titulo)}</h1>
         ${article.subtitulo ? `<p class="subtitulo">${escapeHtml(article.subtitulo)}</p>` : ""}
-        <p class="meta">${formatFecha(article.fecha_publicacion)}${fechaUltimaEdicionHTML(article)}${firmaAutoresHTML(article)}</p>
+        <p class="meta">${article.fecha_publicacion ? `<time datetime="${escapeHtml(String(article.fecha_publicacion).replace(" ", "T") + (/Z$|[+-]\d\d:\d\d$/.test(article.fecha_publicacion) ? "" : "Z"))}">${formatFechaConHora(article.fecha_publicacion)}</time>` : ""}${fechaUltimaEdicionHTML(article)}${firmaAutoresHTML(article)}</p>
         ${!ES_PREVIEW && article.id ? `<div class="lect-acciones" id="lectAccionesNoticia"></div>` : ""}
       </div>
       ${!ES_PREVIEW && window.EOFGoogleNoticias ? EOFGoogleNoticias.html() : ""}
-      ${selectorIdiomaHTML(article)}
+      ${avisoIdiomaHTML(article)}
       ${cabecera.length ? `
         <div class="article-img">
-          ${EOF_FOCO.img({ src: cloudinaryOptimizada(cabecera[0].url, 900, cabecera[0].credito), alt: altFotoPrincipal(article), foco: cabecera[0].foco, eager: true, fallback: "", extra: 'id="fotoPrincipal"' })}
+          ${EOF_FOCO.img({ src: fotoOptimizada(cabecera[0].url, 900, cabecera[0].credito), alt: altFotoPrincipal(article), foco: cabecera[0].foco, eager: true, fallback: "", extra: 'id="fotoPrincipal"' })}
           ${creditoFotoHTML(cabecera[0])}
         </div>` : ""}
       ${article.resultado ? marcadorArticuloHTML({ ...article.resultado, alineaciones: article.alineaciones }) : ""}
@@ -1705,13 +1758,13 @@ function renderizaArticulo(article) {
           <p class="article-galeria-titulo">Galería<span class="contador-galeria" id="galeriaContadorTitulo">1 / ${deGaleria.length}</span></p>
           <div class="article-galeria-principal">
             ${deGaleria.length > 1 ? `<button type="button" class="article-galeria-flecha prev" id="galeriaPrev" aria-label="Foto anterior">&#10094;</button>` : ""}
-            ${EOF_FOCO.img({ src: cloudinaryOptimizada(deGaleria[0].url, 900, deGaleria[0].credito), alt: "Foto 1", foco: deGaleria[0].foco, eager: true, fallback: "", extra: 'id="fotoGaleriaPrincipal" onload="this.classList.add(\'cargada\')"' })}
+            ${EOF_FOCO.img({ src: fotoOptimizada(deGaleria[0].url, 900, deGaleria[0].credito), alt: "Foto 1", foco: deGaleria[0].foco, eager: true, fallback: "", extra: 'id="fotoGaleriaPrincipal" onload="this.classList.add(\'cargada\')"' })}
             ${deGaleria.length > 1 ? `<button type="button" class="article-galeria-flecha next" id="galeriaNext" aria-label="Foto siguiente">&#10095;</button>` : ""}
             ${deGaleria.length > 1 ? `<span class="article-galeria-contador-flotante" id="galeriaContadorFlotante">1 / ${deGaleria.length}</span>` : ""}
           </div>
           <span id="galeriaCreditoActual" class="credito-foto credito-foto-galeria">${deGaleria[0].credito ? escapeHtml(quitarCopyCredito(deGaleria[0].credito)) : ""}</span>
           <div class="miniaturas" id="miniaturasGaleria">
-            ${deGaleria.map((f, i) => `<img src="${cloudinaryOptimizada(f.url, 140)}" alt="Foto ${i + 1}" loading="lazy" class="foco-img${i === 0 ? " activa" : ""}" style="${EOF_FOCO.estilo(f.foco)}" data-src="${cloudinaryOptimizada(f.url, 900, f.credito)}" data-foco="${EOF_FOCO.texto(f.foco)}" data-credito="${f.credito ? escapeHtml(quitarCopyCredito(f.credito)) : ""}">`).join("")}
+            ${deGaleria.map((f, i) => `<img src="${fotoOptimizada(f.url, 140)}" alt="Foto ${i + 1}" loading="lazy" class="foco-img${i === 0 ? " activa" : ""}" style="${EOF_FOCO.estilo(f.foco)}" data-src="${fotoOptimizada(f.url, 900, f.credito)}" data-foco="${EOF_FOCO.texto(f.foco)}" data-credito="${f.credito ? escapeHtml(quitarCopyCredito(f.credito)) : ""}">`).join("")}
           </div>
         </div>` : ""}
       ${article.tipo === "cronica" ? fichaTecnicaArticuloHTML(article.ficha_tecnica) : ""}
@@ -1746,17 +1799,14 @@ function renderizaArticulo(article) {
     }
     // Escuchar la noticia en voz alta (js/escuchar.js, síntesis de voz del navegador).
     if (window.EOFEscuchar) EOFEscuchar.montar();
+    // «Seguir donde lo dejaste» y «Compartir una frase» (js/noticia-extras.js).
+    if (!ES_PREVIEW && window.EOFNoticiaExtras) EOFNoticiaExtras.montar(article.slug);
     revelarBotonCompartirNativo();
 
-    const selectorIdioma = document.querySelector(".selector-idioma-noticia");
-    if (selectorIdioma) {
-      centrarIdiomaActivo();
-      selectorIdioma.addEventListener("click", (e) => {
-        const btn = e.target.closest(".idioma-noticia-btn");
-        if (!btn || btn.disabled) return;
-        aplicarIdiomaNoticia(btn.dataset.idioma);
-      });
-    }
+    const botonIdioma = document.querySelector(".aviso-idioma-btn");
+    if (botonIdioma) botonIdioma.addEventListener("click", () => {
+      aplicarIdiomaNoticia(IDIOMA_NOTICIA_ACTUAL === "es" ? IDIOMA_PEDIDO : "es", { actualizarUrl: false });
+    });
 
     const fotoPrincipal = document.getElementById("fotoPrincipal");
 
@@ -2476,7 +2526,7 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
   .acceso-lector-activo{background:#eef7f0;}
   [data-theme="dark"] .acceso-lector-activo{background:#123321;}
   .acceso-lector-link{
-    background:none;border:none;color:var(--rojo);font-weight:700;cursor:pointer;
+    background:none;border:none;color:var(--rojo-tinta,var(--rojo));font-weight:700;cursor:pointer;
     text-decoration:none;font-size:.85rem;padding:0;
   }
   .acceso-lector-link:hover{text-decoration:underline;}
@@ -2556,12 +2606,12 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
     background:none;border:none;color:#8891a0;font-size:.8rem;font-weight:600;
     font-family:var(--font-text);cursor:pointer;padding:4px 8px;border-radius:20px;transition:.15s;
   }
-  .comentario-responder:hover{color:var(--rojo);background:rgba(209,19,46,.07);}
+  .comentario-responder:hover{color:var(--rojo-tinta,var(--rojo));background:rgba(209,19,46,.07);}
   .comentario-editar, .comentario-borrar{
     background:none;border:none;color:#8891a0;font-size:.8rem;font-weight:600;
     font-family:var(--font-text);cursor:pointer;padding:4px 8px;border-radius:20px;transition:.15s;
   }
-  .comentario-editar:hover{color:var(--rojo);background:rgba(209,19,46,.07);}
+  .comentario-editar:hover{color:var(--rojo-tinta,var(--rojo));background:rgba(209,19,46,.07);}
   .comentario-borrar:hover:not(:disabled){color:#991b1b;background:#fef2f2;}
   .comentario-borrar:disabled{opacity:.6;cursor:default;}
   .comentario-editor{margin-top:6px;}
@@ -2586,7 +2636,7 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
   }
   .comentario-respondiendo[hidden]{display:none;}
   .comentario-respondiendo-x{background:none;border:none;color:#8891a0;cursor:pointer;font-size:.95rem;line-height:1;padding:2px 4px;}
-  .comentario-respondiendo-x:hover{color:var(--rojo);}
+  .comentario-respondiendo-x:hover{color:var(--rojo-tinta,var(--rojo));}
 
   /* ---- Votos y denuncia de comentarios ---- */
   .comentario-acciones{display:flex;align-items:center;gap:6px;margin-top:10px;}
@@ -2681,6 +2731,6 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
   if (cont) { new MutationObserver(marcar).observe(cont, { childList: true, subtree: true }); marcar(); }
 })();
 </script>
-<script src="js/foco-luz.js?v=0539f61b" defer></script>
+<script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
 </body>
 </html>

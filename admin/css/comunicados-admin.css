@@ -456,3 +456,15 @@ a.cmo-btn{text-decoration:none;display:inline-flex;align-items:center;justify-co
   .cmo-prev-art footer small{font-size:.58rem;letter-spacing:.6px}
   .cmo-prev-art footer b{font-size:.82rem}
 }
+
+
+/* ---------- Programar publicación ---------- */
+.cmo-stat-prog::before{background:#2f7fd8}
+.cmo-stat-prog .cmo-stat-ico{background:rgba(47,127,216,.14);color:#2f7fd8}
+.cmo-chip.prog{background:#e1eefc;color:#1f5fa8}
+.cmo-fila.cmo-programada{border-left:4px solid #2f7fd8}
+.cmo-programar{display:grid;gap:10px;margin:12px 0 4px;padding:12px 14px;border:1px dashed color-mix(in srgb,#2f7fd8 45%,transparent);border-radius:14px;background:color-mix(in srgb,#2f7fd8 6%,transparent)}
+.cmo-prog-campo{display:grid;gap:6px;max-width:340px}
+.cmo-prog-nota{font-size:.78rem;font-weight:600;color:var(--cm-suave)}
+[data-theme="dark"] .cmo-chip.prog{background:rgba(47,127,216,.2);color:#9cc8f5}
+[data-theme="dark"] .cmo-stat-prog .cmo-stat-ico{color:#9cc8f5}

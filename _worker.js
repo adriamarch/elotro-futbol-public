@@ -22,7 +22,7 @@
 // worker (Cloudflare Pages lo ejecuta en cada fetch, incluidos los
 // internos) y coincidía con la regla del 301, que redirigía de vuelta a
 // la URL bonita -> que reentraba en la reescritura de arriba -> bucle
-// ("elotrofutbol.media te ha redirigido demasiadas veces").
+// ("elotrofutbol.eu te ha redirigido demasiadas veces").
 //
 // La solución no es "arreglar" ese 301: es no tenerlo. Cada noticia ya
 // decide su propio formato de enlace, para siempre, en el momento de
@@ -208,7 +208,7 @@ function paginaMantenimientoSitio(horaHasta) {
 const SEO_DOMINIO_WORKER = "https://elotrofutbol.eu";
 // Dominio principal del sitio y los nombres que redirigen a él (ver el bloque de redirección en fetch()).
 const HOST_PRINCIPAL = "elotrofutbol.eu";
-// Ya NO se redirige elotrofutbol.media (ni www.elotrofutbol.media) al principal: el sitio se sirve tal cual en ese dominio.
+// Solo www.elotrofutbol.eu se redirige al principal (elotrofutbol.eu); el dominio principal se sirve tal cual.
 const HOSTS_A_REDIRIGIR_AL_PRINCIPAL = new Set([
   "www.elotrofutbol.eu",
 ]);
@@ -235,25 +235,18 @@ const SEO_TWITTER_SITE = "@elotrofutbol";
 // worker/src/index.js y worker-secondary/src/index.js (un test exige la MISMA URL).
 const SEO_RATIO_FOTO_VERTICAL = 1.15;
 const SEO_GRAVEDAD_SIN_FOCO = "g_face:auto";
-function seoTransformacionSocial(pf, dims, ancho, alto) {
-  if (pf) return `f_jpg,q_auto:good,c_fill,g_xy_center,x_${pf.x},y_${pf.y},w_${ancho},h_${alto}`;
-  if (dims && dims.w > 0 && dims.h > 0 && dims.w / dims.h < SEO_RATIO_FOTO_VERTICAL) {
-    return `f_jpg,q_auto:good,c_pad,b_blurred:400:15,w_${ancho},h_${alto}`;
-  }
-  return `f_jpg,q_auto:good,c_fill,${SEO_GRAVEDAD_SIN_FOCO},w_${ancho},h_${alto}`;
-}
 
-// Imagen para redes y Google Discover: las fotos de Cloudinary se sirven en un
+// Imagen para redes y Google Discover: las fotos de el almacén de fotos se sirven en un
 // recorte JPG del tamaño pedido (WhatsApp/Facebook/X piden ~1,91:1 y pesos
 // bajos; algunos no soportan webp/avif, por eso f_jpg y no f_auto). Si la URL no
-// es de Cloudinary se devuelve igual y sin dimensiones conocidas.
+// es de el almacén de fotos se devuelve igual y sin dimensiones conocidas.
 // Fotos guardadas en R2 (dominio propio, ver subirAR2 en worker/src/index.js): no hay URL de
-// transformación propia como en Cloudinary, se recortan con Cloudflare Image Transformations
+// transformación propia como en el almacén de fotos, se recortan con Cloudflare Image Transformations
 // (/cdn-cgi/image/<opciones>/<url original>, mismo dominio que el sitio). Mantener el host igual
 // que EOF_R2_HOST de js/config.js.
-const SEO_HOST_R2 = "https://media.elotrofutbol.media/";
+const SEO_HOST_R2 = "https://media.elotrofutbol.eu/";
 // Otros dominios públicos del mismo bucket (ver EOF_R2_HOSTS_EXTRA en js/config.js).
-const SEO_HOSTS_R2_EXTRA = ["https://media.elotrofutbol.eu/"];
+const SEO_HOSTS_R2_EXTRA = [];
 function seoEsUrlR2(url) {
   return typeof url === "string"
     && (url.indexOf(SEO_HOST_R2) === 0 || SEO_HOSTS_R2_EXTRA.some((h) => url.indexOf(h) === 0))
@@ -261,7 +254,7 @@ function seoEsUrlR2(url) {
 }
 // "gravity" de Cloudflare: "0.62x0.3" (centro del recorte, fracciones 0-1) o "auto" (saliencia).
 function seoGravedadR2(foco, dims, ancho, alto) {
-  const pf = seoFocoCentroCloudinary(foco, dims, ancho, alto) || seoFocoCloudinary(foco);
+  const pf = seoFocoCentro(foco, dims, ancho, alto) || seoFocoXY(foco);
   return pf ? `${pf.x}x${pf.y}` : "auto";
 }
 function seoUrlRecorteR2(origenAbs, ancho, alto, gravedad, calidad) {
@@ -277,24 +270,8 @@ function seoImagenSocialWorker(url, ancho, alto, foco, dims) {
     const dimsConocidasR2 = dims || OG_DIMS_MEM.get(url) || null;
     return { url: seoUrlRecorteR2(url, ancho, alto, seoGravedadR2(foco, dimsConocidasR2, ancho, alto), 85), ancho, alto };
   }
-  const marca = "/upload/";
-  const i = url.indexOf(marca);
-  if (i === -1 || !/res\.cloudinary\.com/.test(url)) {
-    // Sin transformación posible: nunca anunciar un formato que las redes no pintan.
-    if (SEO_RE_FORMATO_NO_SOCIAL.test(url)) return { url: seoUrlAbsolutaWorker("img/og-default.png"), ancho: 1200, alto: 630 };
-    return { url, ancho: 0, alto: 0 };
-  }
-  // Recorte alrededor del FOCO que el redactor eligió para la portada (el mismo
-  // que respeta la web: "62% 30%"). Sin foco elegido (vacío o el centro por
-  // defecto "50% 50%") se mantiene g_auto, como siempre.
-  // Si el llamador no pasa las medidas de la foto, se usan las que ya se
-  // conocen (memoria del worker): así TODAS las rutas (meta de personas,
-  // JSON-LD, autores, jugadores...) recortan igual que la web (object-position)
-  // en vez de centrar el recorte en el punto, que da otro encuadre.
-  const dimsConocidas = dims || OG_DIMS_MEM.get(url) || null;
-  const pf = seoFocoCentroCloudinary(foco, dimsConocidas, ancho, alto) || seoFocoCloudinary(foco);
-  const t = seoTransformacionSocial(pf, dimsConocidas, ancho, alto);
-  return { url: url.slice(0, i + marca.length) + t + "/" + url.slice(i + marca.length), ancho, alto };
+  if (SEO_RE_FORMATO_NO_SOCIAL.test(url)) return { url: seoUrlAbsolutaWorker("img/og-default.png"), ancho: 1200, alto: 630 };
+  return { url, ancho: 0, alto: 0 };
 }
 
 // ---------- FOCO: parser ÚNICO del worker del sitio ----------
@@ -364,26 +341,26 @@ function seoFocoClave(foco) {
   return par && !(par[0] === 50 && par[1] === 50) ? `${par[0]}% ${par[1]}%` : "";
 }
 
-// "62% 30%" -> { x: "0.62", y: "0.3" } (fracciones 0-1 de Cloudinary). null si
+// "62% 30%" -> { x: "0.62", y: "0.3" } (fracciones 0-1 de el almacén de fotos). null si
 // no hay foco válido o es el centro por defecto.
-function seoFocoCloudinary(foco) {
+function seoFocoXY(foco) {
   const par = seoFocoPar(foco);
   if (!par) return null;
   const x = par[0], y = par[1];
   if (x === 50 && y === 50) return null;
-  // Cloudinary solo toma x/y como fracción si llevan decimales ("1" = 1 píxel):
+  // el almacén de fotos solo toma x/y como fracción si llevan decimales ("1" = 1 píxel):
   // 0 y 1 se escriben "0.0" y "1.0".
   const f = (n) => { const v = Math.round(n * 10) / 1000; return Number.isInteger(v) ? v.toFixed(1) : String(v); };
   return { x: f(x), y: f(y) };
 }
 
 // El foco de la web se pinta con object-position (X% Y%): el punto al X% de la
-// foto queda al X% del marco, NO centrado. Cloudinary g_xy_center centra el
+// foto queda al X% del marco, NO centrado. el almacén de fotos g_xy_center centra el
 // recorte en el punto, que da otro encuadre (el sujeto sale más arriba/abajo
 // que en la web). Con las medidas de la foto se calcula el centro de recorte
 // que reproduce exactamente el de object-position. Devuelve {x, y} (fracciones
-// Cloudinary) o null si no hay foco/medidas válidas.
-function seoFocoCentroCloudinary(foco, dims, ancho, alto) {
+// el almacén de fotos) o null si no hay foco/medidas válidas.
+function seoFocoCentro(foco, dims, ancho, alto) {
   const par = seoFocoPar(foco);
   if (!par || !dims || !(dims.w > 0) || !(dims.h > 0) || !(ancho > 0) || !(alto > 0)) return null;
   const fx = par[0] / 100, fy = par[1] / 100;
@@ -396,53 +373,11 @@ function seoFocoCentroCloudinary(foco, dims, ancho, alto) {
   return { x: f(cx), y: f(cy) };
 }
 
-// Medidas (ancho x alto) de una foto de Cloudinary con fl_getinfo. null si no se puede.
+// Medidas (ancho x alto) de una foto de el almacén de fotos con fl_getinfo. null si no se puede.
 // SIN medidas no se puede reproducir el encuadre de la web (object-position) y el
 // recorte sale centrado en el punto: por eso se insiste (2 intentos, 3 s cada uno)
 // y se recuerdan en memoria y en la caché compartida (las medidas de una foto no cambian).
 const OG_DIMS_MEM = new Map();
-const OG_DIMS_TTL_S = 7 * 24 * 3600;
-function claveCacheMedidas(origenAbs) {
-  return new Request(`https://cache.elotrofutbol.media/__ogdims/${encodeURIComponent(origenAbs)}`);
-}
-async function medidasFotoCloudinary(origenAbs) {
-  const marca = "/upload/";
-  const i = origenAbs.indexOf(marca);
-  if (i === -1 || !/res\.cloudinary\.com/.test(origenAbs)) return null;
-  if (OG_DIMS_MEM.has(origenAbs)) return OG_DIMS_MEM.get(origenAbs);
-  const recordar = (dims) => {
-    if (OG_DIMS_MEM.size >= 500) OG_DIMS_MEM.delete(OG_DIMS_MEM.keys().next().value);
-    OG_DIMS_MEM.set(origenAbs, dims);
-    return dims;
-  };
-  try {
-    const r = await caches.default.match(claveCacheMedidas(origenAbs));
-    if (r) {
-      const d = await r.json();
-      if (d && d.w > 0 && d.h > 0) return recordar({ w: Number(d.w), h: Number(d.h) });
-    }
-  } catch { /* sin caché compartida: se pregunta a Cloudinary */ }
-  const urlInfo = origenAbs.slice(0, i + marca.length) + "fl_getinfo/" + origenAbs.slice(i + marca.length);
-  for (let intento = 0; intento < 2; intento++) {
-    const controlador = new AbortController();
-    const temporizador = setTimeout(() => controlador.abort(), 3000);
-    try {
-      const r = await fetch(urlInfo, { signal: controlador.signal });
-      if (!r.ok) continue;
-      const j = await r.json();
-      const w = Number(j && j.input && j.input.width), h = Number(j && j.input && j.input.height);
-      if (!(w > 0) || !(h > 0)) continue;
-      const dims = recordar({ w, h });
-      try {
-        await caches.default.put(claveCacheMedidas(origenAbs), new Response(JSON.stringify(dims), {
-          headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${OG_DIMS_TTL_S}` },
-        }));
-      } catch { /* solo es una optimización */ }
-      return dims;
-    } catch { /* se reintenta */ } finally { clearTimeout(temporizador); }
-  }
-  return null;
-}
 
 // SEGURIDAD: JSON-LD dentro de <script>: un "</script>" (o "<!--") en un titulo/
 // subtitulo cerraria el bloque y permitiria inyectar HTML/JS en la pagina.
@@ -882,7 +817,7 @@ function construirMetaNoticia(article, idiomaQuery, imagenSocial = null, variant
 
   // Sin imagen propia, preview por defecto: logo negro sobre fondo blanco.
   // imagenSocial: imagen YA COMPROBADA por resolverImagenSocial (solo se pasa a
-  // los rastreadores). Sin ella se anuncia la derivada de Cloudinary de siempre.
+  // los rastreadores). Sin ella se anuncia la derivada de el almacén de fotos de siempre.
   const imagenOgAbs = imagenSocial ? imagenSocial.url : (imgOg.url || imagenAbs || seoUrlAbsolutaWorker("img/og-default.png"));
   const ogDims = imagenSocial
     ? (imagenSocial.ancho ? { ancho: imagenSocial.ancho, alto: imagenSocial.alto } : null)
@@ -1108,12 +1043,12 @@ function inyectarSeoEnHtml(html, bloqueSeo) {
 }
 
 // Dado un slug, intenta traer el artículo desde la API pública (mismo
-// endpoint que usa el cliente, api.elotrofutbol.media) con un timeout
+// endpoint que usa el cliente, api.elotrofutbol.eu) con un timeout
 // corto: si la API tarda o falla, se sirve el HTML sin tocar (fallback
 // automático a seo.js en cliente, que sigue estando intacto) en vez de
 // retrasar o romper la respuesta al lector real.
 async function obtenerArticuloParaSeo(slug, timeoutMs = 3000) {
-  const principal = await obtenerArticuloDesdeApi("https://api.elotrofutbol.media", slug, timeoutMs);
+  const principal = await obtenerArticuloDesdeApi("https://api.elotrofutbol.eu", slug, timeoutMs);
   // null = la app respondió con su 404 JSON (no existe): se respeta.
   if (principal === null || (principal && !principal.errorTransitorio)) return principal;
   // Principal caída o con error: la API secundaria (Railway) está
@@ -1173,7 +1108,7 @@ async function obtenerArticuloDesdeApi(base, slug, timeoutMs = 3000) {
 // Antes, CADA petición de un rastreador a una noticia programada hacía tres
 // cosas lentas: bajar noticia.html entero (~100 KB), preguntar a la API (hasta
 // 4 consultas D1 en serie) y, aparte, el rastreador pedía la imagen, que
-// Cloudinary tenía que recortar en ese momento (g_auto es lento la primera
+// el almacén de fotos tenía que recortar en ese momento (g_auto es lento la primera
 // vez). Si la API tardaba más de 3 s el rastreador recibía un 503 y la tarjeta
 // salía sin foto o sin título.
 //
@@ -1186,7 +1121,7 @@ async function obtenerArticuloDesdeApi(base, slug, timeoutMs = 3000) {
 //  3) Si la API falla o tarda, se sirve la copia guardada aunque esté vieja
 //     (stale-if-error) en vez de un 503.
 //  4) La primera vez (y si cambia la foto) se precalienta en segundo plano la
-//     imagen recortada de Cloudinary, para que cuando el rastreador la pida
+//     imagen recortada de el almacén de fotos, para que cuando el rastreador la pida
 //     ya esté generada y cacheada.
 // Los lectores reales no usan esta caché: ven siempre datos en vivo.
 // ============================================================
@@ -1197,7 +1132,7 @@ const PROG_MEM = new Map(); // slug -> { prog, t } (por isolate; la Cache API cu
 const PROG_MEM_MAX = 200;
 
 function claveCacheProgramada(slug) {
-  return new Request(`https://cache.elotrofutbol.media/__prog/${encodeURIComponent(slug)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__prog/${encodeURIComponent(slug)}`);
 }
 
 // Hora programada (SQLite UTC "YYYY-MM-DD HH:MM:SS") -> ms. NaN si no se entiende.
@@ -1265,8 +1200,8 @@ function urlImagenSocialProgramada(prog) {
 // IMAGEN SOCIAL VERIFICADA (og:image / twitter:image)
 //
 // Causa de las tarjetas "sin foto" (X, Facebook, WhatsApp...): el worker
-// anunciaba SIEMPRE la derivada 1200x630 de Cloudinary (f_jpg, q_auto:good,
-// c_fill, g_auto) sin comprobar que existiera. Si Cloudinary la rechazaba o
+// anunciaba SIEMPRE la derivada 1200x630 de el almacén de fotos (f_jpg, q_auto:good,
+// c_fill, g_auto) sin comprobar que existiera. Si el almacén de fotos la rechazaba o
 // tardaba (fotos muy pesadas, cuota de transformaciones, la primera
 // generación lenta), el rastreador recibía un error o se rendía por timeout y
 // la tarjeta se quedaba cacheada SIN imagen durante días.
@@ -1300,10 +1235,10 @@ function claveImagenSocial(origenAbs, foco) {
   return `${origenAbs}|${seoFocoClave(foco)}|v7`;
 }
 function claveCacheImagenSocial(clave) {
-  return new Request(`https://cache.elotrofutbol.media/__ogimg/${encodeURIComponent(clave)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__ogimg/${encodeURIComponent(clave)}`);
 }
 
-// Lista ordenada de candidatas (sin repetir). Solo Cloudinary admite recortes.
+// Lista ordenada de candidatas (sin repetir). Solo el almacén de fotos admite recortes.
 function candidatosImagenSocial(origenAbs, foco, dims) {
   const lista = [];
   const ver = new Set();
@@ -1312,24 +1247,10 @@ function candidatosImagenSocial(origenAbs, foco, dims) {
     ver.add(url);
     lista.push({ url, ancho, alto, via });
   };
-  const marca = "/upload/";
-  const i = origenAbs.indexOf(marca);
-  if (i !== -1 && /res\.cloudinary\.com/.test(origenAbs)) {
-    const prefijo = origenAbs.slice(0, i + marca.length);
-    const resto = origenAbs.slice(i + marca.length);
-    anadir(seoImagenSocialWorker(origenAbs, 1200, 630, foco, dims).url, 1200, 630, "recorte");
-    // El respaldo sigue recortando alrededor del foco elegido (si lo hay); lo
-    // único que pierde respecto al primero es g_auto/q_auto, que es lo que falla.
-    const pfSimple = seoFocoCentroCloudinary(foco, dims, 1200, 630) || seoFocoCloudinary(foco);
-    // Sin foco, el respaldo sin IA ancla arriba (g_north): en fotos de fútbol conserva las caras.
-    const gravedadSimple = pfSimple ? `g_xy_center,x_${pfSimple.x},y_${pfSimple.y},` : "g_north,";
-    anadir(`${prefijo}f_jpg,q_80,c_fill,${gravedadSimple}w_1200,h_630/${resto}`, 1200, 630, "recorte-simple");
-    anadir(`${prefijo}f_jpg,q_75,c_limit,w_1600,h_1600/${resto}`, 0, 0, "reducida");
-  }
   if (seoEsUrlR2(origenAbs)) {
     anadir(seoImagenSocialWorker(origenAbs, 1200, 630, foco, dims).url, 1200, 630, "recorte");
     // Respaldo: mismo recorte pero anclado arriba (en fotos de fútbol conserva las caras) si no hay foco.
-    const pfR2 = seoFocoCentroCloudinary(foco, dims, 1200, 630) || seoFocoCloudinary(foco);
+    const pfR2 = seoFocoCentro(foco, dims, 1200, 630) || seoFocoXY(foco);
     anadir(seoUrlRecorteR2(origenAbs, 1200, 630, pfR2 ? `${pfR2.x}x${pfR2.y}` : "0.5x0.0", 80), 1200, 630, "recorte-simple");
     anadir(`${SEO_DOMINIO_WORKER}/cdn-cgi/image/width=1600,height=1600,fit=scale-down,format=jpeg,quality=75/${origenAbs}`, 0, 0, "reducida");
   }
@@ -1397,15 +1318,15 @@ function guardarImagenSocialBuena(clave, res, ctx) {
 async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
   // Las medidas se piden SIEMPRE (se cachean 7 días): con foco dan el encuadre exacto de la web y
   // sin foco deciden entre recorte con cara y foto entera sobre fondo difuminado.
-  const dims = await medidasFotoCloudinary(origenAbs);
+  const dims = OG_DIMS_MEM.get(origenAbs) || null;
   const candidatas = candidatosImagenSocial(origenAbs, foco, dims);
   const limite = Date.now() + OG_IMG_PRESUPUESTO_MS;
   let hubo503 = false;
   let inicio = 0;
   // Con foco elegido pero SIN medidas el recorte sale centrado en el punto (no igual
   // que la web): se anuncia igualmente, pero solo se recuerda 5 min (no 6 h) para
-  // que el siguiente rastreador lo rehaga bien en cuanto Cloudinary responda.
-  const focoSinMedidas = !dims && /res\.cloudinary\.com/.test(origenAbs) && origenAbs.includes("/upload/");
+  // que el siguiente rastreador lo rehaga bien en cuanto el almacén de fotos responda.
+  const focoSinMedidas = false;
   const buena = (c) => ({
     res: { url: c.url, ancho: c.ancho, alto: c.alto, via: focoSinMedidas ? c.via + "-aprox" : c.via },
     ttl: focoSinMedidas ? OG_IMG_APROX_TTL_MS : OG_IMG_OK_TTL_MS,
@@ -1416,7 +1337,7 @@ async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
   const buenaConMedidas = async (c) => {
     const res = buena(c);
     if (c.ancho > 0 && c.alto > 0) return res;
-    const medidas = dims || await medidasFotoCloudinary(origenAbs);
+    const medidas = dims;
     if (medidas && medidas.w > 0 && medidas.h > 0) {
       if (c.via === "reducida") {
         const k = Math.min(1, 1600 / medidas.w, 1600 / medidas.h);
@@ -1430,11 +1351,11 @@ async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
     return res;
   };
 
-  // Las dos primeras candidatas de Cloudinary (recorte con foco y recorte
+  // Las dos primeras candidatas de el almacén de fotos (recorte con foco y recorte
   // simple) se piden A LA VEZ. El recorte con foco (g_auto) es el lento la
   // primera vez: si no responde en 2,2 s se anuncia el simple (que casi
   // siempre responde al momento) y el otro sigue comprobándose en segundo
-  // plano, calentando Cloudinary y mejorando la caché para la próxima vez.
+  // plano, calentando el almacén de fotos y mejorando la caché para la próxima vez.
   if (candidatas.length >= 3 && candidatas[0].via === "recorte" && candidatas[1].via === "recorte-simple") {
     const c0 = candidatas[0], c1 = candidatas[1];
     const p0 = comprobarImagenSocial(c0.url, 8000);
@@ -1460,7 +1381,7 @@ async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
     if (veredicto === "ok") return await buenaConMedidas(c);
     if (veredicto === "transitorio") hubo503 = true;
   }
-  // Nada verificable. Si fue por timeouts/5xx (Cloudinary lento o caído) lo más
+  // Nada verificable. Si fue por timeouts/5xx (el almacén de fotos lento o caído) lo más
   // probable es que la original SÍ cargue: se anuncia sin verificar. Si fue
   // permanente (404, no es imagen, pesa demasiado), se usa el logo.
   if (hubo503 && !SEO_RE_FORMATO_NO_SOCIAL.test(origenAbs)) {
@@ -1562,7 +1483,7 @@ function origenImagenArticulo(article) {
 }
 
 // Comprueba la imagen en segundo plano (y la deja cacheada) para que cuando el
-// rastreador llegue ya esté decidida y generada en Cloudinary.
+// rastreador llegue ya esté decidida y generada en el almacén de fotos.
 function precalentarImagenProgramada(prog, ctx) {
   if (!prog || !prog.imagen_url || !ctx || typeof ctx.waitUntil !== "function") return;
   ctx.waitUntil(resolverImagenSocial(prog.imagen_url, prog.imagen_foco, ctx).catch(() => {}));
@@ -1632,7 +1553,7 @@ const ART_MEM_MAX = 60;
 const ART_REFRESCANDO = new Set(); // evita que 50 visitas simultáneas lancen 50 refrescos
 
 function claveCacheArticulo(slug) {
-  return new Request(`https://cache.elotrofutbol.media/__art/${encodeURIComponent(slug)}`);
+  return new Request(`https://cache.elotrofutbol.eu/__art/${encodeURIComponent(slug)}`);
 }
 
 async function leerArticuloCache(slug) {
@@ -1928,7 +1849,7 @@ function cuerpoBasicoParaBot(contenidoHtml) {
 // #contenidoArticulo, replicando la estructura esencial que pinta
 // renderizaArticulo() en noticia.html (cabecera + imagen + cuerpo),
 // simplificada para un lector no interactivo (bot).
-function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = []) {
+function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = [], esBot = true) {
   const disponibles = Array.isArray(article.idiomas_disponibles) ? article.idiomas_disponibles : [];
   const idiomaActual = idiomaServidoSeo(article, idiomaQuery);
   const trad = (article.traducciones && article.traducciones[idiomaActual]) || null;
@@ -1939,10 +1860,16 @@ function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = []) {
 
   const imagenUrl = article.imagen_url || primeraFotoArticuloSeo(article.imagenes) || "";
 
+  const firma = (nombre, id) => id
+    ? `<a class="autor-link" href="/autor?id=${encodeURIComponent(id)}">${escapeHtmlSeo(nombre)}</a>`
+    : escapeHtmlSeo(nombre);
   const autorTexto = article.autor_nombre
-    ? ` · Por ${escapeHtmlSeo(article.autor_nombre)}${article.coautor_nombre ? ` y ${escapeHtmlSeo(article.coautor_nombre)}` : ""}`
+    ? ` · Por ${firma(article.autor_nombre, article.autor_id)}${article.coautor_nombre ? ` y ${firma(article.coautor_nombre, article.coautor_id)}` : ""}`
     : "";
-  const fechaTexto = article.fecha_publicacion ? escapeHtmlSeo(fechaLegibleSeo(article.fecha_publicacion)) : "";
+  const fechaIso = aFechaIsoSeo(article.fecha_publicacion);
+  const fechaTexto = fechaIso
+    ? `<time datetime="${fechaIso}">${escapeHtmlSeo(fechaLegibleSeo(fechaIso))}, ${new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(new Date(fechaIso))}h</time>`
+    : "";
 
   return `<div class="article-header">
   <span class="cat">${escapeHtmlSeo(etiquetaCategoriaWorker(article.categoria || ""))}${clubArticuloLegibleSeo(article.club) ? " · " + escapeHtmlSeo(clubArticuloLegibleSeo(article.club)) : ""}</span>
@@ -1950,7 +1877,7 @@ function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = []) {
   ${subtitulo ? `<p class="subtitulo">${escapeHtmlSeo(subtitulo)}</p>` : ""}
   <p class="meta">${fechaTexto}${autorTexto}</p>
 </div>
-${imagenUrl ? `<div class="article-img"><img src="${escapeHtmlSeo(seoUrlAbsolutaWorker(imagenUrl))}" alt="${escapeHtmlSeo(titulo)}"></div>` : ""}
+${imagenUrl ? `<div class="article-img"><img src="${escapeHtmlSeo(!esBot && seoEsUrlR2(imagenUrl) ? `/cdn-cgi/image/format=auto,quality=85,fit=scale-down,width=900/${imagenUrl}` : seoUrlAbsolutaWorker(imagenUrl))}" alt="${escapeHtmlSeo(titulo)}"></div>` : ""}
 <div class="article-body">${cuerpoBasicoParaBot(contenidoHtml)}</div>
 ${construirFichaPartidoParaBot(article)}
 ${construirEnlacesInternosParaBot(article, recientes)}`;
@@ -2132,7 +2059,7 @@ async function servirNoticiaConSeo(noticiaRequest, env, slug, idiomaQuery, esBot
 
   const html = await respuestaAssets.text();
   // Rastreadores: la imagen anunciada se COMPRUEBA antes (ver "IMAGEN SOCIAL
-  // VERIFICADA"); si la derivada de Cloudinary falla se cae a otra que cargue.
+  // VERIFICADA"); si la derivada de el almacén de fotos falla se cae a otra que cargue.
   // La comprobación de la imagen y la lista de noticias recientes (solo bots) se
   // hacen EN PARALELO: antes iban una detrás de otra y sumaban sus esperas.
   const [imagenSocialBot, recientesBot] = esBot
@@ -2161,13 +2088,12 @@ async function servirNoticiaConSeo(noticiaRequest, env, slug, idiomaQuery, esBot
     htmlFinal = htmlFinal.replace('<html lang="es">', `<html lang="${SEO_IDIOMAS_WORKER[idiomaHtml].html}">`);
   }
 
-  // El contenido principal pre-pintado SOLO se sirve a bots conocidos:
-  // a un lector real le seguimos mandando el placeholder + noticia.html
-  // pintándolo por JS, con toda su interactividad (galería, comentarios,
-  // encuestas, minuto a minuto en vivo...) intacta.
-  if (esBot) {
-    // Reutiliza la caché de 60 s de la portada: sin lecturas extra de D1.
-    const cuerpoHtml = construirCuerpoArticuloParaBot(article, idiomaQuery, recientesBot || []);
+  // El contenido principal se pre-pinta para TODOS (lectores y buscadores):
+  // noticia.html lo sustituye al llegar la API con la versión interactiva y, si
+  // la API falla, lo conserva (data-prepintado). Las programadas salen antes de
+  // aquí, así que su texto no se expone.
+  if (!new URL(noticiaRequest.url).searchParams.has("preview")) {
+    const cuerpoHtml = construirCuerpoArticuloParaBot(article, idiomaQuery, recientesBot || [], esBot);
     htmlFinal = inyectarCuerpoEnHtml(htmlFinal, cuerpoHtml);
   }
 
@@ -2244,7 +2170,7 @@ async function servir404Real(env, baseUrlComoTexto) {
 //
 // index.html es una cáscara: el titular y la foto del hero solo se conocían
 // cuando el navegador pedía /api/articles (conexión nueva a la API, JSON) y
-// DESPUÉS pedía la imagen a Cloudinary: tres viajes encadenados antes de poder
+// DESPUÉS pedía la imagen a el almacén de fotos: tres viajes encadenados antes de poder
 // pintar lo más grande de la página. Aquí, para lectores reales, el HTML ya
 // sale con (1) <link rel="preload" as="image"> de la foto del hero, que el
 // navegador empieza a bajar en cuanto lee el <head>, y (2) el propio hero
@@ -2258,10 +2184,9 @@ async function servir404Real(env, baseUrlComoTexto) {
 // de un isolate frío espera la API, con tope de 700 ms. Si algo falla, la
 // portada se sirve exactamente igual que antes.
 // ============================================================
-const HERO_EDGE_API = "https://api.elotrofutbol.media/api/articles?destacado=1&limit=5";
+const HERO_EDGE_API = "https://api.elotrofutbol.eu/api/articles?destacado=1&limit=5";
 const HERO_EDGE_FRESCO_MS = 30000;
 const HERO_EDGE_MAX_EDAD_MS = 10 * 60 * 1000;
-const HERO_EDGE_ANCHOS = [360, 540, 720, 900, 1200];
 const HERO_EDGE_MARCA_ESQUELETO = '<div class="hero-principal hero-esqueleto" aria-hidden="true"></div>';
 let _heroEdgeArticulo = null;
 let _heroEdgeInstante = 0;
@@ -2309,119 +2234,6 @@ async function obtenerHeroEdge(ctx) {
     : null;
 }
 
-// Mismas URLs de Cloudinary que construye el script temprano de index.html
-// y main.js (cloudinaryOptimizada), para que el navegador reutilice la
-// descarga ya iniciada.
-function urlHeroEdge(imagenUrl, ancho) {
-  // Misma URL que genera cloudinaryOptimizada en el cliente (vía proxy con caché /_img/).
-  const P = "https://res.cloudinary.com/";
-  const base = imagenUrl.indexOf(P) === 0 && imagenUrl.indexOf("/image/upload/") > 0 ? "/_img/" + imagenUrl.slice(P.length) : imagenUrl;
-  const i = base.indexOf("/upload/") + 8;
-  return base.slice(0, i) + "f_auto,q_auto,c_limit,dpr_auto,w_" + ancho + "/" + base.slice(i);
-}
-
-// ---------- Proxy de imágenes de Cloudinary con caché (blindaje) ----------
-// /_img/<cloud>/image/upload/... -> https://res.cloudinary.com/<cloud>/image/upload/...
-// Cada variante se pide a Cloudinary UNA vez y se guarda en la caché de Cloudflare un año:
-// menos créditos y ancho de banda gastados, y si Cloudinary se cae o se desactiva lo ya
-// cacheado sigue sirviéndose. Solo imágenes (no vídeo) y solo el host de Cloudinary.
-async function proxyImagenCloudinary(request, u, ctx) {
-  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
-  const m = /^\/_img\/([a-z0-9_-]{2,64})\/(image\/upload\/.+)$/i.exec(u.pathname);
-  if (!m) return new Response("No encontrada", { status: 404, headers: { "Cache-Control": "no-store" } });
-  const acc = request.headers.get("Accept") || "";
-  const fmt = /image\/avif/.test(acc) ? "avif" : /image\/webp/.test(acc) ? "webp" : "otro";
-  const cache = caches.default;
-  const clave = new Request(u.origin + "/_imgcache/" + fmt + u.pathname + u.search, { method: "GET" });
-  const guardada = await cache.match(clave);
-  if (guardada) return guardada;
-  let r = null;
-  try {
-    r = await fetch("https://res.cloudinary.com/" + m[1] + "/" + m[2] + u.search, { headers: { Accept: acc || "image/*" } });
-  } catch { r = null; }
-  if (r && r.ok && /^image\//i.test(r.headers.get("Content-Type") || "")) {
-    const cab = new Headers();
-    cab.set("Content-Type", r.headers.get("Content-Type"));
-    cab.set("Cache-Control", "public, max-age=31536000, immutable");
-    cab.set("Vary", "Accept");
-    cab.set("Access-Control-Allow-Origin", "*");
-    const salida = new Response(r.body, { status: 200, headers: cab });
-    ctx.waitUntil(cache.put(clave, salida.clone()));
-    return salida;
-  }
-  // Cloudinary no responde bien y no hay copia: 404 corto (el navegador pinta el respaldo).
-  return new Response("Imagen no disponible", { status: 404, headers: { "Cache-Control": "public, max-age=60" } });
-}
-
-// Port de EOF_FOCO.normalizar (public/js/foco.js): devuelve {x,y} en % o el
-// centro si el valor no es interpretable. Mantener alineado con foco.js.
-function focoHeroEdge(raw) {
-  const H = { left: 0, center: 50, right: 100 };
-  const V = { top: 0, center: 50, bottom: 100 };
-  const lim = (n) => (isFinite(n) ? Math.min(100, Math.max(0, n)) : null);
-  const red = (n) => Math.round(n * 10) / 10;
-  const val = (r, mapa) => {
-    if (r == null) return null;
-    const t = String(r).trim().toLowerCase();
-    if (!t) return null;
-    if (Object.prototype.hasOwnProperty.call(mapa, t)) return mapa[t];
-    const m = t.match(/^(-?\d{1,3}(?:\.\d+)?)%?$/);
-    return m ? lim(parseFloat(m[1])) : null;
-  };
-  const centro = { x: 50, y: 50 };
-  if (raw == null || raw === "") return centro;
-  let x = null, y = null;
-  if (typeof raw === "object") {
-    if (Array.isArray(raw)) { x = val(raw[0], H); y = val(raw[1], V); }
-    else { x = val(raw.x, H); y = val(raw.y, V); }
-  } else {
-    const p = String(raw).trim().split(/\s+/);
-    if (p.length === 1) {
-      const a0 = p[0].toLowerCase();
-      if (a0 === "top" || a0 === "bottom") { x = 50; y = V[a0]; }
-      else { x = val(a0, H); y = 50; }
-    } else if (p.length === 2) {
-      const a0 = p[0].toLowerCase(), b0 = p[1].toLowerCase();
-      if ((a0 === "top" || a0 === "bottom") && (b0 === "left" || b0 === "right" || b0 === "center")) {
-        x = val(b0, H); y = val(a0, V);
-      } else { x = val(a0, H); y = val(b0, V); }
-    }
-  }
-  return x == null || y == null ? centro : { x: red(x), y: red(y) };
-}
-
-// Cuentas de Cloudinary desactivadas: no se precarga ni se pinta su imagen (daría 401).
-// Mantener igual que EOF_CLOUDS_CAIDAS de js/config.js.
-const CLOUDS_CAIDAS_EDGE = [];
-function inyectarHeroEdge(html, a) {
-  const u0 = a && a.imagen_url;
-  if (typeof u0 !== "string" || !/^https:\/\/res\.cloudinary\.com\//.test(u0) || u0.indexOf("/upload/") < 0) return html;
-  { const mc = /^https:\/\/res\.cloudinary\.com\/([^\/]+)\//.exec(u0); if (mc && CLOUDS_CAIDAS_EDGE.indexOf(mc[1]) !== -1) return html; }
-  const srcset = HERO_EDGE_ANCHOS.map((w) => urlHeroEdge(u0, w) + " " + w + "w").join(", ");
-  const sizes = "(max-width:900px) 100vw, 800px";
-  let salida = html;
-  const metaCharset = '<meta charset="UTF-8">';
-  if (salida.includes(metaCharset)) {
-    const preload =
-      '<link rel="preload" as="image" href="' + escapeHtmlSeo(urlHeroEdge(u0, 900)) + '"' +
-      ' imagesrcset="' + escapeHtmlSeo(srcset) + '" imagesizes="' + escapeHtmlSeo(sizes) + '" fetchpriority="high">';
-    salida = salida.replace(metaCharset, () => metaCharset + preload);
-  }
-  if (salida.includes(HERO_EDGE_MARCA_ESQUELETO)) {
-    const foco = focoHeroEdge(a.imagen_foco);
-    const estiloFoco = foco.x === 50 && foco.y === 50 ? "" : ' style="--foco-x:' + foco.x + '%;--foco-y:' + foco.y + '%"';
-    const cat = String(a.categoria || "").trim().toLowerCase().replace(/_/g, "-") || "general";
-    const titulo = escapeHtmlSeo(a.titulo || "");
-    const sub = a.subtitulo ? "<p>" + escapeHtmlSeo(a.subtitulo) + "</p>" : "";
-    const hero =
-      '<a class="hero-principal" href="/futbol/' + escapeHtmlSeo(encodeURIComponent(cat)) + "/" + escapeHtmlSeo(encodeURIComponent(a.slug)) + '">' +
-      '<img class="foco-img"' + estiloFoco + ' alt="' + titulo + '" src="' + escapeHtmlSeo(urlHeroEdge(u0, 900)) + '"' +
-      ' srcset="' + escapeHtmlSeo(srcset) + '" sizes="' + escapeHtmlSeo(sizes) + '" fetchpriority="high" decoding="async">' +
-      '<div class="overlay"><div><h1>' + titulo + "</h1>" + sub + "</div></div></a>";
-    salida = salida.replace(HERO_EDGE_MARCA_ESQUELETO, () => hero);
-  }
-  return salida;
-}
 
 // ============================================================
 // PORTADA PREPINTADA PARA BOTS
@@ -2449,7 +2261,7 @@ async function obtenerUltimasNoticiasParaBot() {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 1500); // accesorio: no debe retrasar la tarjeta
   try {
-    const resp = await fetch("https://api.elotrofutbol.media/api/articles?limit=15", {
+    const resp = await fetch("https://api.elotrofutbol.eu/api/articles?limit=15", {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -2507,7 +2319,7 @@ async function obtenerPartidosPortadaParaBot() {
     const controlador = new AbortController();
     const timeoutId = setTimeout(() => controlador.abort(), 1500);
     try {
-      const resp = await fetch(`https://api.elotrofutbol.media/api/results?${consulta}`, {
+      const resp = await fetch(`https://api.elotrofutbol.eu/api/results?${consulta}`, {
         signal: controlador.signal,
         headers: { "Accept": "application/json" },
       });
@@ -2654,7 +2466,7 @@ async function obtenerNoticiasCategoriaParaBot(cat, club) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 3000);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media/api/articles?${consulta}&limit=40`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/articles?${consulta}&limit=40`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -2757,7 +2569,7 @@ async function obtenerJsonApiParaBot(ruta) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 3000);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media${ruta}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu${ruta}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -3020,14 +2832,6 @@ function primerVideoGaleria(grupos) {
   }
   return "";
 }
-// Fotograma (segundo 0) de un vídeo de Cloudinary recortado para la tarjeta social.
-function seoPosterVideoSocialWorker(url, ancho, alto) {
-  const marca = "/video/upload/";
-  const i = typeof url === "string" ? url.indexOf(marca) : -1;
-  if (i === -1 || !/res\.cloudinary\.com/.test(url)) return { url: "", ancho: 0, alto: 0 };
-  const resto = url.slice(i + marca.length).replace(/\?.*$/, "").replace(/\.[a-z0-9]{2,4}$/i, ".jpg");
-  return { url: `${url.slice(0, i + marca.length)}so_0,f_jpg,q_auto:good,c_fill,g_auto,w_${ancho},h_${alto}/${resto}`, ancho, alto };
-}
 
 function primeraFotoGaleria(grupos) {
   return primeraFotoGaleriaConFoco(grupos).url;
@@ -3059,7 +2863,7 @@ function inyectarGaleriaParaBot(html, slug, partido, grupos, portadaElegida) {
   // Galería solo de vídeos (sin ninguna foto pública): fotograma del primer vídeo en vez de la imagen genérica.
   let usaFotogramaVideo = false;
   if (!foto) {
-    const poster = seoPosterVideoSocialWorker(primerVideoGaleria(grupos), 1200, 630);
+    const poster = { url: "", ancho: 0, alto: 0 };
     if (poster.url) { img = poster; usaFotogramaVideo = true; }
   }
   const imagen = img.url || foto || seoUrlAbsolutaWorker("img/og-default.png");
@@ -3310,17 +3114,10 @@ function inyectarMinutoAMinutoParaBot(html, id, partido, eventos = []) {
 // ============================================================
 // FICHAS DE JUGADOR Y PLANTILLAS: METADATOS REALES PARA BOTS
 //
-// /jugador?c=...&j=... y /plantilla?c=...&club=... se pintan por JS, así que
-// sin esto un buscador o una red social veían siempre el título genérico
-// («Ficha de jugador — ELOTROFÚTBOLTV») y ninguna cifra. Aquí, solo para
-// bots conocidos, se piden los datos a la API pública (los mismos que usa la
-// página, con su caché de 2 minutos) y se reescriben título, descripción,
-// canonical, og:* y twitter:*, se añade JSON-LD (Person / SportsTeam) y se
-// deja dentro de la página un resumen con enlaces a las fichas de cada
-// jugador (el JS lo sustituye al cargar): así hay camino de rastreo
-// plantilla → ficha aunque el bot no ejecute JavaScript.
-// Las vistas de «histórico acumulado» (temp=todas) se sirven con noindex y
-// canonical a la versión de la temporada en curso para no duplicar fichas.
+// /jugador?c=...&e=...&f=... y /plantilla?c=...&club=... se pintan por JS. Aquí, solo para
+// bots conocidos, se reescriben título, descripción, canonical, og:* y twitter:*, y se deja
+// un resumen con enlaces a las fichas. Única fuente: los ficheros de Flashscore que se
+// publican con la web (/data/estadisticas y /data/jugadores).
 // ============================================================
 const COMPETICIONES_STATS_BOT = {
   hypermotion: "LaLiga Hypermotion",
@@ -3341,93 +3138,84 @@ function pluralStatsBot(n, uno, varios) {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
-function inyectarFichaJugadorParaBot(html, competicion, ficha, historico = false) {
-  const j = ficha && ficha.jugador;
-  const t = ficha && ficha.totales;
-  if (!j || !t || !j.club || !j.slug || !/<title id="pageTitle">/.test(html)) return html;
+async function leerDatosEstaticos(env, origen, ruta) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL(ruta, origen)));
+    if (!r.ok || !/json/i.test(r.headers.get("Content-Type") || "")) return null;
+    const d = await r.json();
+    return d && /flashscore/i.test(String(d.fuente || "")) ? d : null;
+  } catch { return null; }
+}
+// Solo estas competiciones tienen ficha por jugador (igual que LP_PLURAL_COMPETICION en plantilla-lp.js).
+const COMPETICIONES_CON_FICHA = ["hypermotion", "primera_federacion"];
+const rutaFichaFs = (c, e, f) => `/jugador?c=${encodeURIComponent(c)}&e=${encodeURIComponent(e)}&f=${encodeURIComponent(f)}`;
+const rutaPlantillaFs = (c, club) => `/plantilla?c=${encodeURIComponent(c)}&club=${encodeURIComponent(club)}`;
+
+function inyectarFichaJugadorParaBot(html, competicion, p) {
+  if (!/<title id="pageTitle">/.test(html)) return html;
   const e = escapeHtmlSeo;
-  const sinNombre = !!j.sin_nombre || !j.nombre;
-  const nombre = sinNombre ? `Dorsal ${j.dorsal ?? "?"}` : String(j.nombre);
   const compNombre = COMPETICIONES_STATS_BOT[competicion] || "";
-  const titulo = `${nombre} (${j.club}) — estadísticas y ficha — ${SEO_NOMBRE_SITIO}`;
-  const descripcion = resumirTextoSeo(
-    `${nombre}, ${j.club}: ${pluralStatsBot(t.goles, "gol", "goles")}, ${pluralStatsBot(t.asistencias, "asistencia", "asistencias")} y ${pluralStatsBot(t.tarjetas, "tarjeta", "tarjetas")} esta temporada${compNombre ? " en " + compNombre : ""}.`,
-    160);
-  const canonica = seoUrlAbsolutaWorker(`/jugador?c=${encodeURIComponent(competicion)}&j=${encodeURIComponent(j.slug)}`);
-  const imagen = seoUrlAbsolutaWorker("img/og-default.png");
-  const noIndexar = sinNombre || historico;
-
-  const ld = sinNombre ? "" : `<script type="application/ld+json">${ldSeguroBot({
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "@id": `${canonica}#jugador`,
-    "name": nombre,
-    "url": canonica,
-    "jobTitle": "Futbolista",
-    "description": descripcion,
-    "memberOf": { "@type": "SportsTeam", "name": j.club, "sport": "Fútbol" },
+  const titulo = `${p.n} (${p.c}): estadísticas — ${SEO_NOMBRE_SITIO}`;
+  const descripcion = resumirTextoSeo(`${p.n}, ${p.c}${compNombre ? " (" + compNombre + ")" : ""}: ${pluralStatsBot(p.pj || 0, "partido", "partidos")}, ${pluralStatsBot(p.gol || 0, "gol", "goles")} y ${pluralStatsBot(p.as || 0, "asistencia", "asistencias")} esta temporada.`, 160);
+  const canonica = seoUrlAbsolutaWorker(rutaFichaFs(competicion, p.s, p.id));
+  const ld = `<script type="application/ld+json">${ldSeguroBot({
+    "@context": "https://schema.org", "@type": "Person", "@id": `${canonica}#jugador`, "name": p.n, "url": canonica,
+    "jobTitle": "Futbolista", "description": descripcion, "memberOf": { "@type": "SportsTeam", "name": p.c, "sport": "Fútbol" },
   })}</script>`;
-
-  let salida = quitarMetaPaginaParaBot(html);
-  salida = salida.replace(/<title id="pageTitle">[\s\S]*?<\/title>/, () =>
-    bloqueMetaPaginaBot({ titulo, descripcion, canonica, imagen, ancho: 1200, alto: 630, extra: ld }));
-  if (noIndexar) salida = salida.replace('content="index, follow, max-image-preview:large, max-snippet:-1"', 'content="noindex, follow"');
-
-  const enlacePlantilla = seoUrlAbsolutaWorker(`/plantilla?c=${encodeURIComponent(competicion)}&club=${encodeURIComponent(j.club)}`);
-  const companeros = (Array.isArray(ficha.companeros) ? ficha.companeros : []).filter((c) => c && c.slug && c.jugador).slice(0, 12);
-  const resumen = `<div id="fichaCont"><h1>${e(nombre)} — ${e(j.club)}</h1><p>${e(descripcion)}</p>`
-    + `<p><a href="${e(enlacePlantilla)}">Plantilla de ${e(j.club)}</a></p>`
-    + (companeros.length
-      ? `<h2>Más jugadores de ${e(j.club)}</h2><ul>${companeros.map((c) => `<li><a href="${e(seoUrlAbsolutaWorker(`/jugador?c=${encodeURIComponent(competicion)}&j=${encodeURIComponent(c.slug)}`))}">${e(c.jugador)}</a></li>`).join("")}</ul>`
-      : "")
-    + `</div>`;
-  return salida.replace('<div id="fichaCont"></div>', () => resumen);
+  const salida = quitarMetaPaginaParaBot(html).replace(/<title id="pageTitle">[\s\S]*?<\/title>/, () =>
+    bloqueMetaPaginaBot({ titulo, descripcion, canonica, imagen: seoUrlAbsolutaWorker("img/og-default.png"), ancho: 1200, alto: 630, extra: ld }));
+  return salida.replace(/(<article id="fichaCont"[^>]*>)(<\/article>)/, (m, a, b) =>
+    `${a}<h1>${e(p.n)} — ${e(p.c)}</h1><p>${e(descripcion)}</p><p><a href="${e(seoUrlAbsolutaWorker(rutaPlantillaFs(competicion, p.c)))}">Plantilla de ${e(p.c)}</a></p>${b}`);
 }
 
-function inyectarPlantillaParaBot(html, competicion, datos, historico = false) {
-  const club = datos && String(datos.club || "").trim();
-  if (!club || !/<title id="pageTitle">/.test(html)) return html;
+function inyectarPlantillaParaBot(html, competicion, club, slug, doc) {
+  if (!/<title id="pageTitle">/.test(html)) return html;
   const e = escapeHtmlSeo;
-  const jugadores = (Array.isArray(datos.jugadores) ? datos.jugadores : []).filter((p) => p && p.slug && p.jugador && !p.sin_nombre);
+  const jugadores = doc.jugadores.filter((p) => p && p.id && (p.alias || p.nombre));
   const compNombre = COMPETICIONES_STATS_BOT[competicion] || "";
-  // Sin jugadores con nombre no hay nada que indexar: se sirve la plantilla con noindex.
-  if (!jugadores.length) {
-    return html.replace('<title id="pageTitle">', '<meta name="robots" content="noindex, follow">\n<title id="pageTitle">');
-  }
-  const tot = datos.totales || { goles: 0, asistencias: 0 };
+  const suma = (k) => jugadores.reduce((t, p) => t + (Number(p[k]) || 0), 0);
   const titulo = `${club} — plantilla y estadísticas — ${SEO_NOMBRE_SITIO}`;
-  const descripcion = resumirTextoSeo(
-    `Plantilla de ${club}${compNombre ? " en " + compNombre : ""}: ${pluralStatsBot(jugadores.length, "jugador", "jugadores")}, ${pluralStatsBot(tot.goles || 0, "gol", "goles")} y ${pluralStatsBot(tot.asistencias || 0, "asistencia", "asistencias")} registrados con el minuto a minuto.`,
-    160);
-  const canonica = seoUrlAbsolutaWorker(`/plantilla?c=${encodeURIComponent(competicion)}&club=${encodeURIComponent(club)}`);
-  const imagen = seoUrlAbsolutaWorker("img/og-default.png");
-  const urlFicha = (p) => seoUrlAbsolutaWorker(`/jugador?c=${encodeURIComponent(competicion)}&j=${encodeURIComponent(p.slug)}`);
+  const descripcion = resumirTextoSeo(`Plantilla de ${club}${compNombre ? " en " + compNombre : ""}: ${pluralStatsBot(jugadores.length, "jugador", "jugadores")}, ${pluralStatsBot(suma("goles"), "gol", "goles")} y ${pluralStatsBot(suma("asistencias"), "asistencia", "asistencias")} esta temporada.`, 160);
+  const canonica = seoUrlAbsolutaWorker(rutaPlantillaFs(competicion, club));
+  const conFicha = COMPETICIONES_CON_FICHA.includes(competicion);
+  const nombre = (p) => p.alias || p.nombre;
   const ld = `<script type="application/ld+json">${ldSeguroBot({
-    "@context": "https://schema.org",
-    "@type": "SportsTeam",
-    "@id": `${canonica}#equipo`,
-    "name": club,
-    "sport": "Fútbol",
-    "url": canonica,
+    "@context": "https://schema.org", "@type": "SportsTeam", "@id": `${canonica}#equipo`, "name": club, "sport": "Fútbol", "url": canonica,
     ...(compNombre ? { "memberOf": { "@type": "SportsOrganization", "name": compNombre } } : {}),
-    "athlete": jugadores.slice(0, 60).map((p) => ({ "@type": "Person", "name": p.jugador, "url": urlFicha(p) })),
+    "athlete": jugadores.slice(0, 60).map((p) => ({ "@type": "Person", "name": nombre(p) })),
   })}</script>`;
-
-  let salida = quitarMetaPaginaParaBot(html);
-  salida = salida.replace(/<title id="pageTitle">[\s\S]*?<\/title>/, () =>
-    bloqueMetaPaginaBot({ titulo, descripcion, canonica, imagen, ancho: 1200, alto: 630, extra: ld }));
-  if (historico) salida = salida.replace('content="index, follow, max-image-preview:large, max-snippet:-1"', 'content="noindex, follow"');
-  const resumen = `<div id="plantillaCont"><h1>${e(club)}</h1><p>${e(descripcion)}</p>`
-    + `<h2>Jugadores</h2><ul>${jugadores.slice(0, 80).map((p) => `<li><a href="${e(urlFicha(p))}">${e(p.jugador)}</a>${p.dorsal !== null && p.dorsal !== undefined ? ` (${e(String(p.dorsal))})` : ""}</li>`).join("")}</ul></div>`;
+  const salida = quitarMetaPaginaParaBot(html).replace(/<title id="pageTitle">[\s\S]*?<\/title>/, () =>
+    bloqueMetaPaginaBot({ titulo, descripcion, canonica, imagen: seoUrlAbsolutaWorker("img/og-default.png"), ancho: 1200, alto: 630, extra: ld }));
+  const resumen = `<div id="plantillaCont"><h1>${e(club)}</h1><p>${e(descripcion)}</p><h2>Jugadores</h2><ul>${jugadores.slice(0, 80).map((p) =>
+    `<li>${conFicha ? `<a href="${e(seoUrlAbsolutaWorker(rutaFichaFs(competicion, slug, p.id)))}">${e(nombre(p))}</a>` : e(nombre(p))}</li>`).join("")}</ul></div>`;
   return salida.replace('<div id="plantillaCont"></div>', () => resumen);
+}
+
+// /sitemap-jugadores.xml: plantillas y fichas que existen en los datos de Flashscore publicados.
+async function sitemapJugadores(env, origen) {
+  const urls = [];
+  let leidos = 0;
+  for (const comp of Object.keys(COMPETICIONES_STATS_BOT)) {
+    const d = await leerDatosEstaticos(env, origen, `/data/estadisticas/${comp}.json`);
+    if (!d) continue;
+    leidos++;
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(d.actualizado || "")) ? `<lastmod>${d.actualizado}</lastmod>` : "";
+    const una = (ruta) => urls.push(`  <url><loc>${escapeHtmlSeo(seoUrlAbsolutaWorker(ruta))}</loc>${fecha}</url>`);
+    (d.clubes || []).forEach((c) => una(rutaPlantillaFs(comp, c.c)));
+    if (COMPETICIONES_CON_FICHA.includes(comp)) (d.jugadores || []).forEach((p) => { if (p.id && p.s && p.pj > 0) una(rutaFichaFs(comp, p.s, p.id)); });
+  }
+  if (!leidos) return new Response("Servicio temporalmente no disponible", { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store" } });
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`, {
+    headers: { "Content-Type": "application/xml; charset=UTF-8", "Cache-Control": "public, max-age=3600" },
+  });
 }
 
 // ============================================================
 // SITEMAPS Y RSS EN EL DOMINIO DEL SITIO
 //
 // robots.txt anuncia /sitemap-noticias.xml, /sitemap-news.xml,
-// /sitemap-clubes.xml y /rss.xml en elotrofutbol.media, pero esos
-// documentos los genera la API (api.elotrofutbol.media). Solo
+// /sitemap-clubes.xml y /rss.xml en elotrofutbol.eu, pero esos
+// documentos los genera la API (api.elotrofutbol.eu). Solo
 // /sitemap-noticias.xml tenía ruta propia en el worker de la API; los
 // demás devolvían 404 en el dominio del sitio (Google exige que un
 // sitemap viva en el mismo host que robots.txt). Aquí se piden a la API
@@ -3437,7 +3225,6 @@ const FEEDS_API = {
   "/sitemap-noticias.xml": { tipo: "application/xml; charset=UTF-8", ttl: 3600 },
   "/sitemap-news.xml": { tipo: "application/xml; charset=UTF-8", ttl: 600 },
   "/sitemap-clubes.xml": { tipo: "application/xml; charset=UTF-8", ttl: 3600 },
-  "/sitemap-jugadores.xml": { tipo: "application/xml; charset=UTF-8", ttl: 3600 },
   "/sitemap-partidos.xml": { tipo: "application/xml; charset=UTF-8", ttl: 1800 },
   "/rss.xml": { tipo: "application/rss+xml; charset=UTF-8", ttl: 900 },
   // Solo anuncia etiquetas con 2+ noticias: puede estar vacío mientras no haya ninguna.
@@ -3465,7 +3252,7 @@ const FEED_MEM = new Map(); // path -> { cuerpo, t }
 const FEED_REFRESCANDO = new Set();
 
 function claveCacheFeed(path) {
-  return new Request(`https://cache.elotrofutbol.media/__feed${path}`);
+  return new Request(`https://cache.elotrofutbol.eu/__feed${path}`);
 }
 
 async function leerFeedCache(path) {
@@ -3503,7 +3290,7 @@ async function pedirFeedAApi(path, cfg, timeoutMs) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), timeoutMs);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media${path}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu${path}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/xml, text/xml, */*" },
     });
@@ -3598,7 +3385,7 @@ const FORMULARIO_PREVIEW_FIJO = {
 };
 
 async function obtenerFormularioPublicoParaPreview(slug) {
-  for (const base of ["https://api.elotrofutbol.media"]) {
+  for (const base of ["https://api.elotrofutbol.eu"]) {
     const controlador = new AbortController();
     const timeoutId = setTimeout(() => controlador.abort(), 2500);
     try {
@@ -3696,7 +3483,7 @@ async function obtenerNoticiaRapidaParaPreview(id) {
   const controlador = new AbortController();
   const timeoutId = setTimeout(() => controlador.abort(), 2500);
   try {
-    const resp = await fetch(`https://api.elotrofutbol.media/api/noticias-rapidas/${id}`, {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/noticias-rapidas/${id}`, {
       signal: controlador.signal,
       headers: { "Accept": "application/json" },
     });
@@ -3801,7 +3588,7 @@ function esRutaPrivada(rutaBruta) {
 // todas salen de aquí, y cada página recibe SOLO lo que necesita:
 //   - anuncios: true  -> orígenes de las redes de anuncios (Google, Ezoic,
 //                        Media.net, Taboola), CDN de terceros, Twitter y
-//                        Cloudinary para vídeo.
+//                        el almacén de fotos para vídeo.
 //   - anuncios: false -> solo Turnstile + los accesos con Google/Microsoft
 //                        + la API. Es la política para páginas que NO cargan
 //                        js/ads.js (formularios, acreditación, minuto a
@@ -3821,8 +3608,8 @@ const CSP_SCRIPT_ANUNCIOS = [
 ];
 const CSP_SCRIPT_BASE = ["https://challenges.cloudflare.com", "https://accounts.google.com", "https://alcdn.msauth.net"];
 const CSP_CONNECT_BASE = [
-  "blob:", "https://media.elotrofutbol.media", "https://media.elotrofutbol.eu", "https://res.cloudinary.com",
-  "https://api.elotrofutbol.media", "https://elotro-futbol-api-production.up.railway.app",
+  "blob:", "https://media.elotrofutbol.eu", "https://media.elotrofutbol.eu",
+  "https://api.elotrofutbol.eu", "https://api.elotrofutbol.eu", "https://elotro-futbol-api-production.up.railway.app",
   "https://elotrofutbol.eu", "https://www.elotrofutbol.eu",
   "https://accounts.google.com", "https://login.microsoftonline.com",
   "https://fonts.googleapis.com", "https://fonts.gstatic.com",
@@ -3853,7 +3640,7 @@ function construirCSP({ anuncios = true, permitirEval = anuncios, wikipedia = fa
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    "media-src 'self' blob: https://res.cloudinary.com https://media.elotrofutbol.media https://media.elotrofutbol.eu",
+    "media-src 'self' blob: https://media.elotrofutbol.eu https://media.elotrofutbol.eu",
     `connect-src ${connect.join(" ")}`,
     `frame-src ${frame.join(" ")}`,
     "object-src 'none'",
@@ -3927,8 +3714,8 @@ const manejadorPrincipal = {
 
     // www -> dominio sin www (301): una sola versión indexable. Lo ideal es además una
     // Redirect Rule en Cloudflare; esto solo actúa si el tráfico de www llega al worker.
-    // DOMINIO PRINCIPAL = elotrofutbol.eu. www.elotrofutbol.eu se redirige al principal (elotrofutbol.media
-    // ya no se redirige) conservando ruta
+    // DOMINIO PRINCIPAL = elotrofutbol.eu. www.elotrofutbol.eu se redirige al principal (elotrofutbol.eu).
+    // conservando ruta
     // y parámetros: 301 para GET/HEAD (así Google traspasa el posicionamiento) y 308 para el resto
     // (no cambia POST a GET). /cdn-cgi/ no se toca: es de Cloudflare, no del sitio.
     if (HOSTS_A_REDIRIGIR_AL_PRINCIPAL.has(url.hostname) && !path.startsWith("/cdn-cgi/")) {
@@ -4012,7 +3799,7 @@ const manejadorPrincipal = {
     // archivo directamente (ver tabla en la documentación de
     // "html_handling"). Ese 307 automático de Cloudflare, sumado a nuestra
     // reescritura interna, es lo que producía el bucle infinito
-    // ("elotrofutbol.media te ha redirigido demasiadas veces"), incluso
+    // ("elotrofutbol.eu te ha redirigido demasiadas veces"), incluso
     // ya sin ningún 301 propio en este archivo. Pidiendo directamente la
     // ruta canónica "/noticia" evitamos que Cloudflare tenga que redirigir
     // nada, ni siquiera internamente.
@@ -4206,50 +3993,39 @@ const manejadorPrincipal = {
       }
       return respuestaMamSinId;
     }
-    // --- /jugador?c=...&j=... y /plantilla?c=...&club=...: para bots, metadatos reales,
-    // JSON-LD y enlaces a las fichas (ver "FICHAS DE JUGADOR Y PLANTILLAS: METADATOS REALES
-    // PARA BOTS"). Un jugador que la API da por inexistente (oculto por un admin o de una
-    // temporada pasada) devuelve el 404 real. El resto de peticiones pasan igual que antes.
-    if ((path === "/jugador" || path === "/jugador.html") && request.method === "GET"
-        && esUserAgentBot(request.headers.get("User-Agent"))) {
+    // --- Jugadores y plantillas: todo sale de los ficheros de Flashscore (ver «FICHAS DE JUGADOR
+    // Y PLANTILLAS»). Los enlaces antiguos a fichas de la redacción (?j=...) van a las estadísticas.
+    if (path === "/sitemap-jugadores.xml" && request.method === "GET") return sitemapJugadores(env, url.origin);
+    if ((path === "/jugador" || path === "/jugador.html") && request.method === "GET") {
       const compJug = (url.searchParams.get("c") || "").trim();
-      const slugJug = (url.searchParams.get("j") || "").trim();
-      if (COMPETICIONES_STATS_BOT[compJug] && /^[a-z0-9~-]{1,160}$/.test(slugJug)) {
-        const historicoJug = url.searchParams.get("temp") === "todas";
-        const respuestaJug = await env.ASSETS.fetch(request);
-        if (respuestaJug.status === 200 && (respuestaJug.headers.get("Content-Type") || "").includes("text/html")) {
-          const datosJug = await obtenerJsonApiParaBot(`/api/stats/jugador?competicion=${encodeURIComponent(compJug)}&j=${encodeURIComponent(slugJug)}${historicoJug ? "&temporada=todas" : ""}`);
-          if (datosJug && datosJug.noExiste) return servir404Real(env, url.toString());
-          if (datosJug && datosJug.jugador) {
-            const htmlJug = inyectarFichaJugadorParaBot(await respuestaJug.text(), compJug, datosJug, historicoJug);
-            const headersJug = new Headers(respuestaJug.headers);
-            headersJug.delete("Content-Length");
-            headersJug.set("Vary", "User-Agent");
-            return new Response(htmlJug, { status: 200, headers: headersJug });
-          }
-        }
-        return respuestaJug;
+      const idJug = (url.searchParams.get("f") || "").trim();
+      if (!idJug && url.searchParams.get("j")) {
+        return Response.redirect(`${url.origin}/estadisticas${COMPETICIONES_STATS_BOT[compJug] ? "?c=" + compJug : ""}`, 301);
+      }
+      if (COMPETICIONES_STATS_BOT[compJug] && idJug && esUserAgentBot(request.headers.get("User-Agent"))) {
+        const [pagina, datos] = await Promise.all([env.ASSETS.fetch(request), leerDatosEstaticos(env, url.origin, `/data/estadisticas/${compJug}.json`)]);
+        if (pagina.status !== 200 || !datos) return pagina;
+        const jug = (datos.jugadores || []).find((x) => x.id === idJug);
+        if (!jug) return servir404Real(env, url.toString());
+        const cab = new Headers(pagina.headers);
+        cab.delete("Content-Length");
+        cab.set("Vary", "User-Agent");
+        return new Response(inyectarFichaJugadorParaBot(await pagina.text(), compJug, jug), { status: 200, headers: cab });
       }
     }
     if ((path === "/plantilla" || path === "/plantilla.html") && request.method === "GET"
         && esUserAgentBot(request.headers.get("User-Agent"))) {
       const compPl = (url.searchParams.get("c") || "").trim();
       const clubPl = (url.searchParams.get("club") || "").trim().slice(0, 120);
-      if (COMPETICIONES_STATS_BOT[compPl] && clubPl) {
-        const historicoPl = url.searchParams.get("temp") === "todas";
-        const respuestaPl = await env.ASSETS.fetch(request);
-        if (respuestaPl.status === 200 && (respuestaPl.headers.get("Content-Type") || "").includes("text/html")) {
-          const datosPl = await obtenerJsonApiParaBot(`/api/stats/club?competicion=${encodeURIComponent(compPl)}&club=${encodeURIComponent(clubPl)}${historicoPl ? "&temporada=todas" : ""}`);
-          if (datosPl && datosPl.club) {
-            const htmlPl = inyectarPlantillaParaBot(await respuestaPl.text(), compPl, datosPl, historicoPl);
-            const headersPl = new Headers(respuestaPl.headers);
-            headersPl.delete("Content-Length");
-            headersPl.set("Vary", "User-Agent");
-            return new Response(htmlPl, { status: 200, headers: headersPl });
-          }
-        }
-        return respuestaPl;
-      }
+      const liga = COMPETICIONES_STATS_BOT[compPl] && clubPl ? await leerDatosEstaticos(env, url.origin, `/data/estadisticas/${compPl}.json`) : null;
+      const info = liga && (liga.clubes || []).find((c) => c.c === clubPl);
+      const doc = info ? await leerDatosEstaticos(env, url.origin, `/data/jugadores/${info.s}.json`) : null;
+      const pagina = await env.ASSETS.fetch(request);
+      if (pagina.status !== 200 || !doc || !Array.isArray(doc.jugadores)) return pagina;
+      const cab = new Headers(pagina.headers);
+      cab.delete("Content-Length");
+      cab.set("Vary", "User-Agent");
+      return new Response(inyectarPlantillaParaBot(await pagina.text(), compPl, clubPl, info.s, doc), { status: 200, headers: cab });
     }
 
     // --- Formato antiguo /noticia.html?slug=... o /noticia?slug=...,
@@ -4343,7 +4119,7 @@ const manejadorPrincipal = {
     // siempre llegaba al navegador para la portada, JAMÁS la excepción.
     // widgets.html embebe la portada en vivo dentro de un <iframe> como
     // vista previa de los widgets (ver más abajo, frame-src ya incluye
-    // "elotrofutbol.media"), pero frame-src solo gobierna lo que la página
+    // "elotrofutbol.eu"), pero frame-src solo gobierna lo que la página
     // que EMBEBE tiene permitido cargar en su iframe -- quien decide si esa
     // página puede SER embebida es su propia cabecera frame-ancestors. Con
     // "none" en la portada, el navegador bloqueaba el framing igualmente
@@ -4423,7 +4199,7 @@ const manejadorPrincipal = {
     // en public/_headers para permitir que esta página se auto-embeba en
     // un <iframe> (su vista previa en vivo de los widgets) nunca llegaba
     // a aplicarse: el navegador seguía recibiendo la CSP por defecto sin
-    // "elotrofutbol.media" en frame-src y bloqueaba el iframe. La única
+    // "elotrofutbol.eu" en frame-src y bloqueaba el iframe. La única
     // forma fiable de fijar cabeceras aquí es construir la Response a
     // mano, como se hace ya arriba con /mantenimiento.html.
     //
@@ -4434,15 +4210,15 @@ const manejadorPrincipal = {
     // al navegador tras seguir la redirección, así que esta rama nunca
     // se ejecutaba y la respuesta acababa saliendo directamente de
     // env.ASSETS.fetch() con el _headers "global" (el que NO tiene
-    // api.elotrofutbol.media en frame-src). Por eso hay que cubrir las
+    // api.elotrofutbol.eu en frame-src). Por eso hay que cubrir las
     // dos variantes de la ruta.
     //
     // OJO 2: widgets.html ya no auto-embebe el sitio: la vista previa
     // carga /widgets/* desde el worker de la API (ORIGEN_WIDGETS =
-    // "https://api.elotrofutbol.media" en widgets.html), que SÍ sirve
+    // "https://api.elotrofutbol.eu" en widgets.html), que SÍ sirve
     // HTML embebible. Por eso frame-src tiene que incluir
-    // "api.elotrofutbol.media"; sin él el navegador bloquea las cuatro
-    // vistas previas con ERR_BLOCKED_BY_CSP. "elotrofutbol.media" se
+    // "api.elotrofutbol.eu"; sin él el navegador bloquea las cuatro
+    // vistas previas con ERR_BLOCKED_BY_CSP. "elotrofutbol.eu" se
     // mantiene por compatibilidad con la vista previa anterior.
     if ((path === "/widgets.html" || path === "/widgets") && request.method === "GET") {
       const respuesta = await env.ASSETS.fetch(request);
@@ -4456,7 +4232,7 @@ const manejadorPrincipal = {
       nuevas.delete("Content-Security-Policy");
       nuevas.set(
         "Content-Security-Policy",
-        construirCSP({ frameSrcExtra: ["https://elotrofutbol.eu", "https://www.elotrofutbol.eu", "https://elotrofutbol.media", "https://api.elotrofutbol.media"] })
+        construirCSP({ frameSrcExtra: ["https://elotrofutbol.eu", "https://www.elotrofutbol.eu", "https://elotrofutbol.eu", "https://api.elotrofutbol.eu", "https://api.elotrofutbol.eu"] })
       );
       return new Response(respuesta.body, { status: respuesta.status, headers: nuevas });
     }
@@ -4622,7 +4398,6 @@ function esRutaNoIndexable(url) {
 
 export default {
   async fetch(request, env, ctx) {
-    { const uImg = new URL(request.url); if (uImg.pathname.startsWith("/_img/")) return proxyImagenCloudinary(request, uImg, ctx); }
     let respuesta = await manejadorPrincipal.fetch(request, env, ctx);
     respuesta = aplicarCSPSinAnuncios(respuesta, new URL(request.url), request.method);
     respuesta = permitirMarcoMismoOrigen(respuesta, new URL(request.url), request.method);

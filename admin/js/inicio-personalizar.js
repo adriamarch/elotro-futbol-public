@@ -53,6 +53,7 @@
     { id: "semana", t: "Esta semana", col: "der", host: "iniSemana", aplica: () => true },
     { id: "progreso", t: "Progreso de nivel", col: "der", host: "iniProgreso", aplica: () => !ADMIN },
     { id: "ranking", t: "Ranking del mes", col: "der", host: "iniRanking", aplica: () => !FOTO },
+    { id: "acreditaciones", t: "Pase de prensa", col: "der", host: "iniAcred", aplica: () => REVISA_LOCAL },
     { id: "equipo", t: "El equipo", col: "der", host: "iniEquipo", aplica: () => ADMIN },
     { id: "insignias", t: "Insignias", col: "der", dentro: "iniIns", aplica: () => !ADMIN },
     { id: "web", t: "La web pública", col: "der", host: "iniWeb", aplica: () => true },

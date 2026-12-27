@@ -9,7 +9,7 @@
 .eof-toast-icono{width:19px;height:19px;flex-shrink:0;margin-top:1px;}
 .eof-toast-icono svg{width:100%;height:100%;}
 .eof-toast-exito .eof-toast-icono{color:#1c8a4b;}
-.eof-toast-error .eof-toast-icono{color:var(--rojo,#d1132e);}
+.eof-toast-error .eof-toast-icono{color:var(--rojo-tinta,var(--rojo,#d1132e));}
 .eof-toast-info .eof-toast-icono{color:var(--celeste,#5bb8e8);}
 .eof-toast-texto{flex:1;line-height:1.42;padding-top:1px;}
 .eof-toast-cerrar{background:none;border:none;font-size:1.15rem;line-height:.8;color:#9aa0ab;cursor:pointer;padding:0 0 0 4px;}
@@ -29,7 +29,7 @@
 .eof-modal-input:focus{outline:none;border-color:var(--celeste,#5bb8e8);box-shadow:0 0 0 3px rgba(91,184,232,.22);}
 .eof-modal-email .eof-modal-input{margin-bottom:6px;}
 .eof-modal-input-error{border-color:var(--rojo,#d1132e)!important;box-shadow:0 0 0 3px rgba(209,19,46,.14)!important;}
-.eof-modal-email-error{display:none;color:var(--rojo,#d1132e);font-size:.8rem;text-align:left;margin:0 0 14px;line-height:1.4;}
+.eof-modal-email-error{display:none;color:var(--rojo-tinta,var(--rojo,#d1132e));font-size:.8rem;text-align:left;margin:0 0 14px;line-height:1.4;}
 .eof-modal-preguntar-html{max-width:640px;text-align:left;}
 .eof-modal-preguntar-html .eof-modal-mensaje{text-align:left;}
 .eof-modal-textarea{resize:vertical;min-height:200px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;line-height:1.45;}

@@ -42,6 +42,31 @@
     pin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 2.5 21.5 9.5l-2.2.7-3.6 3.6.4 4-1.6 1.6-4.2-4.2-5.3 5.3-1.1-1.1 5.3-5.3L5.0 10l1.6-1.6 4 .4 3.6-3.6z"/></svg>',
   };
 
+  // Hora de Madrid <-> instante UTC (mismo criterio que las noticias programadas del panel).
+  function partesMadrid(d) {
+    return new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Madrid", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(d).reduce((a, p) => (a[p.type] = p.value, a), {});
+  }
+  function isoAInput(iso) {
+    const d = new Date(iso);
+    if (!iso || isNaN(d.getTime())) return "";
+    const p = partesMadrid(d);
+    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+  }
+  function inputAIso(v) {
+    const comoUtc = new Date(v + ":00Z");
+    if (!v || isNaN(comoUtc.getTime())) return null;
+    const p = partesMadrid(comoUtc);
+    const enMadrid = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    return new Date(comoUtc.getTime() - (enMadrid - comoUtc.getTime())).toISOString();
+  }
+  function cuandoProgramado(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/\./g, "");
+  }
+  const esProgramado = (it) => !it.publicado && !!it.programado_para;
+
   const icoTipo = (t) => (t === "comunicado" || !ICO[t]) ? ICO.megafono : ICO[t];
   const quitarTildes = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function baldosa(f) {
@@ -122,13 +147,15 @@
     const stats = [
       ["Total", items.length, "tot", ICO.sello],
       ["Publicados", n((x) => x.publicado), "pub", ICO.ojo],
-      ["Borradores", n((x) => !x.publicado), "bor", ICO.lapiz],
+      ["Programados", n(esProgramado), "prog", ICO.reloj],
+      ["Borradores", n((x) => !x.publicado && !x.programado_para), "bor", ICO.lapiz],
       ["Fijado", n((x) => x.fijado && x.publicado), "fij", ICO.pin],
     ];
     const filtros = [
       ["todos", "Todos", items.length],
       ["publicado", "Publicados", n((x) => x.publicado)],
-      ["borrador", "Borradores", n((x) => !x.publicado)],
+      ["programado", "Programados", n(esProgramado)],
+      ["borrador", "Borradores", n((x) => !x.publicado && !x.programado_para)],
     ];
     const tipos = Object.keys(TIPOS).filter((t) => items.some((x) => x.tipo === t));
     cont.hidden = false;
@@ -146,7 +173,8 @@
   function visibles() {
     const lista = items.filter((it) => {
       if (filtro === "publicado" && !it.publicado) return false;
-      if (filtro === "borrador" && it.publicado) return false;
+      if (filtro === "borrador" && (it.publicado || it.programado_para)) return false;
+      if (filtro === "programado" && !esProgramado(it)) return false;
       if (filtroTipo !== "todos" && it.tipo !== filtroTipo) return false;
       if (consulta && quitarTildes((it.titulo || "") + " " + (it.resumen || "") + " " + (it.contenido || "")).indexOf(consulta) < 0) return false;
       return true;
@@ -170,12 +198,12 @@
     cont.innerHTML = lista.map((it) => {
       const extracto = sinFormato(it.resumen || String(it.contenido || "").replace(/\s+/g, " ").slice(0, 200));
       const pubFijado = it.fijado && it.publicado;
-      return '<article class="cmo-fila cmo-tipo-' + esc(it.tipo) + (it.publicado ? "" : " cmo-borrador") + (pubFijado ? " cmo-fijada" : "") + '" data-id="' + esc(it.id) + '">' +
+      return '<article class="cmo-fila cmo-tipo-' + esc(it.tipo) + (it.publicado ? "" : " cmo-borrador") + (esProgramado(it) ? " cmo-programada" : "") + (pubFijado ? " cmo-fijada" : "") + '" data-id="' + esc(it.id) + '">' +
         baldosa(it.fecha) +
         '<div class="cmo-info" data-act="editar" title="Editar este comunicado"><div class="cmo-titulo-fila"><em class="cmo-tipo">' + icoTipo(it.tipo) + esc(TIPOS[it.tipo] || it.tipo) + "</em>" +
         '<span class="cmo-chips">' +
         (it.fijado ? '<em class="cmo-chip fij">' + ICO.pin + "Fijado</em>" : "") +
-        (it.publicado ? '<em class="cmo-chip pub"><i></i>Publicado</em>' : '<em class="cmo-chip borr">Borrador</em>') + "</span></div>" +
+        (it.publicado ? '<em class="cmo-chip pub"><i></i>Publicado</em>' : esProgramado(it) ? '<em class="cmo-chip prog" title="Se publicará sola a esa hora (hora de Madrid)">' + ICO.reloj + "Programado · " + esc(cuandoProgramado(it.programado_para)) + "</em>" : '<em class="cmo-chip borr">Borrador</em>') + "</span></div>" +
         '<strong title="' + esc(it.titulo) + '">' + esc(it.titulo) + "</strong>" +
         '<p class="cmo-extracto">' + esc(extracto) + "</p>" +
         '<div class="cmo-metas">' +
@@ -186,7 +214,8 @@
         (it.publicado && it.slug ? '<button type="button" class="cmo-btn cmo-btn-ico" data-act="compartir" title="Compartir en redes">' + ICO.share + "<span>Compartir</span></button>" : "") +
         (it.publicado && it.slug ? '<a class="cmo-btn cmo-btn-ico" href="/comunicados/' + encodeURIComponent(it.slug) + '" target="_blank" rel="noopener" title="Ver en la web">' + ICO.ojo + "<span>Ver en la web</span></a>" : "") +
         (it.publicado ? '<button type="button" class="cmo-btn cmo-btn-ico' + (it.fijado ? " cmo-activo" : "") + '" data-act="fijar" title="' + (it.fijado ? "Quitar de fijado" : "Fijar el primero (desfija el actual)") + '">' + ICO.pin + "<span>" + (it.fijado ? "Desfijar" : "Fijar") + "</span></button>" : "") +
-        '<button type="button" class="cmo-btn cmo-btn-ico" data-act="alternar" title="' + (it.publicado ? "Retirar a borrador" : "Publicar") + '">' + (it.publicado ? ICO.ojoNo + "<span>Retirar</span>" : ICO.ojo + "<span>Publicar</span>") + "</button>" +
+        (esProgramado(it) ? '<button type="button" class="cmo-btn cmo-btn-ico" data-act="desprogramar" title="Cancelar la programación (vuelve a borrador)">' + ICO.reloj + "<span>Cancelar programación</span></button>" : "") +
+        '<button type="button" class="cmo-btn cmo-btn-ico" data-act="alternar" title="' + (it.publicado ? "Retirar a borrador" : esProgramado(it) ? "Publicar ahora (anula la programación)" : "Publicar") + '">' + (it.publicado ? ICO.ojoNo + "<span>Retirar</span>" : ICO.ojo + "<span>" + (esProgramado(it) ? "Publicar ahora" : "Publicar") + "</span>") + "</button>" +
         '<button type="button" class="cmo-btn cmo-btn-ico" data-act="editar" title="Editar">' + ICO.lapiz + "<span>Editar</span></button>" +
         '<button type="button" class="cmo-btn cmo-btn-ico cmo-peligro" data-act="borrar" title="Borrar">' + ICO.papelera + "<span>Borrar</span></button></div></article>";
     }).join("");
@@ -248,8 +277,11 @@
       '<div class="cmo-seccion">Visibilidad</div>' +
       '<div class="cmo-checks"><label class="cmo-switch"><input type="checkbox" id="cmoFijado"' + (it.fijado ? " checked" : "") + '><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Fijado</strong><small>Va el primero. Solo uno publicado puede estar fijado: al fijar este se desfija el anterior.</small></span></label>' +
       '<label class="cmo-switch"><input type="checkbox" id="cmoPub"' + (it.publicado ? " checked" : "") + '><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Publicado</strong><small>Si está desmarcado se queda como borrador y solo lo ven los Responsables.</small></span></label></div>' +
-      '<div class="cmo-checks" id="cmoAvisos" hidden><label class="cmo-switch"><input type="checkbox" id="cmoPush"><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Avisar por notificación push</strong><small>Se envía a quienes tienen activadas las noticias. Solo al publicar; no se puede deshacer.</small></span></label>' +
-      '<label class="cmo-switch"><input type="checkbox" id="cmoCorreo"><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Avisar por correo al boletín</strong><small>Se envía a los suscriptores activos. Solo al publicar; no se puede deshacer.</small></span></label></div>' +
+      '<div class="cmo-programar"><label class="cmo-switch"><input type="checkbox" id="cmoProg"' + (esProgramado(it) ? " checked" : "") + '><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Programar publicación</strong><small>Se publica sola a la hora elegida, sin entrar al panel. Mientras tanto no lo ve nadie más que los Responsables.</small></span></label>' +
+      '<div class="cmo-prog-campo" id="cmoProgCampo"' + (esProgramado(it) ? "" : " hidden") + '><label class="cmo-campo"><span>Fecha y hora (hora de Madrid)</span><input type="datetime-local" id="cmoProgFecha" value="' + esc(esProgramado(it) ? isoAInput(it.programado_para) : "") + '" min="' + esc(isoAInput(new Date().toISOString())) + '"></label>' +
+      '<small class="cmo-prog-nota" id="cmoProgNota"></small></div></div>' +
+      '<div class=\"cmo-checks\" id=\"cmoAvisos\" hidden><label class="cmo-switch"><input type="checkbox" id="cmoPush"><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Avisar por notificación push</strong><small>Se envía a quienes tienen activadas las noticias. Solo al publicar (o a la hora programada); no se puede deshacer.</small></span></label>' +
+      '<label class="cmo-switch"><input type="checkbox" id="cmoCorreo"><span class="cmo-pista"></span><span class="cmo-switch-txt"><strong>Avisar por correo al boletín</strong><small>Se envía a los suscriptores activos. Solo al publicar (o a la hora programada); no se puede deshacer.</small></span></label></div>' +
       '<div class="cmo-botones"><button type="button" class="cmo-btn cmo-primario" data-act="guardar">' + (nuevo ? "Guardar comunicado" : "Guardar cambios") + '</button>' +
       '<button type="button" class="cmo-btn" data-act="cancelar">Cancelar</button></div>';
     [["cmoTitulo", MAX.titulo], ["cmoResumen", MAX.resumen], ["cmoContenido", MAX.contenido]].forEach(([id, max]) => {
@@ -269,13 +301,28 @@
     });
     const yaPublicado = !!it.publicado;
     const actualizarAvisos = () => {
-      // Los avisos solo cuentan en el paso de borrador a publicado: si ya estaba publicado, no se ofrecen.
-      const ver = !yaPublicado && $("cmoPub").checked;
+      // Los avisos solo cuentan en el paso a publicado (ya o a la hora programada): si ya estaba publicado, no se ofrecen.
+      const ver = !yaPublicado && ($("cmoPub").checked || $("cmoProg").checked);
       $("cmoAvisos").hidden = !ver;
       if (!ver) { $("cmoPush").checked = false; $("cmoCorreo").checked = false; }
     };
-    $("cmoPub").addEventListener("change", actualizarAvisos);
-    actualizarAvisos();
+    const actualizarProgramacion = () => {
+      const prog = $("cmoProg").checked;
+      $("cmoProgCampo").hidden = !prog;
+      const pub = $("cmoPub");
+      if (prog) pub.checked = false;
+      pub.disabled = prog;
+      const f = $("cmoFecha");
+      if (f) f.disabled = prog; // programado: la fecha que se muestra es la del día de publicación
+      const nota = $("cmoProgNota");
+      const iso = prog ? inputAIso($("cmoProgFecha").value) : null;
+      nota.textContent = prog ? (iso ? "Se publicará el " + cuandoProgramado(iso) + " (Madrid)." : "Elige el día y la hora.") : "";
+      actualizarAvisos();
+    };
+    $("cmoPub").addEventListener("change", () => { if ($("cmoPub").checked && $("cmoProg").checked) { $("cmoProg").checked = false; actualizarProgramacion(); } actualizarAvisos(); });
+    $("cmoProg").addEventListener("change", actualizarProgramacion);
+    $("cmoProgFecha").addEventListener("input", actualizarProgramacion);
+    actualizarProgramacion();
     pintarPrevia();
     $("cmoTitulo").focus();
     cont.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -284,7 +331,7 @@
   function cuerpoDe(it, cambios) {
     return Object.assign({
       tipo: it.tipo, fecha: it.fecha, titulo: it.titulo, resumen: it.resumen || "", contenido: it.contenido,
-      firma: it.firma || "", fijado: !!it.fijado, publicado: !!it.publicado,
+      firma: it.firma || "", fijado: !!it.fijado, publicado: !!it.publicado, programado_para: it.programado_para || null,
     }, cambios || {});
   }
 
@@ -295,6 +342,18 @@
       contenido: val("cmoContenido").trim(), firma: val("cmoFirma").trim(),
       fijado: $("cmoFijado").checked, publicado: $("cmoPub").checked,
     };
+    const programar = !!$("cmoProg") && $("cmoProg").checked;
+    if (programar) {
+      const iso = inputAIso($("cmoProgFecha").value);
+      if (!iso) { toast("Elige la fecha y la hora de publicación", "error"); $("cmoProgFecha").focus(); return; }
+      if (new Date(iso).getTime() < Math.floor(Date.now() / 60000) * 60000) { toast("La hora programada ya ha pasado: elige una futura", "error"); $("cmoProgFecha").focus(); return; }
+      cuerpo.programado_para = iso;
+      cuerpo.publicado = false;
+      if (!(editando !== "nuevo" && (items.find((x) => x.id === editando) || {}).publicado)) {
+        if ($("cmoPush") && $("cmoPush").checked) cuerpo.avisar_push = true;
+        if ($("cmoCorreo") && $("cmoCorreo").checked) cuerpo.avisar_correo = true;
+      }
+    }
     const avisarPush = !!$("cmoPush") && $("cmoPush").checked;
     const avisarCorreo = !!$("cmoCorreo") && $("cmoCorreo").checked;
     if (!cuerpo.titulo) { toast("Falta el título", "error"); $("cmoTitulo").focus(); return; }
@@ -316,7 +375,7 @@
     try {
       if (editando === "nuevo") await apiFetch("/api/comunicados", { method: "POST", body: JSON.stringify(cuerpo) });
       else await apiFetch("/api/comunicados/" + encodeURIComponent(editando), { method: "PUT", body: JSON.stringify(cuerpo) });
-      toast(cuerpo.publicado ? "Comunicado publicado" : "Guardado como borrador", "exito");
+      toast(cuerpo.publicado ? "Comunicado publicado" : programar ? "Comunicado programado para el " + cuandoProgramado(cuerpo.programado_para) : "Guardado como borrador", "exito");
       editando = null; pintarFormulario(); await cargar();
     } catch (e) {
       toast(e.message || "No se pudo guardar", "error");
@@ -339,10 +398,22 @@
     );
     if (!ok) return;
     try {
-      await apiFetch("/api/comunicados/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(cuerpoDe(it, { publicado: publicar })) });
+      await apiFetch("/api/comunicados/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(cuerpoDe(it, { publicado: publicar, programado_para: null })) });
       toast(publicar ? "Comunicado publicado" : "Comunicado retirado (borrador)", "exito");
       await cargar();
     } catch (e) { toast(e.message || "No se pudo cambiar el estado", "error"); }
+  }
+
+  async function desprogramar(id) {
+    const it = items.find((x) => x.id === id);
+    if (!it || !esProgramado(it)) return;
+    const ok = await confirmar('¿Cancelar la programación de \"' + it.titulo + '\"? Volverá a ser un borrador y no se publicará sola.', { textoConfirmar: "Cancelar programación" });
+    if (!ok) return;
+    try {
+      await apiFetch("/api/comunicados/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(cuerpoDe(it, { publicado: false, programado_para: null })) });
+      toast("Programación cancelada (borrador)", "exito");
+      await cargar();
+    } catch (e) { toast(e.message || "No se pudo cancelar la programación", "error"); }
   }
 
   async function borrar(id) {
@@ -517,6 +588,7 @@
       if (act === "nuevo") { editando = "nuevo"; pintarFormulario(); }
       else if (act === "editar" && fila) { editando = fila.dataset.id; pintarFormulario(); }
       else if (act === "alternar" && fila) alternar(fila.dataset.id);
+      else if (act === "desprogramar" && fila) desprogramar(fila.dataset.id);
       else if (act === "borrar" && fila) borrar(fila.dataset.id);
       else if (act === "compartir" && fila) compartir(fila.dataset.id);
       else if (act === "fijar" && fila) fijar(fila.dataset.id);

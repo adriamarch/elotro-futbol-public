@@ -1,7 +1,9 @@
 /* luto.js — Luto en la web: lazo negro sobre el logo (+ franja de texto opcional).
    ---------------------------------------------------------------------------------------------------
    YA NO SE EDITA AQUÍ. Se activa y se desactiva desde el panel:
-       Funcionalidades > Más > Luto web   (solo Responsables)
+       Funcionalidades > Más > Decoraciones > Luto   (solo Responsables)
+   Es obligatorio: no depende de las preferencias del lector ni del interruptor de las decoraciones. En las páginas sin
+   logo en la cabecera, donde el lazo no tiene sitio, sale siempre la franja de texto.
    Allí también se elige el mensaje y, si se quiere, cuándo se apaga solo.
 
    Cómo funciona: lee GET /api/luto y guarda la última respuesta en localStorage para pintar el luto al
@@ -38,22 +40,7 @@
   var LAZO_SVG =
     '<span class="eof-luto-lazo" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="Lazo negro de luto. Más información">' +
     '<svg viewBox="0 0 32 46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
-      '<defs><linearGradient id="eofLutoG" x1="0" y1="0" x2=".4" y2="1">' +
-        '<stop offset="0" stop-color="#4a4a52"/><stop offset=".45" stop-color="#17171b"/><stop offset="1" stop-color="#050506"/>' +
-      '</linearGradient></defs>' +
-      '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-        '<g stroke="#fff" stroke-width="5.6">' +
-          '<path d="M16 21C6 13 4.5 5 10 2.6 13.6 1.2 16 4.2 16 7.6 16 4.2 18.4 1.2 22 2.6 27.5 5 26 13 16 21Z"/>' +
-          '<path d="M16 21C14 28 11.6 35 8.6 42.5"/><path d="M16 21C18 28 20.4 35 23.4 42.5"/>' +
-        '</g>' +
-        '<g stroke="url(#eofLutoG)" stroke-width="3.5">' +
-          '<path d="M16 21C6 13 4.5 5 10 2.6 13.6 1.2 16 4.2 16 7.6 16 4.2 18.4 1.2 22 2.6 27.5 5 26 13 16 21Z"/>' +
-          '<path d="M16 21C14 28 11.6 35 8.6 42.5"/><path d="M16 21C18 28 20.4 35 23.4 42.5"/>' +
-        '</g>' +
-        '<path d="M9.3 4.6C7.6 7 8.2 11.4 12.2 15.4" stroke="#fff" stroke-opacity=".34" stroke-width=".8"/>' +
-        '<path d="M14.7 26.5C13.5 30.5 12.2 34 10.6 37.8" stroke="#fff" stroke-opacity=".2" stroke-width=".7"/>' +
-      '</g>' +
-      '<ellipse cx="16" cy="21" rx="2.2" ry="2.1" fill="url(#eofLutoG)" stroke="#fff" stroke-width=".9"/>' +
+      '<g fill="none"><path stroke="#fff" stroke-width="8" stroke-linecap="square" d="M8.4 41.5C13 30 23.5 18 23.5 10 23.5 5.5 20.3 3.8 16 3.8S8.5 5.5 8.5 10C8.5 18 19 30 23.6 41.5"/><path stroke="#000" stroke-width="5.6" stroke-linecap="square" d="M8.4 41.5C13 30 23.5 18 23.5 10 23.5 5.5 20.3 3.8 16 3.8S8.5 5.5 8.5 10C8.5 18 19 30 23.6 41.5"/></g>' +
     '</svg></span>';
 
   var CSS =
@@ -134,6 +121,7 @@
   function franja() {
     var f = document.getElementById("eof-luto-franja");
     var texto = cfg && cfg.mensaje;
+    if (!texto && document.readyState === "complete" && !document.querySelector(".main-header .brand")) texto = TIT_DEF;
     if (!texto) { if (f) f.parentNode.removeChild(f); return; }
     if (!document.body) return;
     if (!f) {
@@ -164,8 +152,7 @@
   var TXT_DEF = "ELOTROFÚTBOLTV se suma al luto. Gracias por acompañarnos en estos momentos.";
 
   function icoTarjeta() {
-    return '<svg viewBox="0 0 32 46" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-      '<g stroke="#fff" stroke-width="3.4"><path d="M16 21C6 13 4.5 5 10 2.6 13.6 1.2 16 4.2 16 7.6 16 4.2 18.4 1.2 22 2.6 27.5 5 26 13 16 21Z"/><path d="M16 21C14 28 11.6 35 8.6 42.5"/><path d="M16 21C18 28 20.4 35 23.4 42.5"/></g></g></svg>';
+    return '<svg viewBox="0 0 32 46" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="5.6" d="M8.4 41.5C13 30 23.5 18 23.5 10 23.5 5.5 20.3 3.8 16 3.8S8.5 5.5 8.5 10C8.5 18 19 30 23.6 41.5"/></svg>';
   }
   function crearTarjeta() {
     if (tarjeta) return tarjeta;
@@ -267,6 +254,7 @@
   function encender() {
     asegurarCss();
     aplicado = true;
+    doc.setAttribute("data-eof-luto", "1"); // temporada.js quita los adornos festivos
     var listo = function () {
       colocarLazo();
       franja();
@@ -275,10 +263,12 @@
       vigilar();
     };
     if (document.body) listo(); else document.addEventListener("DOMContentLoaded", listo);
+    if (document.readyState !== "complete") window.addEventListener("load", function () { setTimeout(function () { if (aplicado) franja(); }, 300); }, { once: true });
   }
 
   function apagar() {
     aplicado = false;
+    doc.removeAttribute("data-eof-luto");
     cerrarTarjeta();
     if (observador) { observador.disconnect(); observador = null; }
     quitarLazo();
@@ -301,7 +291,7 @@
       /* Mismo motor que el resto de la web (dominio de la API + failover) si config.js ya cargó. */
       var pedir = typeof window.eofApiFetch === "function"
         ? window.eofApiFetch("/api/luto")
-        : fetch("https://api.elotrofutbol.media/api/luto", { headers: { Accept: "application/json" } });
+        : fetch("https://api.elotrofutbol.eu/api/luto", { headers: { Accept: "application/json" } });
       pedir
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {

@@ -1702,3 +1702,231 @@ body:has(.an-modal-overlay.abierto){ overflow:hidden; }
 #panel-analiticas .btn-actualizar-datos:focus-visible{ outline:2px solid var(--celeste);outline-offset:2px; }
 #panel-analiticas .btn-actualizar-datos:disabled{ opacity:.6;cursor:progress; }
 #panel-analiticas .btn-actualizar-datos.cargando{ opacity:.6; }
+
+
+/* =========================================================
+   PULIDO FINAL
+   Capa última: corrige herencias no deseadas de style.css, ajusta la
+   jerarquía visual y los puntos de ruptura reales del panel (con el menú
+   lateral abierto el contenido mide ~ancho de ventana − 252px).
+   Primero las reglas base y después los @media, para que las de móvil
+   no queden pisadas por las de escritorio.
+   ========================================================= */
+
+/* ---------- 1 · Herencias de .card (style.css, pensado para la web pública) ---------- */
+/* La tarjeta pública se eleva 4px al pasar el ratón: en un panel de datos
+   mueve los gráficos bajo el puntero. Aquí solo cambia borde y sombra. */
+#panel-analiticas .card:hover{ transform:none; }
+/* ...y pone en serif (Lora) todos los <p>, incluidos los subtítulos .sub */
+#panel-analiticas .card p{ font-family:var(--font-text); }
+#panel-analiticas .card .sub{ max-width:68ch; text-wrap:pretty; }
+
+/* ---------- 2 · Rejillas robustas (minmax(0,…) evita que un gráfico o tabla ensanche la columna) ---------- */
+#panel-analiticas .kpis{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+#panel-analiticas .grid2{ grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+#panel-analiticas .grid3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+
+/* ---------- 3 · KPIs: tinte del color de cada métrica y etiqueta más ligera ---------- */
+#panel-analiticas .kpi{
+  background:linear-gradient(160deg,color-mix(in srgb,var(--k-color,var(--celeste)) 7%,var(--tarjeta)),var(--tarjeta) 62%);
+}
+#panel-analiticas .kpi .lbl{ line-height:1.3; }
+#panel-analiticas .kpi .val{ min-height:1.1em; letter-spacing:-.01em; }
+#panel-analiticas .kpi .delta{ line-height:1.3; }
+
+/* ---------- 4 · Barra superior: botones del mismo alto y misma forma ---------- */
+#panel-analiticas .btn-actualizar-datos,
+#panel-analiticas .btn-borrar-datos{
+  min-height:38px;
+  justify-content:center;
+  border-radius:999px;
+  line-height:1.2;
+}
+#panel-analiticas .btn-actualizar-datos:active,
+#panel-analiticas .btn-borrar-datos:active{ transform:translateY(1px); }
+#panel-analiticas .rango-selector button{ min-height:34px; }
+
+/* ---------- 5 · Tablas: titulares largos en 2 líneas y ancho mínimo (si no, se aplastan) ---------- */
+#panel-analiticas table.top-noticias{ min-width:460px; }
+#panel-analiticas .tit-noticia strong{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+#panel-analiticas table.top-noticias td:first-child,
+#panel-analiticas table.top-noticias th:first-child{ padding-left:8px; padding-right:4px; }
+
+/* ---------- 6 · Listas y barras ---------- */
+#panel-analiticas .tl-item .cat-pill{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#panel-analiticas .disp-item .icon{ font-size:1.35rem; line-height:1; }
+#panel-analiticas .chart-box canvas{ display:block; }
+#panel-analiticas .categoria-row > :first-child{ min-width:0; }
+#panel-analiticas .categoria-row .cat-nombre{ overflow-wrap:anywhere; }
+
+/* ---------- 7 · Foco visible en todo lo pulsable que aún no lo tenía ---------- */
+#panel-analiticas .btn-actualizar-datos:focus-visible,
+#panel-analiticas .buscador-noticia-form input:focus-visible,
+#panel-analiticas .rend-info summary:focus-visible{
+  outline:2px solid var(--celeste);
+  outline-offset:2px;
+}
+#panel-analiticas .rend-info summary:focus-visible{ outline-offset:-2px; border-radius:var(--p-radio-sm); }
+
+/* ---------- 8 · Modo oscuro ---------- */
+[data-theme="dark"] #panel-analiticas .card,
+[data-theme="dark"] #panel-analiticas .kpi{
+  border-color:color-mix(in srgb,var(--borde) 85%,#fff 6%);
+}
+[data-theme="dark"] #panel-analiticas .kpi{
+  background:linear-gradient(160deg,color-mix(in srgb,var(--k-color,var(--celeste)) 12%,var(--tarjeta)),var(--tarjeta) 62%);
+}
+/* El botón «Buscar» es azul marino: sobre la tarjeta oscura casi no se veía */
+[data-theme="dark"] #panel-analiticas .buscador-noticia-form button{
+  background:linear-gradient(135deg,var(--celeste),#3a8fd0);
+  color:#0c1b2e;
+  box-shadow:0 4px 12px rgba(91,184,232,.25);
+}
+[data-theme="dark"] #panel-analiticas .kpi .delta.up{ background:rgba(47,191,133,.16); }
+[data-theme="dark"] #panel-analiticas .kpi .delta.down{ background:rgba(255,110,128,.16); color:#ff8a98; }
+
+/* ---------- 9 · Puntos de ruptura ---------- */
+/* Con el menú lateral, 1100px de ventana son ~850px de contenido:
+   la columna estrecha de Evolución/Dispositivos y Noticias/Fuentes quedaba en ~280px. */
+@media (max-width:1100px){
+  #panel-analiticas .grid2,
+  #panel-analiticas .grid3{ grid-template-columns:minmax(0,1fr); }
+  #panel-analiticas .dispositivos{ flex-wrap:wrap; }
+  #panel-analiticas .disp-item{ flex:1 1 120px; }
+}
+@media (max-width:1000px){
+  #panel-analiticas .kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:650px){
+  #panel-analiticas .kpis{ gap:10px; }
+  /* El texto de la variación se parte en 2 líneas: con radio 999px la píldora queda deforme */
+  #panel-analiticas .kpi .delta{ border-radius:10px; font-size:.7rem; padding:3px 9px; }
+  #panel-analiticas .card h3{ font-size:.94rem; }
+  #panel-analiticas .card .sub{ margin-bottom:14px; }
+  /* Las dos acciones comparten fila a partes iguales en vez de apilarse */
+  #panel-analiticas .barra-acciones-analiticas{ width:100%; flex-wrap:nowrap; gap:8px; }
+  #panel-analiticas .barra-acciones-analiticas > button{
+    flex:1 1 0;
+    width:auto;
+    min-width:0;
+    min-height:44px;
+    padding:8px 10px;
+    white-space:normal;
+    text-align:center;
+  }
+  #panel-analiticas .rango-selector button{ min-height:40px; padding:7px 6px; }
+  #panel-analiticas .buscador-noticia-form input{ min-height:44px; }
+  #panel-analiticas .recurrencia-item{ min-width:130px; padding:16px 12px; }
+  #panel-analiticas .recurrencia-item .num{ font-size:1.8rem; }
+}
+@media (max-width:380px){
+  #panel-analiticas .kpis{ grid-template-columns:minmax(0,1fr); }
+  #panel-analiticas .tl-item .cat-pill{ width:78px; font-size:.66rem; }
+  #panel-analiticas .tl-item{ gap:8px; }
+}
+
+/* ---------- 10 · Impresión: sin controles ---------- */
+@media print{
+  #panel-analiticas .barra-acciones-analiticas,
+  #panel-analiticas .rango-selector,
+  #panel-analiticas .buscador-noticia-form{ display:none; }
+  #panel-analiticas .kpi{ background:#fff; }
+}
+
+
+
+/* =========================================================
+   REFINAMIENTO VISUAL (capa final)
+   Solo ajusta ritmo, profundidad, tipografía y móvil. No cambia clases ni JS.
+   ========================================================= */
+#panel-analiticas{
+  --p-radio:18px;
+  --p-radio-sm:12px;
+  --p-gap:clamp(14px,1.7vw,22px);
+  width:100%;
+  max-width:1480px;
+  margin-inline:auto;
+}
+
+/* Barra de rango: más compacta, con scroll horizontal en pantallas estrechas */
+#panel-analiticas .barra-analiticas{ box-shadow:0 10px 26px -10px rgba(8,16,28,.45); }
+#panel-analiticas .rango-selector{ max-width:100%; overflow-x:auto; scrollbar-width:none; }
+#panel-analiticas .rango-selector::-webkit-scrollbar{ display:none; }
+#panel-analiticas .rango-selector button{ white-space:nowrap; flex:none; }
+#panel-analiticas .btn-actualizar-datos,
+#panel-analiticas .btn-borrar-datos{ border-radius:999px; min-height:38px; }
+#panel-analiticas .btn-actualizar-datos:focus-visible{ outline:2px solid var(--celeste); outline-offset:2px; }
+
+/* Cabecera */
+#panel-analiticas .panel-titulo{ font-size:1.35rem; letter-spacing:.5px; }
+#panel-analiticas .fuentes-tabs .estado-conexion{ font-size:.78rem; font-weight:600; }
+
+/* Tarjetas */
+#panel-analiticas .card{
+  padding:24px 24px 22px;
+  border-color:color-mix(in srgb,var(--borde) 88%,transparent);
+  box-shadow:0 1px 2px rgba(12,27,46,.04),0 10px 24px -14px rgba(12,27,46,.14);
+}
+#panel-analiticas .card:hover{
+  box-shadow:0 2px 4px rgba(12,27,46,.05),0 18px 34px -16px rgba(12,27,46,.22);
+}
+#panel-analiticas .card h3{ font-size:.98rem; letter-spacing:.6px; text-transform:uppercase; }
+#panel-analiticas .card h3::before{ width:3px; flex-basis:3px; }
+#panel-analiticas .card .sub{ font-size:.8rem; color:var(--texto-suave); }
+#panel-analiticas .card:has(table){ overflow-x:auto; }
+
+/* KPIs */
+#panel-analiticas .kpi{
+  padding:22px 22px 20px;
+  border:1px solid color-mix(in srgb,var(--borde) 88%,transparent);
+  box-shadow:0 1px 2px rgba(12,27,46,.04),0 10px 24px -14px rgba(12,27,46,.14);
+}
+#panel-analiticas .kpi::before{ height:4px; }
+#panel-analiticas .kpi::after{ opacity:.1; }
+#panel-analiticas .kpi .lbl{ font-size:.7rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--texto-suave); }
+#panel-analiticas .kpi .val{ font-size:clamp(1.9rem,2.7vw,2.6rem); letter-spacing:-.01em; color:var(--marino-texto,var(--texto)); }
+#panel-analiticas .kpi .delta{ font-weight:700; }
+
+/* Tablas */
+#panel-analiticas table.top-noticias th{ font-weight:700; text-transform:uppercase; color:var(--texto-suave); white-space:nowrap; }
+#panel-analiticas table.top-noticias td{ border-bottom:1px solid color-mix(in srgb,var(--borde) 70%,transparent); }
+#panel-analiticas table.top-noticias tbody tr:last-child td{ border-bottom:0; }
+#panel-analiticas table.top-noticias td:first-child{ border-top-left-radius:var(--p-radio-sm); border-bottom-left-radius:var(--p-radio-sm); }
+#panel-analiticas table.top-noticias td:last-child{ border-top-right-radius:var(--p-radio-sm); border-bottom-right-radius:var(--p-radio-sm); }
+
+/* Listas, barras y dispositivos */
+#panel-analiticas .fuente-row,
+#panel-analiticas .categoria-row{ border-radius:var(--p-radio-sm); }
+#panel-analiticas .fuente-icon{ border-radius:12px; }
+#panel-analiticas .barra-mini,
+#panel-analiticas .tl-item .barra{ box-shadow:inset 0 1px 2px rgba(0,0,0,.07); }
+#panel-analiticas .tl-item .barra i,
+#panel-analiticas .barra-mini i{ box-shadow:0 0 8px -1px color-mix(in srgb,var(--celeste) 55%,transparent); }
+#panel-analiticas .recurrencia-item{ box-shadow:var(--sombra-sm); }
+#panel-analiticas .recurrencia-item .num{ font-size:clamp(1.8rem,2.4vw,2.3rem); letter-spacing:-.01em; }
+#panel-analiticas .disp-item{ box-shadow:var(--sombra-sm); }
+#panel-analiticas .chart-box{ border-radius:var(--p-radio-sm); }
+
+/* Modo oscuro */
+[data-theme="dark"] #panel-analiticas .card,
+[data-theme="dark"] #panel-analiticas .kpi{ border-color:rgba(255,255,255,.09); box-shadow:0 10px 26px -14px rgba(0,0,0,.65); }
+[data-theme="dark"] #panel-analiticas table.top-noticias th{ background:rgba(255,255,255,.04); }
+[data-theme="dark"] #panel-analiticas .barra-analiticas{ box-shadow:0 10px 26px -10px rgba(0,0,0,.7); }
+
+/* Responsive */
+@media (max-width:1000px){ #panel-analiticas .card{ padding:20px 18px 18px; } }
+@media (max-width:650px){
+  #panel-analiticas .card{ padding:16px 14px 14px; }
+  #panel-analiticas .kpi{ padding:15px 14px 13px; }
+  #panel-analiticas .kpi .val{ font-size:1.65rem; }
+  #panel-analiticas .panel-titulo{ font-size:1.12rem; }
+  #panel-analiticas .barra-acciones-analiticas{ width:100%; }
+  #panel-analiticas .barra-acciones-analiticas > *{ flex:1 1 auto; justify-content:center; }
+}
+@media (max-width:380px){ #panel-analiticas .kpis{ grid-template-columns:minmax(0,1fr); } }

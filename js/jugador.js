@@ -1,10 +1,6 @@
-// Ficha de jugador. Dos orígenes de datos, con la misma presentación:
-//
-//  1) ?c=hypermotion&e=cd-tenerife&f=zc8vwd36  → ficha de Flashscore (la que enlazan /estadisticas
-//     y /plantilla). Sale de dos ficheros estáticos: data/jugadores/{club}.json (la plantilla
-//     completa del club) y data/estadisticas/{competicion}.json (para los puestos en la liga).
-//  2) ?c=hypermotion&j=slug-del-jugador        → ficha de la redacción (GET /api/stats/jugador), con el
-//     partido a partido. Es la de siempre; los enlaces antiguos siguen funcionando.
+// Ficha de jugador, SOLO con datos de Flashscore: ?c=hypermotion&e=cd-tenerife&f=zc8vwd36
+// (la enlazan /estadisticas y /plantilla). Sale de dos ficheros estáticos: data/jugadores/{club}.json (la
+// plantilla del club) y data/estadisticas/{competicion}.json (para los puestos en la liga).
 const COMPETICIONES_FICHA = {
   hypermotion: "LaLiga Hypermotion",
   primera_federacion: "Primera Federación",
@@ -12,56 +8,37 @@ const COMPETICIONES_FICHA = {
 };
 const PARAMS_FICHA = new URLSearchParams(location.search);
 const COMP_FICHA = COMPETICIONES_FICHA[PARAMS_FICHA.get("c")] ? PARAMS_FICHA.get("c") : "";
-const SLUG_FICHA = (PARAMS_FICHA.get("j") || "").slice(0, 160);
 const CLUB_FS = /^[a-z0-9-]{1,80}$/.test(PARAMS_FICHA.get("e") || "") ? PARAMS_FICHA.get("e") : "";
 const ID_FS = /^[A-Za-z0-9]{4,24}$/.test(PARAMS_FICHA.get("f") || "") ? PARAMS_FICHA.get("f") : "";
-const ES_FLASHSCORE = !!ID_FS;
 const TIPO_VUELTA = PARAMS_FICHA.get("t") || "goleadores";
 const contFicha = document.getElementById("fichaCont");
-// ?temp=todas: la ficha de la redacción se abre con el histórico acumulado.
-const TEMP_FICHA = PARAMS_FICHA.get("temp") === "todas" ? "todas" : "";
-const SUFIJO_TEMP = TEMP_FICHA ? "&temp=todas" : "";
 const URL_FLASHSCORE = /^https:\/\/(www\.)?flashscore\.(com|es)\//;
 
-function rutaCanonicaFicha(slug) {
-  if (ES_FLASHSCORE) return `/jugador?c=${encodeURIComponent(COMP_FICHA)}&e=${encodeURIComponent(CLUB_FS)}&f=${encodeURIComponent(ID_FS)}`;
-  return COMP_FICHA && slug ? `/jugador?c=${encodeURIComponent(COMP_FICHA)}&j=${encodeURIComponent(slug)}` : "/jugador";
+function rutaCanonicaFicha() {
+  return `/jugador?c=${encodeURIComponent(COMP_FICHA)}&e=${encodeURIComponent(CLUB_FS)}&f=${encodeURIComponent(ID_FS)}`;
 }
 
 fijarSeoBasico({
   titulo: "Ficha de jugador | ELOTROFÚTBOLTV",
   descripcion: "Ficha de jugador: partidos, minutos, goles, asistencias y tarjetas de la temporada.",
-  urlPath: rutaCanonicaFicha(SLUG_FICHA),
-  noindex: !!TEMP_FICHA,
+  urlPath: rutaCanonicaFicha(),
+  noindex: !ID_FS,
 });
 
 function enlaceVolverEstadisticas() {
   const q = new URLSearchParams();
   if (COMP_FICHA) q.set("c", COMP_FICHA);
   q.set("t", TIPO_VUELTA);
-  if (TEMP_FICHA) q.set("temp", TEMP_FICHA);
   return `${baseHref()}estadisticas?${q.toString()}`;
 }
 function enlacePlantillaClub(club, comp) {
-  return `${baseHref()}plantilla?c=${encodeURIComponent(comp)}&club=${encodeURIComponent(club)}${SUFIJO_TEMP}`;
+  return `${baseHref()}plantilla?c=${encodeURIComponent(comp)}&club=${encodeURIComponent(club)}`;
 }
 
-// ---------- Utilidades de formato ----------
-function fechaCorta(f) {
-  if (!f) return "";
-  const m = String(f).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return "";
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
-}
 function fechaLarga(f) {
   const m = String(f || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return "";
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
-function minutoTexto(e) {
-  if (e.minuto === null || e.minuto === undefined) return "";
-  return `${e.minuto}${e.extra ? "+" + e.extra : ""}'`;
 }
 const n1 = (v) => Number(v || 0).toLocaleString("es-ES");
 const dec2 = (v) => v.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -83,37 +60,9 @@ function migasHTML(partes) {
   return `<nav class="ficha-migas" aria-label="Migas de pan">${partes.filter(Boolean).join('<span aria-hidden="true">/</span>')}</nav>`;
 }
 
-// Cabecera tipo «hero» (como la ficha de club): escudo, competición, nombre, datos básicos en chips,
-// el dorsal enorme como marca de agua y, opcionalmente, una franja con las cifras clave.
-function cabeceraHTML({ nombre, dorsal, club, escudo, comp, kicker, linea, cifras, pos, acciones }) {
-  const hayDorsal = dorsal !== null && dorsal !== undefined && dorsal !== "";
-  const dors = hayDorsal ? `<span class="ficha-dorsal"><span class="sr-only">Dorsal </span>${escapeHtml(String(dorsal))}</span>` : "";
-  const chips = linea.filter(Boolean).map((c) => `<li class="ficha-chip">${c}</li>`).join("");
-  return `
-    <header class="ficha-cabecera${pos && POS_CLASE[pos] ? " ficha-cabecera--" + POS_CLASE[pos] : ""}">
-      ${dors}
-      <div class="ficha-escudo-wrap">
-        <img class="ficha-escudo" src="${getEscudoUrl(club, escudo)}" alt="Escudo de ${escapeHtml(club)}" onerror="manejarErrorEscudo(this);">
-      </div>
-      <div class="ficha-ident">
-        ${kicker ? `<p class="ficha-kicker">${kicker}</p>` : ""}
-        <h1 class="ficha-nombre">${escapeHtml(nombre)}</h1>
-        ${chips ? `<ul class="ficha-chips">${chips}</ul>` : ""}
-        ${acciones ? `<div class="ficha-acciones">${acciones}</div>` : ""}
-      </div>
-      ${cifras && cifras.length ? cifrasHeroHTML(cifras) : ""}
-    </header>`;
-}
-
 // Franja de 3-4 cifras destacadas dentro de la cabecera.
 function cifrasHeroHTML(items) {
   return `<dl class="ficha-hero-cifras">${items.map(([valor, et, fuerte]) =>
-    `<div class="${fuerte ? "fuerte" : ""}"><dt>${et}</dt><dd>${valor}</dd></div>`).join("")}</dl>`;
-}
-
-// Franja de cifras (ficha de la redacción y bloque externo): números con su rótulo, sin cajas.
-function resumenHTML(items) {
-  return `<dl class="ficha-resumen">${items.map(([valor, et, fuerte]) =>
     `<div class="${fuerte ? "fuerte" : ""}"><dt>${et}</dt><dd>${valor}</dd></div>`).join("")}</dl>`;
 }
 
@@ -462,7 +411,7 @@ function estadoNoEncontrado(texto) {
 }
 
 async function cargarFichaFlashscore() {
-  if (!COMP_FICHA || !CLUB_FS) { estadoNoEncontrado("El enlace no es válido. Busca al jugador desde las estadísticas o desde la plantilla de su club."); return; }
+  if (!COMP_FICHA || !CLUB_FS) { estadoNoEncontrado("El enlace no es válido. Abre la ficha desde las estadísticas o desde la plantilla de su club."); return; }
   contFicha.innerHTML = esqueletoHTML();
   try {
     const [comp, club] = await conReintento(() => Promise.all([
@@ -545,280 +494,6 @@ async function cargarFichaFlashscore() {
   }
 }
 
-// =====================================================================
-//  FICHA DE LA REDACCIÓN (con partido a partido)
-// =====================================================================
-function frasePuestos(d) {
-  const grupo = d.grupo ? ` del ${escapeHtml(d.grupo)}` : "";
-  const defs = [
-    ["goleadores", "goleador"], ["asistentes", "asistente"], ["participacion", "en goles y asistencias"],
-    ["tarjetas", "en tarjetas"], ["mvps", "en MVP de partido"], ["mas_partidos", "en partidos jugados"],
-  ];
-  const lista = defs.map(([k, et]) => {
-    const p = d.posiciones && d.posiciones[k];
-    return p && p.pos <= 10 ? `${p.pos}.º ${et}${grupo}` : "";
-  }).filter(Boolean);
-  return lista.length ? `<p class="ficha-puestos"><b>En los tops de la redacción:</b> ${lista.join("; ")}.</p>` : "";
-}
-
-function graficoTramos(tramos) {
-  const max = Math.max(1, ...tramos.map((t) => t.goles));
-  const total = tramos.reduce((a, t) => a + t.goles, 0);
-  if (!total) return "";
-  return `
-    <section class="ficha-bloque">
-      <h2 class="ficha-titulo">Goles por tramos del partido</h2>
-      <div class="ficha-tramos" role="img" aria-label="Goles por tramos de minutos">
-        ${tramos.map((t) => `
-          <div class="ficha-tramo${t.goles === max ? " ficha-tramo-max" : ""}${t.goles ? "" : " ficha-tramo-cero"}">
-            <span class="ficha-tramo-num">${t.goles}</span>
-            <div class="ficha-tramo-barra"><span style="height:${Math.round((t.goles / max) * 100)}%"></span></div>
-            <span class="ficha-tramo-et">${t.tramo}'</span>
-          </div>`).join("")}
-      </div>
-    </section>`;
-}
-
-function filaPartido(p) {
-  const rival = p.rival
-    ? `<a class="equipo-enlace ficha-rival" href="${enlaceEquipoHref(p.rival, COMP_FICHA)}"><img class="clas-escudo" src="${getEscudoUrl(p.rival, p.escudo_rival)}" alt="" loading="lazy" onerror="manejarErrorEscudo(this);"><span>${p.local ? "" : "en "}${escapeHtml(p.rival)}</span></a>`
-    : "—";
-  const marcador = p.resultado
-    ? `<span class="ficha-res ficha-res-${p.resultado}" title="${p.resultado === "V" ? "Victoria" : p.resultado === "D" ? "Derrota" : "Empate"}">${p.goles_favor}-${p.goles_contra}</span>`
-    : "—";
-  const rol = p.rol === "titular" ? "Titular" : p.rol === "suplente" ? "Suplente" : "";
-  const ev = p.eventos.length
-    ? p.eventos.map((e) => `<span class="ficha-ev ficha-ev-${escapeHtml(String(e.tipo || ""))}" title="${(EVENTO[e.tipo] || {}).txt || ""}">${(EVENTO[e.tipo] || {}).html || ""} ${minutoTexto(e)}</span>`).join("")
-    : `<span class="ficha-sin-ev">${rol ? "—" : ""}</span>`;
-  return `
-    <tr>
-      <td class="col-jor">${p.jornada !== null ? "J" + p.jornada : ""}<small>${fechaCorta(p.fecha)}</small></td>
-      <td class="col-rival">${rival}</td>
-      <td class="col-res">${marcador}</td>
-      <td class="col-rol">${rol}${p.mvp ? ` <b class="ficha-mvp" title="MVP del partido">MVP</b>` : ""}</td>
-      <td class="col-ev">${ev}</td>
-    </tr>`;
-}
-
-// ---------- Bloque aparte: cifras de Flashscore dentro de la ficha de la redacción ----------
-function normNombreExt(t) {
-  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function tokensExt(t) { const n = normNombreExt(t); return n ? n.split(" ") : []; }
-function tokensContenidosExt(corto, largo) {
-  return corto.length > 0 && corto.every((t) => largo.some((l) => l === t || (t.length === 1 && l.startsWith(t))));
-}
-// Devuelve el jugador SOLO si la coincidencia es inequívoca (mejor nada que los datos de otra persona).
-function buscarJugadorExterno(jugadores, nombre) {
-  const buscado = tokensExt(nombre);
-  if (!buscado.length) return null;
-  const cands = (jugadores || []).filter((p) => tokensContenidosExt(buscado, tokensExt(`${p.alias || ""} ${p.nombre || ""}`)));
-  if (cands.length === 1) return cands[0];
-  if (cands.length > 1) {
-    const n = normNombreExt(nombre);
-    const exactos = cands.filter((p) => normNombreExt(p.alias) === n || normNombreExt(p.nombre) === n);
-    return exactos.length === 1 ? exactos[0] : null;
-  }
-  return null;
-}
-function esDocFlashscore(doc) {
-  return !!doc && /flashscore/i.test(String(doc.fuente || "")) && URL_FLASHSCORE.test(String(doc.fuente_url || ""));
-}
-const numExt = (v) => (v === null || v === undefined ? "—" : v);
-
-function htmlExterno(p, doc) {
-  const portero = p.posicion === "Portero";
-  const datos = [
-    [numExt(p.pj), "Partidos", true],
-    [numExt(p.asistencias), "Asistencias"],
-    [p.min === null || p.min === undefined ? "—" : n1(p.min), "Minutos"],
-    ...(portero ? [] : [[numExt(p.goles), "Goles"]]),
-    [numExt(p.ta), "Amarillas"],
-    [numExt(p.tr), "Rojas"],
-  ];
-  const meta = [p.nombre, p.demarcacion || p.posicion, p.edad ? `${p.edad} años` : ""].filter(Boolean).map(escapeHtml).join(" · ");
-  const enlace = p.url && URL_FLASHSCORE.test(p.url) ? ` <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener nofollow">Ficha en Flashscore ↗</a>` : "";
-  return `
-    <section class="ficha-bloque" aria-label="Estadísticas de Flashscore">
-      <h2 class="ficha-titulo">Según Flashscore, temporada ${escapeHtml(doc.temporada || "")}</h2>
-      <p class="ficha-linea">${meta}</p>
-      ${resumenHTML(datos)}
-      <p class="ficha-nota">Datos no oficiales, actualizados el ${escapeHtml(fechaLarga(doc.actualizado))}. Suman todas las competiciones del club y pueden diferir de lo que cuenta la redacción.${enlace}</p>
-    </section>`;
-}
-
-async function cargarExterno(j) {
-  const cont = document.getElementById("fichaExterno");
-  if (!cont || !j || j.sin_nombre || !j.club || !j.nombre) return;
-  try {
-    const res = await fetch(`${baseHref()}data/jugadores/${slugEquipo(j.club)}.json`);
-    if (!res.ok || !/json/i.test(res.headers.get("Content-Type") || "")) return;
-    const doc = await res.json();
-    if (!esDocFlashscore(doc)) return;
-    const p = buscarJugadorExterno(doc.jugadores, j.nombre);
-    if (p) cont.innerHTML = htmlExterno(p, doc);
-  } catch (e) { /* bloque opcional */ }
-}
-
-function pintarFicha(d) {
-  const j = d.jugador;
-  const t = d.totales;
-  const nombre = j.sin_nombre ? `Dorsal ${j.dorsal}` : j.nombre;
-  const compNombre = COMPETICIONES_FICHA[d.competicion] || "";
-  fijarSeoBasico({
-    titulo: `${nombre} (${j.club}) — estadísticas y ficha | ELOTROFÚTBOLTV`,
-    descripcion: `${nombre}, ${j.club}: ${plural(t.goles, "gol", "goles")}, ${plural(t.asistencias, "asistencia", "asistencias")} y ${plural(t.tarjetas, "tarjeta", "tarjetas")} ${TEMP_FICHA ? "en el histórico acumulado" : "esta temporada"}${compNombre ? " en " + compNombre : ""}.`,
-    urlPath: rutaCanonicaFicha(j.slug),
-    noindex: !!TEMP_FICHA || !!j.sin_nombre,
-  });
-
-  const partidos = d.partidos || [];
-  const alineaciones = t.titular + t.suplente;
-  const datos = [
-    [t.goles, "Goles", true],
-    [t.asistencias, "Asistencias", true],
-    [t.participacion, "Goles + asist."],
-    [t.amarillas, "Amarillas"],
-    [t.dobles + t.rojas, "Expulsiones"],
-    [t.partidos_registrados, "Partidos con datos"],
-  ];
-  if (t.mvps) datos.push([t.mvps, "MVP"]);
-  if (alineaciones) datos.push([`${t.titular}<small> / ${t.suplente}</small>`, "Titular / suplente"]);
-
-  contFicha.innerHTML = `
-    ${migasHTML([
-      `<a href="${enlaceVolverEstadisticas()}">Estadísticas</a>`,
-      compNombre ? escapeHtml(compNombre) : "",
-      d.grupo ? escapeHtml(d.grupo) : "",
-    ])}
-    ${cabeceraHTML({
-      nombre, dorsal: j.dorsal, club: j.club, escudo: j.escudo_url, comp: d.competicion,
-      kicker: escapeHtml([compNombre, d.grupo].filter(Boolean).join(" · ")),
-      linea: [
-        `<a href="${enlacePlantillaClub(j.club, d.competicion)}">${escapeHtml(j.club)}</a>`,
-        TEMP_FICHA ? "Histórico acumulado" : "Temporada en curso",
-      ],
-      cifras: [[t.goles, "Goles", true], [t.asistencias, "Asistencias", true], [t.participacion, "G + A"], [t.partidos_registrados, "Partidos"]],
-    })}
-    ${frasePuestos(d)}
-    <section class="ficha-bloque" aria-label="Resumen de la temporada">
-      <h2 class="ficha-titulo">${TEMP_FICHA ? "Histórico acumulado" : "Temporada en curso"}</h2>
-      ${resumenHTML(datos)}
-    </section>
-
-    ${graficoTramos(d.tramos_goles || [])}
-
-    <section class="ficha-bloque">
-      <h2 class="ficha-titulo">Partido a partido</h2>
-      ${partidos.length ? `
-      <div class="clasificacion-tabla-wrap">
-        <table class="clasificacion-tabla ficha-tabla">
-          <thead><tr><th title="Jornada">Jor.</th><th class="col-rival">Rival</th><th>Res.</th><th class="col-rol">Rol</th><th class="col-ev">Incidencias</th></tr></thead>
-          <tbody>${partidos.map(filaPartido).join("")}</tbody>
-        </table>
-      </div>` : `<p class="ficha-vacio">Todavía no hay partidos registrados para este jugador.</p>`}
-    </section>
-
-    <div id="fichaExterno"></div>
-
-    ${(d.companeros || []).length ? `
-    <section class="ficha-bloque">
-      <h2 class="ficha-titulo">Más jugadores de ${escapeHtml(j.club)} <a class="ficha-ver-plantilla" href="${enlacePlantillaClub(j.club, d.competicion)}">Plantilla completa</a></h2>
-      <ul class="ficha-companeros">
-        ${d.companeros.map((c) => `
-          <li><a href="${baseHref()}jugador?c=${encodeURIComponent(d.competicion)}&j=${encodeURIComponent(c.slug)}&t=${encodeURIComponent(TIPO_VUELTA)}${SUFIJO_TEMP}">
-            ${c.dorsal !== null && c.dorsal !== undefined ? `<span class="ficha-comp-dorsal">${c.dorsal}</span>` : ""}
-            <span class="ficha-comp-nombre">${escapeHtml(c.jugador)}</span>
-            <span class="ficha-comp-datos">${c.goles} g · ${c.asistencias} a</span>
-          </a></li>`).join("")}
-      </ul>
-    </section>` : ""}
-
-    <p class="ficha-nota">${TEMP_FICHA ? "Histórico acumulado" : "Temporada en curso"}. Calculado con el minuto a minuto y las alineaciones de los partidos que cubre la redacción; solo cuentan los partidos registrados.</p>`;
-}
-
-// Las fichas antiguas (?j=slug) pasan a la de Flashscore cuando hay datos de ese jugador allí.
-// Quedan en la ficha de la redacción: el histórico acumulado (?temp=todas, Flashscore no lo tiene),
-// los filiales sin ficha y los jugadores que Flashscore no trae o no casan de forma inequívoca.
-async function irAFichaFlashscore(res) {
-  const j = res && res.jugador;
-  if (!j || j.sin_nombre || !j.club || !j.nombre) return false;
-  const comp = COMPETICIONES_FICHA[res.competicion] ? res.competicion : COMP_FICHA;
-  const slug = slugEquipo(j.club);
-  if (!comp || FILIALES_SIN_FICHA.has(slug)) return false;
-  try {
-    const [doc, est] = await Promise.all([
-      pedirJsonEstatico(`data/jugadores/${slug}.json`),
-      pedirJsonEstatico(`data/estadisticas/${comp}.json`),
-    ]);
-    if (!esDocFlashscore(doc) || !est || !(est.clubes || []).some((c) => c.s === slug)) return false;
-    const p = buscarJugadorExterno(doc.jugadores, j.nombre);
-    if (!p || !/^[A-Za-z0-9]{4,24}$/.test(String(p.id || ""))) return false;
-    const q = new URLSearchParams({ c: comp, e: slug, f: p.id, t: TIPO_VUELTA });
-    location.replace(`${baseHref()}jugador?${q.toString()}`);
-    return true;
-  } catch (e) { return false; }
-}
-
-async function cargarFicha() {
-  if (!COMP_FICHA || !SLUG_FICHA) {
-    contFicha.innerHTML = estadoHTML({
-      titulo: "Jugador no encontrado",
-      texto: "El enlace no es válido. Busca al jugador desde las estadísticas.",
-      tipo: "error",
-      cta: `<a href="${baseHref()}estadisticas" class="btn-volver">Ir a estadísticas</a>`,
-    });
-    return;
-  }
-  contFicha.innerHTML = spinnerHTML();
-  try {
-    const params = new URLSearchParams({ competicion: COMP_FICHA, j: SLUG_FICHA });
-    if (TEMP_FICHA) params.set("temporada", TEMP_FICHA);
-    const res = await conReintento(() => apiFetch(`/api/stats/jugador?${params.toString()}`).then((r) => {
-      if (r.status === 404) return null;
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }));
-    if (!res) {
-      contFicha.innerHTML = estadoHTML({
-        titulo: "Jugador no encontrado",
-        texto: TEMP_FICHA ? "No hay datos de este jugador en el histórico acumulado." : "No hay datos de este jugador en la temporada en curso.",
-        tipo: "error",
-        cta: `<a href="${enlaceVolverEstadisticas()}" class="btn-volver">Volver a estadísticas</a>`,
-      });
-      return;
-    }
-    if (!TEMP_FICHA && await irAFichaFlashscore(res)) return;
-    // Si un admin fundió o renombró al jugador, el enlace antiguo se sustituye por el vigente.
-    if (res.jugador && res.jugador.slug && res.jugador.slug !== SLUG_FICHA && window.history && history.replaceState) {
-      const u = new URL(location.href);
-      u.searchParams.set("j", res.jugador.slug);
-      history.replaceState(null, "", u.toString());
-    }
-    pintarFicha(res);
-    cargarExterno(res.jugador);
-  } catch (err) {
-    contFicha.innerHTML = estadoHTML({
-      titulo: "No se ha podido conectar",
-      texto: "Ha habido un problema al cargar la ficha. Comprueba tu conexión e inténtalo de nuevo.",
-      tipo: "error",
-      cta: `<a href="javascript:location.reload()" class="btn-volver">Reintentar</a>`,
-    });
-  }
-}
-
-if (ES_FLASHSCORE) {
-  // El buscador consulta la API de la redacción: en la ficha de Flashscore sobra.
-  const b = document.getElementById("buscadorJugadores");
-  if (b) b.hidden = true;
-  cargarFichaFlashscore();
-} else {
-  // Buscador de jugadores y clubes: busca en la competición de esta ficha.
-  iniciarBuscadorJugadores({
-    contenedor: document.getElementById("buscadorJugadores"),
-    competicion: () => COMP_FICHA,
-    temporada: () => TEMP_FICHA,
-  });
-  cargarFicha();
-}
+if (ID_FS) cargarFichaFlashscore();
+else if (PARAMS_FICHA.get("j")) location.replace(enlaceVolverEstadisticas()); // enlaces antiguos a fichas de la redacción (ya no existen)
+else estadoNoEncontrado("El enlace no es válido. Abre la ficha desde las estadísticas o desde la plantilla de su club.");

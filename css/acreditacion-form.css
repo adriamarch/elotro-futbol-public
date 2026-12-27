@@ -344,9 +344,9 @@ html.acr-bloqueado,html.acr-bloqueado body{overflow:hidden;}
 
 /* Enlace a las condiciones de acreditación dentro de la tarjeta de confirmación */
 .acr-condiciones{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--borde,#e7e9ee);background:var(--fondo-alt,#f7f8fa);font-size:.88rem;line-height:1.5;color:var(--texto-suave,#5a6270)}
-.acr-condiciones svg{flex:none;margin-top:2px;color:var(--rojo,#d1132e)}
+.acr-condiciones svg{flex:none;margin-top:2px;color:var(--rojo-tinta,var(--rojo,#d1132e))}
 .acr-condiciones strong{color:var(--texto,#1a1c22)}
-.acr-condiciones a{color:var(--rojo,#d1132e);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.acr-condiciones a{color:var(--rojo-tinta,var(--rojo,#d1132e));font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .acr-condiciones a:hover{text-decoration-thickness:2px}
 
 /* Aviso con el formulario de acreditaciones propio del club (p. ej. SD Ponferradina) */
@@ -387,3 +387,15 @@ html.acr-bloqueado,html.acr-bloqueado body{overflow:hidden;}
 .acr-cond-estado.acr-ok::before{background:#1b8a4a;box-shadow:0 0 0 3px rgba(27,138,74,.2)}
 @media(max-width:600px){.acr-btn-cond{padding:14px 16px;gap:12px}.acr-bc-ico{width:42px;height:42px}.acr-bc-flecha{display:none}.acr-cond-estado{align-self:stretch;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.acr-btn-cond::before{animation:none}.acr-btn-cond,.acr-bc-flecha,.acr-bc-ico svg{transition:none}}
+
+/* Comprobador anti-duplicados: aviso en vivo de «ya la tienes pedida» / «otra persona ya la pidió» */
+#acrRaiz .acr-dup{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px;padding:16px 18px;border:1.5px solid;border-radius:14px;animation:acr-dup-entra .35s var(--curva) both;}
+#acrRaiz .acr-dup[hidden]{display:none;}
+#acrRaiz .acr-dup-repetida{background:#e8f6ed;border-color:#8fd0a6;color:#14532d;}
+#acrRaiz .acr-dup-ocupada{background:#fff6e0;border-color:#f0c25a;color:#7a5200;}
+#acrRaiz .acr-dup-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:1rem;color:#fff;background:var(--ok);}
+#acrRaiz .acr-dup-ocupada .acr-dup-ico{background:#d99100;}
+#acrRaiz .acr-dup-txt b{display:block;margin-bottom:2px;font-family:var(--font-tit);font-size:1rem;}
+#acrRaiz .acr-dup-txt p{margin:0;font-size:.88rem;line-height:1.5;}
+@keyframes acr-dup-entra{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){#acrRaiz .acr-dup{animation:none;}}

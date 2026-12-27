@@ -324,7 +324,7 @@ async function cargarPartidosEquipo() {
   try {
     const ayer = new Date(Date.now() - 86400000);
     const desde = ayer.getFullYear() + "-" + String(ayer.getMonth() + 1).padStart(2, "0") + "-" + String(ayer.getDate()).padStart(2, "0");
-    const res = await api("/api/results?club=" + encodeURIComponent(equipo) + "&desde_fecha=" + desde + "&limit=100" + (soloCopa ? "&competicion=copa_del_rey" : ""));
+    const res = await api("/api/results?club=" + encodeURIComponent(equipo) + "&desde_fecha=" + desde + "&limit=0" + (soloCopa ? "&competicion=copa_del_rey" : ""));
     if (!res.ok) throw new Error("http " + res.status);
     const data = await res.json();
     partidos = (data.results || [])

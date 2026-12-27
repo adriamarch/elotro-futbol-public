@@ -47,7 +47,7 @@
     if (document.querySelector('link[href*="barra-comunicados.css"]')) return;
     var l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "/css/barra-comunicados.css?v=4884ba74";
+    l.href = "/css/barra-comunicados.css?v=ffe133dd";
     document.head.appendChild(l);
   }
 
