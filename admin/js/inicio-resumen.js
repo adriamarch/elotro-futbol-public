@@ -38,6 +38,7 @@
 
   const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {
+    calendario: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
     doc: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
     ojo: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     camara: svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
@@ -225,6 +226,7 @@
     const base = FOTO ? [
       { ir: "contenido.subir", t: "Subir fotos", s: "Sube lo de tu partido", ico: ICO.subir, rojo: true, tab: "contenido" },
       { ir: "contenido.ver", t: "Lo que he subido", s: "Revisa tu contenido", ico: ICO.camara, tab: "contenido" },
+      { ir: "reunionesMedio", t: "Reuniones del medio", s: "Calendario y actas", ico: ICO.calendario, tab: "reunionesMedio" },
       { cuenta: "progreso", t: "Mi progreso", s: "Nivel y criterios", ico: ICO.grafico },
     ] : [
       { ir: "noticias.nueva", t: "Nueva noticia", s: "Redacta y publica", ico: ICO.mas, rojo: true, tab: "noticias" },
@@ -232,6 +234,7 @@
       { ir: "resultados.lista", t: "Cubrir un partido", s: "Marcador y crónica", ico: ICO.balon, tab: "resultados" },
       { ir: "contenido.subir", t: "Subir contenido", s: "Fotos y vídeos", ico: ICO.subir, tab: "contenido" },
       { ir: "noticias.lista", t: "Mis noticias", s: "Revisa y edita", ico: ICO.doc, tab: "noticias" },
+      { ir: "reunionesMedio", t: "Reuniones del medio", s: "Calendario y actas", ico: ICO.calendario, tab: "reunionesMedio" },
       ADMIN ? { ir: "analiticas", t: "Analíticas", s: "Audiencia del sitio", ico: ICO.grafico, tab: "analiticas" }
             : { cuenta: "progreso", t: "Mi progreso", s: "Nivel y criterios", ico: ICO.grafico },
     ];

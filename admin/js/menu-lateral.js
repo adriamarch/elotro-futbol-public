@@ -57,6 +57,12 @@
       { t: "Propuestas de fichas", ic: "equipos", tab: "solicitudes", sub: "propuestasEquipos", badge: "badgeSolPropuestasEquipos" },
       { t: "Papelera", ic: "papelera", tab: "papelera" }
     ]},
+    // sec = pestaña interna de la sección. Son las reuniones GENERALES del medio; las citas
+    // individuales y grupales van aparte («Solicitar reunión» y Administración > Citas).
+    { titulo: "Reuniones del medio", items: [
+      { t: "Calendario de reuniones", ic: "calendario", tab: "reunionesMedio", sec: "oficial" },
+      { t: "Actas oficiales", ic: "comunicado", tab: "reunionesMedio", sec: "actas" }
+    ]},
     { titulo: "Equipo", items: [
       { t: "Solicitudes de edición", ic: "check", tab: "solicitudes", sub: "solicitudesRecibidas", subs: ["solicitudesRecibidas", "solicitudesMias"], badge: "badgeSolicitudesPendientes" },
       { t: "Feedback", ic: "feedback", tab: "feedback", badge: "badgeFeedbackNoLeidos" },
@@ -67,7 +73,7 @@
       // Páginas públicas que se abren dentro del panel, en un frame (ver marcos-enlaces.js).
       { t: "Formulario de acreditaciones", ic: "comunicado", tab: "formAcreditaciones" },
       { t: "Mis acreditaciones", ic: "check", tab: "misAcreditaciones" },
-      { t: "Mis reuniones y actas", ic: "calendario", tab: "formReuniones" },
+      { t: "Solicitar reunión", ic: "reloj", tab: "formReuniones" },
       { t: "Mi currículum", ic: "curriculum", tab: "curriculum" }
     ]},
     { titulo: "Audiencia", items: [
@@ -80,7 +86,7 @@
     { titulo: "Administración", items: [
       { t: "Colaboradores", ic: "usuarios", tab: "usuarios", sub: "redactores" },
       { t: "Formularios", ic: "check", tab: "solicitudes", sub: "formularios" },
-      { t: "Reuniones", ic: "calendario", tab: "funcionalidades", sub: "reuniones" },
+      { t: "Citas individuales y grupales", ic: "reloj", tab: "funcionalidades", sub: "reuniones" },
       { t: "Responsabilidades", ic: "check", tab: "funcionalidades", sub: "responsabilidades" },
       { t: "Redes sociales", ic: "red", tab: "funcionalidades", sub: "redesSociales" },
       { t: "Decoraciones", ic: "brillos", tab: "funcionalidades", sub: "decoraciones" },
@@ -109,6 +115,8 @@
   function btnTab(tab) { return document.querySelector('.tabs button[data-tab="' + tab + '"]'); }
   function btnSub(tab, sub) { return document.querySelector("#panel-" + tab + ' .subtabs button[data-subtab="' + sub + '"]'); }
 
+  function btnSec(sec) { return document.querySelector('#reofTabs [data-eq="' + sec + '"]'); }
+
   function visible(e) {
     if (e.href) return esAdmin;
     if (oculto(btnTab(e.tab))) return false;
@@ -120,6 +128,7 @@
     if (e.href) return false;
     var b = btnTab(e.tab);
     if (!b || !b.classList.contains("activo")) return false;
+    if (e.sec) { var x = btnSec(e.sec); if (!x || !x.classList.contains("activo")) return false; }
     if (!e.sub) return true;
     var lista = e.subs || [e.sub];
     return lista.some(function (s) {
@@ -281,6 +290,10 @@
       var sb = btnSub(it.tab, it.sub);
       if (sb && !sb.classList.contains("activo")) sb.click();
     }
+    if (it.sec) {
+      // La sección se monta al abrirse el panel (MutationObserver): se espera a que esté lista.
+      setTimeout(function () { var x = btnSec(it.sec); if (x && !x.classList.contains("activo")) x.click(); refrescar(); }, 0);
+    }
     cerrar();
     window.scrollTo({ top: 0 });
     // Al cambiar de sección se ponen al día los numeritos (los que llevan más de unos segundos).
@@ -412,6 +425,9 @@
     vigilar.forEach(function (n) {
       if (n.classList.contains("ml-badge")) return; // los numeritos del propio menú no se vigilan a sí mismos
       mo.observe(n, { attributes: true, attributeFilter: ["class", "style"], subtree: n.matches(".tabs, .subtabs"), childList: n.matches(".tab-badge-pendientes"), characterData: true });
+    });
+    document.querySelectorAll("#reofTabs").forEach(function (n) {
+      mo.observe(n, { attributes: true, attributeFilter: ["class"], subtree: true });
     });
     iniciarVivo();
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrar(); });

@@ -78,10 +78,8 @@
 .reof-doc-pie{margin-top:24px;padding-top:12px;border-top:1px solid var(--borde);font-size:.8rem;color:var(--texto-suave);overflow-wrap:anywhere;}
 .reof-firma{display:grid;gap:10px;}.reof-firma p,.reof-firma h4{margin:0;}
 .reof-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
-#subpanel-reuniones .reun-tab-sep{width:1px;align-self:stretch;background:var(--borde);margin:4px 6px;}
 .reof-eq-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;}
 .reof-eq-tabs button{border:1px solid var(--borde);background:none;color:inherit;padding:9px 16px;border-radius:9px;font:inherit;cursor:pointer;}.reof-eq-tabs button.activo{background:var(--marino,#0c1b2e);color:#fff;font-weight:700;}
-.marco-enlace[hidden]{display:none !important;}
 @media (max-width:759px){
   .reof-form{grid-template-columns:1fr;}.reof-tarea{grid-template-columns:1fr 1fr;}.reof-tarea [data-c="texto"]{grid-column:1/-1;}
   .reof-dia{min-height:70px;padding:3px;}.reof-ficha{font-size:.68rem;padding:3px;}.reof-ficha span{display:none;}
@@ -89,3 +87,5 @@
   .reof-dlg-in{padding:16px;}.reof-pie .an-btn{flex:1 1 auto;}
 }
 [data-theme="dark"] .reof-dlg,[data-theme="dark"] .reof-acta{color-scheme:dark;}
+.reof-cab{margin:0 0 14px;}.reof-cab h3{margin:0 0 4px;font-size:1.35rem;}.reof-cab p{margin:0;color:var(--texto-suave);}
+#panel-reunionesMedio .reun-vacio{padding:22px;text-align:center;color:var(--texto-suave);border:1.5px dashed var(--borde);border-radius:14px;margin:0;}

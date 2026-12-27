@@ -1,7 +1,7 @@
-// Reuniones oficiales (periódicas y extraordinarias) y actas, todo dentro del panel.
-//  - Funcionalidades > Reuniones (Responsables): «Calendario» y «Actas».
-//  - Equipo > Solicitar reunión (resto del equipo): sus reuniones convocadas, confirmar asistencia, leer y
-//    firmar las actas y marcar sus tareas.
+// Reuniones generales del medio (periódicas y extraordinarias) y actas, todo dentro del panel.
+//  - Responsables: convocan, editan y levantan acta. Resto del equipo: ve sus reuniones, confirma
+//    asistencia, lee y firma las actas y marca sus tareas.
+//  - No tiene relación con las citas individuales y grupales (Funcionalidades > Reuniones).
 // API: /api/reuniones-oficiales (worker/src/reuniones-oficiales.js). PDF: admin/js/acta-pdf.js.
 (function () {
   "use strict";
@@ -441,28 +441,22 @@
     raiz = cal; raizActas = act; gestion = esGestion; irA = cambiar;
     if (!cal.dataset.montado) { cal.dataset.montado = "1"; cal.addEventListener("click", clicCalendario); act.addEventListener("click", clicActas); }
   }
-  // Responsables: pestañas «Calendario» y «Actas» de Funcionalidades > Reuniones (las cambia admin.js).
-  window.cargaReunionesOficiales = function () {
-    const sub = document.getElementById("subpanel-reuniones");
-    montar(document.getElementById("reofCalendario"), document.getElementById("reofActas"), true, (s) => sub.querySelector(`.reun-tab[data-sec="${s === "actas" ? "actas" : "oficial"}"]`).click());
-    if (!sub.dataset.reof) { sub.dataset.reof = "1"; sub.querySelector('.reun-tab[data-sec="actas"]').addEventListener("click", () => cargarActas()); document.getElementById("reunActualizar").addEventListener("click", () => { cargarCalendario(); cargarActas(); }); }
-    cargarCalendario(); cargarActas();
-  };
-  // Resto del equipo: dentro de «Reuniones», encima de la solicitud de cita.
-  function montarEquipo() {
-    const panel = document.getElementById("panel-formReuniones"), caja = document.getElementById("reofEquipo");
-    if (!panel || !caja) return;
+  // Sección propia «Reuniones del medio»: los Responsables gestionan; el resto consulta, responde y firma.
+  function iniciarSeccion() {
+    const panel = document.getElementById("panel-reunionesMedio"), nav = document.getElementById("reofTabs");
+    if (!panel || !nav) return;
+    const cal = document.getElementById("reofCalendario"), act = document.getElementById("reofActas"), tabs = [...nav.querySelectorAll("[data-eq]")];
+    const poner = (s) => { tabs.forEach((b) => { b.classList.toggle("activo", b.dataset.eq === s); b.setAttribute("aria-pressed", b.dataset.eq === s); }); cal.hidden = s !== "oficial"; act.hidden = s !== "actas"; };
+    nav.addEventListener("click", (ev) => { const b = ev.target.closest("[data-eq]"); if (!b) return; poner(b.dataset.eq); if (b.dataset.eq === "actas") cargarActas(); else cargarCalendario(); });
+    let abierta = false;
     const abrir = () => {
-      if (!panel.classList.contains("activo")) return;
-      const tabs = caja.querySelectorAll("[data-eq]");
-      const poner = (s) => { tabs.forEach((b) => b.classList.toggle("activo", b.dataset.eq === s)); caja.querySelectorAll("[data-eq-sec]").forEach((x) => { x.hidden = x.dataset.eqSec !== s; }); panel.querySelector(".marco-enlace").hidden = s !== "solicitar"; };
-      montar(caja.querySelector('[data-eq-sec="oficial"]'), caja.querySelector('[data-eq-sec="actas"]'), false, (s) => poner(s));
-      if (!caja.dataset.listo) { caja.dataset.listo = "1"; tabs.forEach((b) => b.addEventListener("click", () => { poner(b.dataset.eq); if (b.dataset.eq === "actas") cargarActas(); })); poner("oficial"); }
-      cargarCalendario();
+      const ahora = panel.classList.contains("activo"); if (ahora === abierta) return; abierta = ahora; if (!ahora) return;
+      montar(cal, act, USER.rol === "admin", poner);
+      if (act.hidden) cargarCalendario(); else cargarActas();
     };
     new MutationObserver(abrir).observe(panel, { attributes: true, attributeFilter: ["class"] });
     abrir();
   }
   window.addEventListener("beforeunload", (ev) => { if (A.abierta && A.abierta.sucio) { ev.preventDefault(); ev.returnValue = ""; } });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montarEquipo); else montarEquipo();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarSeccion); else iniciarSeccion();
 })();

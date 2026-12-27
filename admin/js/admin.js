@@ -1616,7 +1616,7 @@ function cargaSubtabFuncionalidades(subtab) {
   if (subtab === "newsletter") cargaNewsletter();
   if (subtab === "anuncios") cargaAnuncios();
   if (subtab === "historial") cargaHistorial();
-  if (subtab === "reuniones") { cargaReunionesAjustes(); if (typeof cargaReunionesOficiales === "function") cargaReunionesOficiales(); }
+  if (subtab === "reuniones") cargaReunionesAjustes();
   if (subtab === "redesSociales") cargaRedesSociales();
   if (subtab === "decoraciones") { cargaLutoWeb(); if (window.EOFDecoraciones) window.EOFDecoraciones.cargar(); }
   if (subtab === "equipos") cargaEquiposInfo();
@@ -29100,7 +29100,7 @@ function reunPintarListas() {
       <button type="button" class="an-btn an-btn-sec" data-reun-det="${g.grup}">Editar</button>
       <button type="button" class="an-btn an-btn-sec reun-peligro" data-reun-cancelar="${g.grup}">Cancelar</button>
     </div></div>`;
-  }).join("") : '<p class="reun-vacio">No hay reuniones confirmadas. Confírmalas desde la pestaña Disponibilidad con la herramienta «Confirmar reunión».</p>';
+  }).join("") : '<p class="reun-vacio">No hay reuniones confirmadas. Confírmalas desde la pestaña Calendario con la herramienta «Confirmar reunión».</p>';
   if (idx.finalizadas.length) {
     lr.innerHTML += `<h5 class="reun-sub-fin">Finalizadas (${idx.finalizadas.length})</h5>` + idx.finalizadas.map((g) => {
       const quien = (idx.votos.get(g.ini) || []).map((pid) => escapeHtml(idx.nombre.get(pid) || "?"));

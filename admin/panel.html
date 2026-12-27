@@ -109,7 +109,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/movil-app.css?v=ac9989d1">
 <link rel="stylesheet" href="/admin/css/movil-app-pro.css?v=90df552d">
 <link rel="stylesheet" href="/admin/css/revision-tarjetas.css?v=58554c33">
-<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=921cb6b2">
+<link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=2f0f59f8">
 <link rel="stylesheet" href="/admin/css/reuniones-panel.css?v=1abf3ab9">
 <link rel="stylesheet" href="/admin/css/cargos-equipo.css?v=17198da1">
 <link rel="stylesheet" href="/admin/css/excepcionalidades.css?v=17b14950">
@@ -230,7 +230,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <button data-grupo="comunidad" data-tab="comunicados" id="tabComunicados" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14.5 2 2 4-4.5"/></svg>Comunicados</button>
     <button data-grupo="comunidad" data-tab="formAcreditaciones" id="tabFormAcreditaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14.5 2 2 4-4.5"/></svg>Acreditaciones</button>
     <button data-grupo="comunidad" data-tab="misAcreditaciones" id="tabMisAcreditaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/><path d="m15 16 1.5 1.5L19 15"/></svg>Mis acreditaciones</button>
-    <button data-grupo="comunidad" data-tab="formReuniones" id="tabFormReuniones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Mis reuniones y actas</button>
+    <button data-grupo="comunidad" data-tab="formReuniones" id="tabFormReuniones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Solicitar reunión</button>
+    <button data-grupo="comunidad" data-tab="reunionesMedio" id="tabReunionesMedio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>Reuniones del medio</button>
     <button data-grupo="comunidad" data-tab="curriculum" id="tabCurriculum" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M8.8 17c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4"/></svg>Currículum</button>
     <button data-grupo="admin" data-tab="usuarios" id="tabUsuarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Usuarios</button>
     <button data-grupo="admin" data-tab="funcionalidades" id="tabFuncionalidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 5 1.5 7-6.5-3.5L5 21.5l1.5-7-5-5 7-1z"/></svg>Funcionalidades<span class="tab-badge-pendientes" id="badgeFuncionalidadesPendientes" style="display:none;">0</span></button>
@@ -1901,25 +1902,18 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 
     <!-- HISTORIAL DE ACCIONES (solo admins) -->
     <div class="subpanel" id="subpanel-reuniones">
-      <header class="func-head"><span class="func-head-ico celeste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><div class="func-head-txt"><h3>Reuniones</h3><p>Reuniones periódicas y extraordinarias con sus actas oficiales. Para citas sueltas, abre franjas en Disponibilidad y confirma cuando el equipo responda.</p></div><div class="func-head-acc"><span class="reun-vivo" title="Los datos se actualizan solos"><i aria-hidden="true"></i>En vivo</span></div></header>
+      <header class="func-head"><span class="func-head-ico celeste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></span><div class="func-head-txt"><h3>Reuniones</h3><p>Convoca reuniones con el equipo: abre franjas, mira quién puede y cuándo, y confirma con enlace de videollamada. Se actualiza en vivo.</p></div><div class="func-head-acc"><span class="reun-vivo" title="Los datos se actualizan solos"><i aria-hidden="true"></i>En vivo</span></div></header>
       <p id="reunAjEstado" class="an-aviso" style="display:none;"></p>
       <nav class="reun-tabs" id="reunTabs" aria-label="Secciones de reuniones">
-        <button type="button" class="reun-tab activo" data-sec="oficial">Calendario</button>
-        <button type="button" class="reun-tab" data-sec="actas">Actas</button>
-        <span class="reun-tab-sep" aria-hidden="true"></span>
-        <button type="button" class="reun-tab" data-sec="agenda">Agenda de citas</button>
-        <button type="button" class="reun-tab" data-sec="calendario">Disponibilidad</button>
-        <button type="button" class="reun-tab" data-sec="reuniones">Citas <span class="reun-n" id="reunNReuniones">0</span></button>
+        <button type="button" class="reun-tab activo" data-sec="agenda">Agenda</button>
+        <button type="button" class="reun-tab" data-sec="calendario">Calendario</button>
+        <button type="button" class="reun-tab" data-sec="reuniones">Reuniones <span class="reun-n" id="reunNReuniones">0</span></button>
         <button type="button" class="reun-tab" data-sec="participantes">Participantes <span class="reun-n" id="reunNPersonas">0</span></button>
         <button type="button" class="reun-tab" data-sec="ajustes">Ajustes</button>
         <button type="button" class="an-btn an-btn-sec reun-actualizar" id="reunActualizar">Actualizar</button>
       </nav>
 
-      <!-- Reuniones oficiales y actas: admin/js/reuniones-oficiales.js -->
-      <div class="reun-sec" data-sec="oficial" id="reofCalendario"><p class="reun-vacio">Cargando calendario…</p></div>
-      <div class="reun-sec" data-sec="actas" id="reofActas" hidden></div>
-
-      <div class="reun-sec" data-sec="agenda" hidden>
+      <div class="reun-sec" data-sec="agenda">
         <div id="reunAgenda"><p class="reun-vacio">Cargando agenda…</p></div>
       </div>
 
@@ -3305,13 +3299,17 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <div id="acrRaiz" data-acr-modo="panel"></div>
   </div>
 
+  <!-- Reuniones generales del medio y sus actas (admin/js/reuniones-oficiales.js). Independiente de las
+       citas individuales y grupales, que siguen en Funcionalidades > Reuniones y en «Solicitar reunión». -->
+  <div class="panel" id="panel-reunionesMedio" aria-label="Reuniones del medio">
+    <header class="reof-cab"><h3>Reuniones del medio</h3><p>Reuniones generales de ElOtroFútbol, periódicas y extraordinarias, con sus actas oficiales.</p></header>
+    <nav class="reof-eq-tabs" id="reofTabs" aria-label="Reuniones del medio"><button type="button" class="activo" data-eq="oficial">Calendario</button><button type="button" data-eq="actas">Actas oficiales</button></nav>
+    <div data-eq-sec="oficial" id="reofCalendario"></div>
+    <div data-eq-sec="actas" id="reofActas" hidden></div>
+  </div>
+
   <!-- Solicitar reunión: página pública incrustada en un frame (se carga al abrir la pestaña por primera vez; admin/js/marcos-enlaces.js) -->
-  <div class="panel" id="panel-formReuniones" aria-label="Reuniones">
-    <div id="reofEquipo">
-      <nav class="reof-eq-tabs" aria-label="Reuniones"><button type="button" class="activo" data-eq="oficial">Mis reuniones</button><button type="button" data-eq="actas">Actas y tareas</button><button type="button" data-eq="solicitar">Solicitar una cita</button></nav>
-      <div data-eq-sec="oficial"></div>
-      <div data-eq-sec="actas" hidden></div>
-    </div>
+  <div class="panel" id="panel-formReuniones" aria-label="Solicitar reunión">
     <div class="marco-enlace" data-marco-url="/reuniones">
       <div class="marco-barra">
         <strong>Solicitar reunión</strong>
@@ -4816,11 +4814,11 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/js/vendor/qrcode.js"></script>
 <script src="/admin/js/historial-versiones.js?v=f291777a"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
-<script src="/admin/js/admin.js?v=4392796a"></script>
+<script src="/admin/js/admin.js?v=f1bcb6d1"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
-<script src="/admin/js/menu-lateral.js?v=a7c9de96"></script>
+<script src="/admin/js/menu-lateral.js?v=5ad3702b"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
 <script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
@@ -4830,7 +4828,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/minuto-a-minuto.js?v=7f3cd1b7"></script>
 <script src="/admin/js/revision-tarjetas.js?v=92a83b8b"></script>
 <script src="/admin/js/acta-pdf.js?v=9d10ffe7"></script>
-<script src="/admin/js/reuniones-oficiales.js?v=d5c8da0c"></script>
+<script src="/admin/js/reuniones-oficiales.js?v=e9fff336"></script>
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>
@@ -4866,7 +4864,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/inactividad-sesion.js?v=1756f0e2"></script>
 <script src="/admin/js/avisos-entrada.js?v=5fb3aa29"></script>
 <script src="/admin/js/inicio-personalizar.js?v=166a1d20"></script>
-<script src="/admin/js/inicio-resumen.js?v=22deead5"></script>
+<script src="/admin/js/inicio-resumen.js?v=3d11b13f"></script>
 <script src="/admin/js/curriculum.js?v=5ee40fa5"></script>
 <script src="/admin/js/calendario-acreditaciones.js?v=6298cee4"></script>
 <script src="/admin/js/mis-acreditaciones.js?v=f180273f"></script>
