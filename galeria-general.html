@@ -342,7 +342,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 
 <script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
-<script src="js/config.js?v=24d48394"></script>
+<script src="js/config.js?v=dbedae39"></script>
 <script src="js/seo.js?v=03fb3694"></script>
 <script src="js/clubs.js?v=bbdbcd61"></script>
 <script src="js/lector-auth.js?v=adb2f3dc"></script>
@@ -354,7 +354,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/ads.js?v=272a9e47"></script>
 <script src="js/antiadblock.js?v=3507c017"></script>
 <script src="js/descarga-galeria.js?v=df31af02"></script>
-<script src="js/visor-media.js?v=184d1446"></script>
+<script src="js/visor-media.js?v=28eb9468"></script>
 <script>
 function escapeHtml(str) {
   return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -424,7 +424,7 @@ function pintarFondoGeneral() {
   const fondo = document.createElement("div");
   fondo.className = "gals-fondo";
   fondo.setAttribute("aria-hidden", "true");
-  const url = fotoMiniatura(portada.cloudinary_url, 900, false, undefined, "", true);   // galería de "Subir contenido": con marca de agua
+  const url = fotoMiniatura(portada.cloudinary_url, 640, !tieneFocoManual(portada), undefined, portada.autor_nombre, true);   // la misma miniatura de la cuadrícula: va difuminada y no gasta otra transformación
   const img = new Image();
   img.onload = () => { fondo.style.backgroundImage = `url("${url}")`; requestAnimationFrame(() => fondo.classList.add("lista")); };
   img.src = url;

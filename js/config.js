@@ -618,6 +618,9 @@ function r2UnificarTamano(opciones) {
   if (!m) return opciones;
   const w = Number(m[1]);
   const recorte = /(?:^|,)fit=crop(?:,|$)/.test(base);
+  // Recortes sin marca (miniaturas del panel): el CSS ya recorta con object-fit, así que se usa la
+  // misma foto de 480 que las tarjetas de la web y no gastan nada.
+  if (recorte && !marca) return "format=auto,quality=85,fit=scale-down,width=" + EOF_R2_ANCHOS[0];
   const nuevo = recorte ? EOF_R2_ANCHO_RECORTE : r2Ancho(w);
   return base
     .replace(/(^|,)width=\d+/, `$1width=${nuevo}`)
@@ -813,7 +816,8 @@ function fotoMiniatura(url, ancho, recortar, realce, credito, marcar) {
   if (!url || typeof url !== "string") return url;
   if (esUrlR2(url)) {
     // Sin recorte es la misma foto que pide el resto de la web: misma URL, no gasta otra.
-    if (recortar === false && !realce) return fotoOptimizada(url, ancho, credito, marcar);
+    // Con marca de agua se usa la misma que abre el visor (1600).
+    if (recortar === false && !realce) return fotoOptimizada(url, marcar === true ? Math.max(ancho, 1600) : ancho, credito, marcar);
     ancho = recortar === false ? r2Ancho(ancho) : EOF_R2_ANCHO_RECORTE;
     // fit=crop recorta sin ampliar (como c_lfill); gravity=auto elige la zona interesante (g_auto).
     const formaR2 = recortar === false ? "fit=scale-down" : `fit=crop,gravity=auto,height=${Math.round(ancho * 1.25)}`;

@@ -1515,17 +1515,18 @@ async function resolverImagenSocialSinCache(origenAbs, foco, ctx, clave) {
   };
 
   // Las dos primeras candidatas de el almacén de fotos (recorte con foco y recorte
-  // simple) se piden A LA VEZ. El recorte con foco (g_auto) es el lento la
+  // simple) se piden por orden. El recorte con foco (g_auto) es el lento la
   // primera vez: si no responde en 2,2 s se anuncia el simple (que casi
   // siempre responde al momento) y el otro sigue comprobándose en segundo
   // plano, calentando el almacén de fotos y mejorando la caché para la próxima vez.
   if (candidatas.length >= 3 && candidatas[0].via === "recorte" && candidatas[1].via === "recorte-simple") {
     const c0 = candidatas[0], c1 = candidatas[1];
     const p0 = comprobarImagenSocial(c0.url, 8000);
-    const p1 = comprobarImagenSocial(c1.url, Math.min(3500, limite - Date.now()));
     const v0 = await Promise.race([p0, new Promise((r) => setTimeout(() => r("lento"), 2200))]);
     if (v0 === "ok") return buena(c0);
-    const v1 = await p1;
+    // El recorte simple solo se pide si el bueno falla o tarda: cada uno gasta una transformación
+    // del cupo mensual de Cloudflare.
+    const v1 = await comprobarImagenSocial(c1.url, Math.max(500, Math.min(3500, limite - Date.now())));
     if (v1 === "ok") {
       if (v0 === "lento" && ctx && typeof ctx.waitUntil === "function") {
         ctx.waitUntil(p0.then((v) => { if (v === "ok" && clave && !focoSinMedidas) guardarImagenSocialBuena(clave, buena(c0).res, ctx); }).catch(() => {}));
