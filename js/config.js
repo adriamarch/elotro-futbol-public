@@ -597,9 +597,38 @@ async function eofAvifAJpeg(file) {
     throw new Error("No se ha podido convertir la foto AVIF a JPG. Prueba con otro navegador o expórtala a JPG.");
   }
 }
+// CUPO DE CLOUDFLARE: 5.000 transformaciones únicas al mes en el plan gratis, y cada pareja
+// foto + tamaño gasta una (format y quality no cuentan). Al agotarse, las fotos nuevas dan error
+// 9422. Por eso TODA la web comparte estos pocos tamaños: se pida el ancho que se pida, se
+// redondea aquí. No añadas anchos nuevos sin necesidad: cada uno multiplica el gasto.
+const EOF_R2_ANCHOS = [480, 1200, 1600, 2400]; // tarjetas · portada y noticia · visor · zoom y descarga
+const EOF_R2_ANCHO_RECORTE = 640;              // único ancho de las miniaturas recortadas
+function r2Ancho(ancho) {
+  const w = Number(ancho) || 0;
+  if (!w) return 0;
+  if (w <= 500) return EOF_R2_ANCHOS[0];
+  return EOF_R2_ANCHOS.find((a) => w <= a) || EOF_R2_ANCHOS[EOF_R2_ANCHOS.length - 1];
+}
+// Redondea width (y height, en los recortes) sin tocar la marca de agua, que tiene su propio width.
+function r2UnificarTamano(opciones) {
+  const d = opciones.indexOf("draw=(");
+  const base = d === -1 ? opciones : opciones.slice(0, d);
+  const marca = d === -1 ? "" : opciones.slice(d);
+  const m = base.match(/(?:^|,)width=(\d+)/);
+  if (!m) return opciones;
+  const w = Number(m[1]);
+  const recorte = /(?:^|,)fit=crop(?:,|$)/.test(base);
+  const nuevo = recorte ? EOF_R2_ANCHO_RECORTE : r2Ancho(w);
+  return base
+    .replace(/(^|,)width=\d+/, `$1width=${nuevo}`)
+    .replace(/(^|,)height=(\d+)/, (t, sep, h) => `${sep}height=${Math.round(Number(h) * nuevo / w)}`) + marca;
+}
 function r2Transformada(url, opciones) {
   if (!EOF_R2_TRANSFORMAR || !esImagenR2Transformable(url)) return url;
-  return "/cdn-cgi/image/" + opciones + "/" + url;
+  opciones = r2UnificarTamano(opciones);
+  // onerror=redirect: si Cloudflare no puede transformar (cupo mensual agotado, formato raro...),
+  // él mismo redirige a la foto original. Vale para todos los navegadores y también para fondos CSS.
+  return "/cdn-cgi/image/onerror=redirect," + opciones + "/" + url;
 }
 // Equivalente de realce (EOF_REALCE_FX) con los ajustes de Cloudflare.
 const EOF_R2_REALCE_FX = "sharpen=1,contrast=1.06,saturation=1.12";
@@ -744,6 +773,7 @@ function r2DegradarMarca(src) {
 function fotoOptimizada(url, anchoMax, credito, marcar) {
   if (!url || typeof url !== "string") return url;
   if (esUrlR2(url)) {
+    anchoMax = r2Ancho(anchoMax);   // antes de la marca de agua: su tamaño depende del ancho
     const marcaR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(anchoMax, credito) : "";
     return r2Transformada(url, "format=auto,quality=85,fit=scale-down" + (anchoMax ? `,width=${anchoMax}` : "") + (marcaR2 ? "," + marcaR2 : ""));
   }
@@ -767,7 +797,8 @@ function fotoOptimizada(url, anchoMax, credito, marcar) {
 // Si la foto tiene un punto de enfoque manual (portada_foco) NO se recorta
 // en servidor, para respetar el object-position que eligió el redactor:
 // se manda con c_limit y anchos mayores (ver miniaturaSizes).
-const MINIATURA_ANCHOS = [240, 360, 480, 640, 800, 1000, 1280];
+// Un solo ancho (antes 7): cada uno gastaba una transformación por foto. Ver EOF_R2_ANCHOS.
+const MINIATURA_ANCHOS = [EOF_R2_ANCHO_RECORTE];
 
 // ¿Está activado el realce en este dispositivo? (lo gestiona VisorMedia/realce-fotos.js)
 function realceActivo() {
@@ -781,9 +812,13 @@ function realceActivo() {
 function fotoMiniatura(url, ancho, recortar, realce, credito, marcar) {
   if (!url || typeof url !== "string") return url;
   if (esUrlR2(url)) {
+    // Sin recorte es la misma foto que pide el resto de la web: misma URL, no gasta otra.
+    if (recortar === false && !realce) return fotoOptimizada(url, ancho, credito, marcar);
+    ancho = recortar === false ? r2Ancho(ancho) : EOF_R2_ANCHO_RECORTE;
     // fit=crop recorta sin ampliar (como c_lfill); gravity=auto elige la zona interesante (g_auto).
     const formaR2 = recortar === false ? "fit=scale-down" : `fit=crop,gravity=auto,height=${Math.round(ancho * 1.25)}`;
-    const onR2 = realce === undefined ? realceActivo() : !!realce;
+    // Realce solo si se pide expresamente (visor): en las miniaturas duplicaba el gasto.
+    const onR2 = !!realce;
     const marcaMiniR2 = marcar === true && esImagenR2Transformable(url) ? marcaAguaR2(ancho, credito) : "";
     return r2Transformada(url, `${formaR2},width=${ancho},format=auto,quality=82${onR2 ? "," + EOF_R2_REALCE_FX : ""}${marcaMiniR2 ? "," + marcaMiniR2 : ""}`);
   }

@@ -109,7 +109,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
 <script src="js/vendor/purify.min.js?v=fc42f9bf"></script>
-<script src="js/config.js?v=087b1333"></script>
+<script src="js/config.js?v=24d48394"></script>
 <script src="js/en-vivo.js?v=3e8f8994"></script>
 <script src="js/seo.js?v=03fb3694"></script>
 <script src="js/clubs.js?v=bbdbcd61"></script>
@@ -127,7 +127,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/proteccion-copia.js?v=3a8bf3dd" defer></script>
 <script src="js/ads.js?v=272a9e47"></script>
 <script src="js/antiadblock.js?v=3507c017"></script>
-<script src="js/visor-media.js?v=53453932"></script>
+<script src="js/visor-media.js?v=184d1446"></script>
 <script src="js/analiticas-tracking.js?v=2c9d8277"></script>
 <script>
 const ES_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
@@ -1129,7 +1129,7 @@ function hashVisualFoto(src) {
   const p = new Promise((resolve) => {
     const original = (typeof urlOriginalDeR2 === "function" && urlOriginalDeR2(String(src))) || String(src);
     if (typeof esImagenR2Transformable !== "function" || !esImagenR2Transformable(original)) return resolve(null);
-    const miniatura = r2Transformada(original, "width=136,height=128,fit=scale-down,format=jpeg");
+    const miniatura = fotoOptimizada(original, 480);
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => {

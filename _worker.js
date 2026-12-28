@@ -2040,7 +2040,7 @@ function construirCuerpoArticuloParaBot(article, idiomaQuery, recientes = [], es
   ${subtitulo ? `<p class="subtitulo">${escapeHtmlSeo(subtitulo)}</p>` : ""}
   <p class="meta">${fechaTexto}${autorTexto}</p>
 </div>
-${imagenUrl ? `<div class="article-img"><img src="${escapeHtmlSeo(!esBot && seoEsUrlR2(imagenUrl) ? `/cdn-cgi/image/format=auto,quality=85,fit=scale-down,width=900/${imagenUrl}` : seoUrlAbsolutaWorker(imagenUrl))}" alt="${escapeHtmlSeo(titulo)}"></div>` : ""}
+${imagenUrl ? `<div class="article-img"><img src="${escapeHtmlSeo(!esBot && seoEsUrlR2(imagenUrl) ? `/cdn-cgi/image/onerror=redirect,format=auto,quality=85,fit=scale-down,width=1200/${imagenUrl}` : seoUrlAbsolutaWorker(imagenUrl))}" alt="${escapeHtmlSeo(titulo)}"></div>` : ""}
 <div class="article-body">${seoEnlazarEquipos(cuerpoBasicoParaBot(contenidoHtml), seoDatosPartido(article, etiquetaCategoriaWorker, true))}</div>
 ${seoSeccionPartidoHtml(article, etiquetaCategoriaWorker, urlNoticiaWorker)}
 ${construirEnlacesInternosParaBot(article, recientes)}`;
