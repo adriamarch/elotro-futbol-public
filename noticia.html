@@ -109,7 +109,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/ui-alertas.js?v=cd55cfae"></script>
 <script src="js/foco.js?v=ebf7ecab"></script>
 <script src="js/vendor/purify.min.js?v=fc42f9bf"></script>
-<script src="js/config.js?v=d4b37ae7"></script>
+<script src="js/config.js?v=087b1333"></script>
 <script src="js/en-vivo.js?v=3e8f8994"></script>
 <script src="js/seo.js?v=03fb3694"></script>
 <script src="js/clubs.js?v=bbdbcd61"></script>
@@ -118,7 +118,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/escuchar.js?v=e29379bf"></script>
 <script src="js/noticia-extras.js?v=81d87bb4"></script>
 <script src="js/aviso-actualizacion.js?v=a1c549cd"></script>
-<script src="js/noticia-lateral.js?v=09cfe925"></script>
+<script src="js/noticia-lateral.js?v=d6e33b8d"></script>
 <script src="js/google-noticias.js?v=6d2e2f5d"></script>
 <script src="js/turnstile.js?v=c9b660c4"></script>
 <script src="js/encuestas.js?v=c585e64f"></script>
@@ -1439,7 +1439,7 @@ function cardSimilarHTML(a, i) {
   // Misma lógica que las tarjetas de portada (js/foco.js): el foco es el de
   // la foto que realmente se muestra, también cuando sale del collage.
   const portada = EOF_FOCO.portadaDeArticulo(a);
-  const img = portada.url || "/img/sin-imagen-v2.svg";
+  const img = portada.url ? fotoOptimizada(portada.url, 500) : "/img/sin-imagen-v2.svg";
   return `
     <a class="sim-card" style="--i:${i || 0}" data-art-id="${Number(a.id) || ''}" href="${urlNoticia(a.categoria, a.slug)}">
       <span class="sim-img">

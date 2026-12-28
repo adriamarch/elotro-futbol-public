@@ -470,6 +470,7 @@ function imgRespaldo(ancho) { return ancho && ancho < 140 ? EOF_IMG_RESPALDO_MIN
     if (originalR2 && !img.dataset.eofR2Crudo && typeof r2DegradarMarca === "function") {
       const menos = r2DegradarMarca(src);
       if (menos && menos !== src) {
+        ev.stopImmediatePropagation();
         const picM = img.closest && img.closest("picture");
         if (picM) picM.querySelectorAll("source").forEach(function (so) { so.remove(); });
         img.removeAttribute("srcset");
@@ -479,6 +480,9 @@ function imgRespaldo(ancho) { return ancho && ancho < 140 ? EOF_IMG_RESPALDO_MIN
       }
     }
     if (originalR2 && !img.dataset.eofR2Crudo) {
+      // El onerror del propio <img> (EOF_FOCO.alFallar en las tarjetas) se ejecuta después de este
+      // y pisaba el reintento con "sin imagen": no debe enterarse hasta que falle también el original.
+      ev.stopImmediatePropagation();
       img.dataset.eofR2Crudo = "1";
       const picR2 = img.closest && img.closest("picture");
       if (picR2) picR2.querySelectorAll("source").forEach(function (so) { so.remove(); });
