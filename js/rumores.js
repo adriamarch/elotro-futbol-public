@@ -100,7 +100,7 @@
   function enviar() {
     if (!sesion()) return pedirCuenta("Entra para enviar un rumor", "Con tu cuenta de lector puedes contar lo que has oído y ver en qué acaba.");
     R.formulario({
-      titulo: "Enviar un rumor", intro: "Entra como «Verificando». La redacción lo comprueba y va cambiando su estado.", boton: "Enviar rumor",
+      titulo: "Enviar un rumor", intro: "La redacción lo revisa antes de publicarlo y luego va cambiando su estado.", boton: "Enviar rumor",
       enviar: async function (x) {
         try {
           var d = await pedir("", "POST", x);

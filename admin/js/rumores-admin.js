@@ -1,5 +1,6 @@
 // Panel > Redacción > Rumores: el mercado de rumores visto desde dentro.
-//  - Todo el equipo añade rumores (solo con el mercado abierto) y edita los suyos mientras se verifican.
+//  - Todo el equipo añade rumores (solo con el mercado abierto) y edita los suyos hasta que se publican.
+//    Lo suyo y lo de los lectores no se ve en la web hasta que un Responsable le pone estado.
 //  - Solo los Responsables cambian el estado, borran y tocan las fechas del mercado.
 // API: /api/rumores/panel (worker/src/rumores.js). Tarjeta, ventana y formulario: /js/rumores-comun.js.
 (function () {
@@ -7,20 +8,22 @@
   const R = window.EOFRumores, panel = document.getElementById("panel-rumores");
   if (!R || !panel) return;
   const API = "/api/rumores/panel", esc = R.esc;
-  const VISTAS = [["verificando", "Por revisar"], ["por_confirmar", "Por confirmar"], ["confirmado", "Confirmados"], ["descartado", "Descartados"], ["", "Todos"]];
+  const VISTAS = [["revisar", "Por revisar"], ["verificando", "Verificando"], ["por_confirmar", "Por confirmar"], ["confirmado", "Confirmados"], ["descartado", "Descartados"], ["", "Todos"]];
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-  let d = null, vista = "verificando", q = "", mercado = "";
+  let d = null, vista = "revisar", q = "", mercado = "";
 
   const pedir = (ruta = "", method = "GET", cuerpo) => apiFetch(API + ruta, { method, ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}) });
   // apiFetch deja en .data la respuesta del servidor; el formulario necesita saber qué campo falla.
   const conCampo = async (p) => { try { return await p; } catch (e) { e.campo = e.campo || (e.data && e.data.campo); throw e; } };
+  // Lo que aún no está publicado va aparte, en «Por revisar».
+  const enVista = (r, v) => !v || (v === "revisar" ? !r.visible : r.visible && r.estado === v);
   const porId = (id) => d.rumores.find((r) => r.id === Number(id));
   const poner = (r) => { const i = d.rumores.findIndex((x) => x.id === r.id); if (i < 0) d.rumores.unshift(r); else d.rumores[i] = r; pintar(); };
   const enlace = (u) => (u ? urlExternaSegura(u) : ""); // ya sale escapada
 
   function insignia() {
     const b = document.getElementById("badgeRumores"); if (!b || !d.es_responsable || d.viendo.clave !== d.mercado.clave) return;
-    const n = d.rumores.filter((r) => r.estado === "verificando").length;
+    const n = d.rumores.filter((r) => !r.visible).length;
     b.textContent = n; b.style.display = n ? "" : "none";
   }
 
@@ -41,23 +44,23 @@
         ${r.detalles ? `<p class="ruma-det">${esc(r.detalles).replace(/\n+/g, "<br>")}</p>` : ""}
         <p class="ruma-meta"><span>Fuente: ${u ? `<a href="${u}" target="_blank" rel="noopener nofollow">${esc(r.fuente)}</a>` : `<b>${esc(r.fuente)}</b>`}</span><span>${quien}</span><span>${R.hace(r.creado)}</span>${r.si + r.no ? `<span>${Math.round(r.si * 100 / (r.si + r.no))} % se lo cree (${r.si + r.no})</span>` : ""}</p>
         ${ultima ? `<p class="ruma-nota">${ultima.estado === "descartado" ? "Nota interna" : "Nota pública"}: ${esc(ultima.nota)}</p>` : ""}${n ? `<p class="ruma-nota"><a href="${n}" target="_blank" rel="noopener">Noticia enlazada</a></p>` : ""}
-        ${r.visible ? "" : '<p class="ruma-oculto">Todavía no se ve en la web. Al ponerle estado se publica.</p>'}
+        ${r.visible ? "" : `<p class="ruma-oculto">${d.es_responsable ? "No se ve en la web. Elige un estado para publicarlo." : "Pendiente de que un Responsable lo publique."}</p>`}
       </div>
-      <div class="ruma-acc">${d.es_responsable ? `<div class="ruma-est" role="group" aria-label="Estado del rumor">${["verificando", "por_confirmar", "confirmado"].map((e) => `<button type="button" class="e-${e}" data-poner="${e}" aria-pressed="${r.visible && r.estado === e}">${R.ESTADOS[e].t}</button>`).join("")}</div>` : R.chip(r.estado)}
+      <div class="ruma-acc">${d.es_responsable ? `<div class="ruma-est" role="group" aria-label="Estado del rumor">${["verificando", "por_confirmar", "confirmado"].map((e) => `<button type="button" class="e-${e}" data-poner="${e}" aria-pressed="${r.visible && r.estado === e}">${R.ESTADOS[e].t}</button>`).join("")}</div>` : r.visible ? R.chip(r.estado) : ""}
         <div class="ruma-sec">${r.editable ? '<button type="button" data-editar>Editar</button>' : ""}${d.es_responsable ? `${r.estado === "descartado" ? "" : '<button type="button" data-poner="descartado">Descartar</button>'}<button type="button" class="mal" data-borrar>Borrar</button>` : ""}</div>
       </div></article>`;
   }
   function pintarLista() {
-    const n = R.norma(q), l = d.rumores.filter((r) => (!vista || r.estado === vista) && (!n || R.norma(`${r.jugador} ${r.origen} ${r.destino} ${r.autor_nombre || ""}`).includes(n)));
+    const n = R.norma(q), l = d.rumores.filter((r) => enVista(r, vista) && (!n || R.norma(`${r.jugador} ${r.origen} ${r.destino} ${r.autor_nombre || ""}`).includes(n)));
     panel.querySelector(".ruma-lista").innerHTML = l.length ? l.map(fila).join("")
-      : `<div class="rum-vacio"><h2>${q ? "Ningún rumor encaja con la búsqueda" : vista === "verificando" ? "Nada por revisar" : "No hay rumores aquí"}</h2><p>${vista === "verificando" && !q ? "Los rumores nuevos, de lectores y del equipo, aparecerán en esta lista." : "Prueba con otra pestaña u otro nombre."}</p></div>`;
+      : `<div class="rum-vacio"><h2>${q ? "Ningún rumor encaja con la búsqueda" : vista === "revisar" ? "Nada por revisar" : "No hay rumores aquí"}</h2><p>${vista === "revisar" && !q ? "Los rumores nuevos, de lectores y del equipo, aparecerán en esta lista." : "Prueba con otra pestaña u otro nombre."}</p></div>`;
   }
   function pintar() {
     const [t, s] = estadoMercado(), ms = d.mercados.slice();
     [d.mercado, d.viendo].forEach((x) => { if (!ms.some((m) => m.clave === x.clave)) ms.unshift(x); });
     panel.innerHTML = `<header class="ruma-cab ${d.mercado.abierto ? "abierto" : "cerrado"}"><div><h3><i aria-hidden="true"></i>${esc(t)}</h3><p>${esc(s)}</p></div>
         <div class="ruma-cab-b"><a class="rum-bt" href="/rumores" target="_blank" rel="noopener">Ver la página</a>${d.es_responsable ? '<button type="button" class="rum-bt" data-ajustes>Ajustes del mercado</button>' : ""}${d.mercado.abierto ? `<button type="button" class="rum-bt pri" data-nuevo>${R.ico("mas")}<span>Añadir rumor</span></button>` : ""}</div></header>
-      <div class="rum-barra"><div class="rum-estados" role="group" aria-label="Filtrar por estado">${VISTAS.map(([k, n]) => `<button type="button" class="${k ? "e-" + k : ""}" data-vista="${k}" aria-pressed="${vista === k}"><span>${n}</span><b>${k ? d.rumores.filter((r) => r.estado === k).length : d.rumores.length}</b></button>`).join("")}</div>
+      <div class="rum-barra"><div class="rum-estados" role="group" aria-label="Filtrar por estado">${VISTAS.map(([k, n]) => `<button type="button" class="${k ? "e-" + k : ""}" data-vista="${k}" aria-pressed="${vista === k}"><span>${n}</span><b>${d.rumores.filter((r) => enVista(r, k)).length}</b></button>`).join("")}</div>
         <input type="search" value="${esc(q)}" placeholder="Jugador, club o quién lo envía" aria-label="Buscar rumores">
         ${ms.length > 1 ? `<select aria-label="Mercado">${ms.map((m) => `<option value="${esc(m.clave)}"${m.clave === d.viendo.clave ? " selected" : ""}>${esc(m.nombre)}</option>`).join("")}</select>` : ""}</div>
       <div class="ruma-lista"></div>`;
@@ -71,24 +74,24 @@
 
   // ---------- acciones ----------
   const nuevo = () => R.formulario({
-    titulo: "Añadir un rumor", intro: d.es_responsable ? "Se publica al momento, firmado por la redacción." : "Se publica como «Verificando», firmado por la redacción. Un Responsable irá cambiando su estado.",
+    titulo: "Añadir un rumor", intro: d.es_responsable ? "Se publica al momento, firmado por la redacción." : "No se publica hasta que lo revise un Responsable. Saldrá firmado por la redacción.",
     conEstado: d.es_responsable, boton: "Añadir rumor",
-    enviar: async (x) => { const r = (await conCampo(pedir("", "POST", x))).rumor; mercado = ""; if (d.viendo.clave !== d.mercado.clave) await cargar(); vista = r.estado; poner(r); EOF.toast("Rumor añadido.", "exito"); },
+    enviar: async (x) => { const r = (await conCampo(pedir("", "POST", x))).rumor; mercado = ""; if (d.viendo.clave !== d.mercado.clave) await cargar(); vista = r.visible ? r.estado : "revisar"; poner(r); EOF.toast(r.visible ? "Rumor publicado." : "Rumor enviado. Un Responsable lo revisará antes de publicarlo.", "exito"); },
   });
   const editar = (r) => R.formulario({ titulo: "Editar el rumor", inicial: { ...r, posicion: r.posicion || "", fuente_url: r.fuente_url || "", detalles: r.detalles || "" }, boton: "Guardar cambios",
     enviar: async (x) => { poner((await conCampo(pedir(`/${r.id}`, "PUT", x))).rumor); EOF.toast("Cambios guardados.", "exito"); } });
 
   function cambiarEstado(r, estado) {
     const fin = estado === "confirmado", fuera = estado === "descartado", mismo = r.visible && r.estado === estado;
-    const w = R.ventana(`<form class="rum-form" novalidate><header><h2>${mismo ? "Añadir una nota" : fuera ? "Descartar el rumor" : `Marcar como «${R.ESTADOS[estado].t}»`}</h2>
-        <p>${esc(r.jugador)}: ${esc(r.origen)} → ${esc(r.destino)}. ${fuera ? "Dejará de verse en la web. Podrás recuperarlo cuando quieras." : fin ? "Saldrá con el sello de oficial y se cerrará la votación." : "Se verá así en la página de rumores."}</p></header>
+    const w = R.ventana(`<form class="rum-form" novalidate><header><h2>${mismo ? "Añadir una nota" : fuera ? "Descartar el rumor" : `${r.visible ? "Marcar" : "Publicar"} como «${R.ESTADOS[estado].t}»`}</h2>
+        <p>${esc(r.jugador)}: ${esc(r.origen)} → ${esc(r.destino)}. ${fuera ? (r.visible ? "Dejará de verse en la web." : "No se publicará.") + " Podrás recuperarlo cuando quieras." : fin ? "Saldrá con el sello de oficial y se cerrará la votación." : "Se verá así en la página de rumores."}</p></header>
       <div class="rum-campo"><label for="rumaNota">Nota ${fuera ? "interna" : "para los lectores"} <em>opcional</em></label><div class="rum-in"><textarea id="rumaNota" rows="3" maxlength="300" placeholder="${fin ? "El club lo ha anunciado en su web." : fuera ? "Lo ha desmentido el club." : "Los dos clubes ya han hablado."}"></textarea></div></div>
       ${fuera ? "" : `<div class="rum-campo"><label for="rumaNoticia">Enlace a la noticia <em>opcional</em></label><div class="rum-in"><input id="rumaNoticia" type="url" inputmode="url" maxlength="500" placeholder="https://elotrofutbol.eu/…" value="${esc(r.noticia_url || "")}"></div></div>`}
-      <p class="rum-error" role="alert" hidden></p><div class="rum-form-pie"><button type="submit" class="rum-bt pri">${mismo ? "Guardar" : fuera ? "Descartar" : R.ESTADOS[estado].t === "Confirmado" ? "Confirmar como oficial" : "Cambiar estado"}</button></div></form>`);
+      <p class="rum-error" role="alert" hidden></p><div class="rum-form-pie"><button type="submit" class="rum-bt pri">${mismo ? "Guardar" : fuera ? "Descartar" : R.ESTADOS[estado].t === "Confirmado" ? "Confirmar como oficial" : r.visible ? "Cambiar estado" : "Publicar"}</button></div></form>`);
     w.querySelector("form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const b = w.querySelector("[type=submit]"), err = w.querySelector(".rum-error"), url = w.querySelector("#rumaNoticia"); b.disabled = true; err.hidden = true;
-      try { poner((await pedir(`/${r.id}/estado`, "POST", { estado, nota: w.querySelector("textarea").value, ...(url ? { noticia_url: url.value } : {}) })).rumor); w.close(); EOF.toast(mismo ? "Guardado." : `Ahora está en «${R.ESTADOS[estado].t}».`, "exito"); }
+      try { poner((await pedir(`/${r.id}/estado`, "POST", { estado, nota: w.querySelector("textarea").value, ...(url ? { noticia_url: url.value } : {}) })).rumor); w.close(); EOF.toast(mismo ? "Guardado." : !r.visible && !fuera ? "Rumor publicado." : `Ahora está en «${R.ESTADOS[estado].t}».`, "exito"); }
       catch (e) { err.textContent = e.message; err.hidden = false; b.disabled = false; }
     });
   }
@@ -102,12 +105,11 @@
       <fieldset class="ruma-set"><legend>Apertura</legend>${op("modo", "auto", "Según las fechas", "Se abre y se cierra solo.")}${op("modo", "abierto", "Abierto", "Admite rumores aunque no sea época de fichajes.")}${op("modo", "cerrado", "Cerrado", "Nadie puede enviar ni votar.")}</fieldset>
       <fieldset class="ruma-set"><legend>Mercado de invierno</legend><div class="rum-dos">${fecha("invierno", "desde")}${fecha("invierno", "hasta")}</div></fieldset>
       <fieldset class="ruma-set"><legend>Mercado de verano</legend><div class="rum-dos">${fecha("verano", "desde")}${fecha("verano", "hasta")}</div></fieldset>
-      <fieldset class="ruma-set"><legend>Rumores de los lectores</legend>${op("publicar", "directo", "Se ven al momento", "Entran como «Verificando», tras un filtro de insultos y enlaces.")}${op("publicar", "revision", "Revisar antes de publicar", "No se ven hasta que un Responsable les pone estado.")}</fieldset>
       <p class="rum-error" role="alert" hidden></p><div class="rum-form-pie"><button type="submit" class="rum-bt pri">Guardar ajustes</button></div></form>`);
     w.querySelector("form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const val = (k) => w.querySelector(`[data-f="${k}"]`).value.padStart(2, "0"), marca = (n) => w.querySelector(`[name=${n}]:checked`).value;
-      const x = { modo: marca("modo"), publicar: marca("publicar") };
+      const x = { modo: marca("modo") };
       for (const t of ["invierno", "verano"]) x[t] = { desde: `${val(t + ".desde.m")}-${val(t + ".desde.d")}`, hasta: `${val(t + ".hasta.m")}-${val(t + ".hasta.d")}` };
       const b = w.querySelector("[type=submit]"), err = w.querySelector(".rum-error"); b.disabled = true; err.hidden = true;
       try { await pedir("/ajustes", "PUT", x); w.close(); mercado = ""; await cargar(); EOF.toast("Ajustes guardados.", "exito"); }
