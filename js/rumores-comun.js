@@ -22,7 +22,7 @@
     ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', no: '<path d="M6 6l12 12M18 6 6 18"/>', fuera: '<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',
     flecha: '<path d="M4 12h15M13 6l6 6-6 6"/>', mas: '<path d="M12 5v14M5 12h14"/>', si: '<path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7"/>',
     enviar: '<path d="M8.5 13.5 5 10l14-6-5 15-3-6zM8.5 13.5 19 4"/>', periodico: '<path d="M5 5h11v14H6a1 1 0 0 1-1-1zM16 9h3v9a1 1 0 0 1-1 1h-2M8 9h5M8 12.500h5M8 16h3"/>',
-    persona: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.400 2 7 6"/>'
+    campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>', foto: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m5 17 4.500-4.500 3 3 3-3L20 17"/><circle cx="9" cy="9" r="1.300"/>', persona: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.400 2 7 6"/>'
   };
   function ico(n) { return '<svg class="rum-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRAZO[n] + "</svg>"; }
   var ICO_ESTADO = { verificando: "lupa", por_confirmar: "reloj", confirmado: "ok", descartado: "no" };
@@ -298,5 +298,62 @@
     return d;
   }
 
-  window.EOFRumores = { esc: esc, norma: norma, ico: ico, chip: chip, escudo: escudo, escudoRoto: escudoRoto, ESTADOS: ESTADOS, tarjeta: tarjeta, franja: franja, pasos: pasos, votos: votos, historial: historial, hace: hace, fecha: fecha, tablilla: tablilla, estreno: estreno, ventana: ventana, formulario: formulario };
+  /* ---------- para redes: imagen vertical (1080 x 1350) y texto listo para pegar ---------- */
+  function cargarImagen(src) {
+    return new Promise(function (ok) { if (!src) return ok(null); var i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = "anonymous"; i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; });
+  }
+  function escudoImagen(club) {
+    if (!club || norma(club) === norma(LIBRE)) return Promise.resolve(null);
+    var gen = function () { try { return cargarImagen(escudoGenerado(club)); } catch (e) { return null; } }, u = ""; try { u = raiz(getEscudoUrl(club)); } catch (e) { /* generado */ }
+    return cargarImagen(u).then(function (i) { return i || gen(); });
+  }
+  function lineas(x, texto, ancho) {
+    var l = [""]; texto.split(/\s+/).forEach(function (p) { var t = (l[l.length - 1] + " " + p).trim(); if (x.measureText(t).width > ancho && l[l.length - 1]) l.push(p); else l[l.length - 1] = t; }); return l;
+  }
+  /* Baja el cuerpo de letra hasta que el texto cabe en el ancho y en las líneas pedidas. */
+  function ajustar(x, texto, ancho, max, cuerpo, fuente, minimo) {
+    for (var c = cuerpo; ; c -= 4) { x.font = fuente.replace("$", c); var l = lineas(x, texto, ancho); if (c <= minimo || (l.length <= max && l.every(function (t) { return x.measureText(t).width <= ancho; }))) return { l: l.slice(0, max), c: c }; }
+  }
+  async function imagen(r) {
+    var W = 1080, H = 1350, F = 620, c = document.createElement("canvas"), x = c.getContext("2d"); c.width = W; c.height = H;
+    try { await Promise.all(['600 90px Oswald', '700 60px Oswald', '500 34px Inter', '600 34px Inter'].map(function (f) { return document.fonts.load(f); })); } catch (e) { /* letra de reserva */ }
+    var im = await Promise.all([escudoImagen(r.origen), escudoImagen(r.destino), cargarImagen("/img/logo.png")]);
+    var tit = '"Oswald","Arial Narrow",sans-serif', txt = '"Inter",Arial,sans-serif';
+    x.fillStyle = "#0c1b2e"; x.fillRect(0, 0, W, H);
+    // franja: los dos clubes en diagonal, igual que en la tarjeta
+    x.fillStyle = color(r.destino, "#1d4468"); x.fillRect(0, 0, W, F);
+    x.fillStyle = color(r.origen, "#3a5878"); x.beginPath(); x.moveTo(0, 0); x.lineTo(640, 0); x.lineTo(440, F); x.lineTo(0, F); x.fill();
+    x.strokeStyle = "#0c1b2e"; x.lineWidth = 16; x.beginPath(); x.moveTo(643, -10); x.lineTo(437, F + 10); x.stroke();
+    x.strokeStyle = "#fff"; x.lineWidth = 6; x.setLineDash([20, 16]); x.beginPath(); x.moveTo(250, F); x.lineTo(830, F); x.stroke(); x.setLineDash([]);
+    [[250, im[0]], [830, im[1]]].forEach(function (d) {
+      x.fillStyle = "#0c1b2e"; x.beginPath(); x.arc(d[0], F, 172, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(d[0], F, 156, 0, 7); x.fill();
+      if (d[1]) { var e = Math.min(196 / d[1].width, 196 / d[1].height), w = d[1].width * e, h = d[1].height * e; x.drawImage(d[1], d[0] - w / 2, F - h / 2, w, h); }
+      else { x.strokeStyle = "#5a6270"; x.lineWidth = 11; x.lineCap = "round"; x.beginPath(); x.arc(d[0], F - 32, 34, 0, 7); x.stroke(); x.beginPath(); x.arc(d[0], F + 82, 66, Math.PI * 1.08, Math.PI * 1.92); x.stroke(); x.lineCap = "butt"; }
+    });
+    x.fillStyle = "#fff"; x.beginPath(); x.arc(540, F, 22, 0, 7); x.fill(); x.fillStyle = "#d1132e"; x.beginPath(); x.arc(540, F, 14, 0, 7); x.fill();
+    if (im[2]) { var lh = 118; x.fillStyle = "#0c1b2e"; x.fillRect(48, 44, im[2].width * lh / im[2].height + 40, lh + 28); x.drawImage(im[2], 68, 58, im[2].width * lh / im[2].height, lh); }
+    // estado, siempre a la vista: que nadie tome un rumor por una noticia
+    var est = { verificando: ["RUMOR · VERIFICANDO", "#5bb8e8", "#0c1b2e"], por_confirmar: ["RUMOR · POR CONFIRMAR", "#ffc83d", "#0c1b2e"], confirmado: ["OFICIAL", "#fff", "#14783f"] }[r.estado] || ["RUMOR", "#5bb8e8", "#0c1b2e"];
+    x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 42px " + tit; var ew = x.measureText(est[0]).width + 60;
+    x.fillStyle = est[1]; x.fillRect(W - 48 - ew, 44, ew, 78); x.fillStyle = est[2]; x.fillText(est[0], W - 48 - ew / 2, 85);
+    [[250, r.origen], [830, r.destino]].forEach(function (d) { var a = ajustar(x, d[1], 420, 2, 38, "600 $px " + txt, 24); x.fillStyle = "#fff"; a.l.forEach(function (t, i) { x.fillText(t, d[0], F + 222 + i * (a.c + 10)); }); });
+    x.fillStyle = "#a8dcf5"; x.font = "500 38px " + txt; x.fillText((r.tipo === "cesion" ? "Cesión" : "Fichaje") + (r.posicion ? " · " + r.posicion : ""), W / 2, 962);
+    var n = ajustar(x, r.jugador, 960, 1, 128, "600 $px " + tit, 92);   // en una línea si cabe grande; si no, en dos
+    if (n.l.join(" ") !== r.jugador.trim().replace(/\s+/g, " ") || x.measureText(n.l[0]).width > 960) n = ajustar(x, r.jugador, 960, 2, 84, "600 $px " + tit, 44);
+    x.fillStyle = "#fff"; n.l.forEach(function (t, i) { x.fillText(t, W / 2, 1092 + (i - (n.l.length - 1) / 2) * n.c * 1.14); });
+    var f = ajustar(x, "Fuente: " + r.fuente, 900, 1, 32, "500 $px " + txt, 20); x.fillStyle = "#c9d5e3"; x.fillText(f.l[0], W / 2, 1222);
+    x.fillStyle = "#d1132e"; x.fillRect(0, H - 74, W, 74); x.fillStyle = "#fff"; x.font = "600 34px " + txt; x.fillText("elotrofutbol.eu/rumores", W / 2, H - 36);
+    return new Promise(function (ok, mal) { c.toBlob(function (b) { b ? ok(b) : mal(new Error("No se ha podido crear la imagen.")); }, "image/png"); });
+  }
+  async function bajarImagen(r) {
+    var b = await imagen(r), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "rumor-" + norma(r.jugador).replace(/ /g, "-") + ".png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function textoRedes(r) {
+    var libre = norma(r.origen) === norma(LIBRE), url = "https://elotrofutbol.eu/rumores?r=" + r.id, ces = r.tipo === "cesion";
+    if (r.estado === "confirmado") return "OFICIAL | " + r.jugador + ", nuevo jugador de " + r.destino + ". " + (libre ? "Llega libre." : ces ? "Llega cedido por " + r.origen + "." : "Llega desde " + r.origen + ".") + "\n\n" + (r.noticia_url || url);
+    return "RUMOR | " + r.jugador + (libre ? ", sin equipo, podría firmar por " + r.destino : (ces ? " podría salir cedido de " : " podría pasar de ") + r.origen + " a " + r.destino) + ", según " + r.fuente + ". Estado: " + ESTADOS[r.estado].t.toLowerCase() + ".\n\n¿Te lo crees? Vota: " + url;
+  }
+
+  window.EOFRumores = { imagen: imagen, bajarImagen: bajarImagen, textoRedes: textoRedes, esc: esc, norma: norma, ico: ico, chip: chip, escudo: escudo, escudoRoto: escudoRoto, ESTADOS: ESTADOS, tarjeta: tarjeta, franja: franja, pasos: pasos, votos: votos, historial: historial, hace: hace, fecha: fecha, color: color, tablilla: tablilla, estreno: estreno, ventana: ventana, formulario: formulario };
 })();

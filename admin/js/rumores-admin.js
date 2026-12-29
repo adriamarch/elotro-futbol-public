@@ -47,7 +47,7 @@
         ${r.visible ? "" : `<p class="ruma-oculto">${d.es_responsable ? "No se ve en la web. Elige un estado para publicarlo." : "Pendiente de que un Responsable lo publique."}</p>`}
       </div>
       <div class="ruma-acc">${d.es_responsable ? `<div class="ruma-est" role="group" aria-label="Estado del rumor">${["verificando", "por_confirmar", "confirmado"].map((e) => `<button type="button" class="e-${e}" data-poner="${e}" aria-pressed="${r.visible && r.estado === e}">${R.ESTADOS[e].t}</button>`).join("")}</div>` : r.visible ? R.chip(r.estado) : ""}
-        <div class="ruma-sec">${r.editable ? '<button type="button" data-editar>Editar</button>' : ""}${d.es_responsable ? `${r.estado === "descartado" ? "" : '<button type="button" data-poner="descartado">Descartar</button>'}<button type="button" class="mal" data-borrar>Borrar</button>` : ""}</div>
+        <div class="ruma-sec">${r.visible && r.estado !== "descartado" ? '<button type="button" data-imagen title="Imagen vertical para redes">Imagen</button><button type="button" data-texto title="Texto listo para redes">Copiar texto</button>' : ""}${r.editable ? '<button type="button" data-editar>Editar</button>' : ""}${d.es_responsable ? `${r.estado === "descartado" ? "" : '<button type="button" data-poner="descartado">Descartar</button>'}<button type="button" class="mal" data-borrar>Borrar</button>` : ""}</div>
       </div></article>`;
   }
   function pintarLista() {
@@ -128,6 +128,8 @@
     else if (x.nuevo !== undefined) nuevo();
     else if (x.ajustes !== undefined) ajustes();
     else if (x.vista !== undefined) { vista = x.vista; pintar(); panel.querySelector(`[data-vista="${vista}"]`).focus(); }
+    else if (r && x.imagen !== undefined) { b.disabled = true; R.bajarImagen(r).catch(() => EOF.toast("No se ha podido crear la imagen.", "error")).finally(() => { b.disabled = false; }); }
+    else if (r && x.texto !== undefined) navigator.clipboard.writeText(R.textoRedes(r)).then(() => EOF.toast("Texto copiado.", "exito"), () => EOF.alertaModal(R.textoRedes(r)));
     else if (r && x.poner) cambiarEstado(r, x.poner);
     else if (r && x.editar !== undefined) editar(r);
     else if (r && x.borrar !== undefined) borrar(r);

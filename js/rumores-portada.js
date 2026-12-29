@@ -20,7 +20,7 @@
   var io = new IntersectionObserver(function (es) {
     if (!es[0].isIntersecting && es[0].boundingClientRect.top > 0) return;
     io.disconnect();
-    Promise.all([hoja("/css/rumores.css?v=b2166c45"), guion("/js/rumores-comun.js?v=19a9a57d")]).then(pintar).catch(function (e) { console.warn("Rumores en portada:", e); });
+    Promise.all([hoja("/css/rumores.css?v=2868081e"), guion("/js/rumores-comun.js?v=c637efa3")]).then(pintar).catch(function (e) { console.warn("Rumores en portada:", e); });
   }, { rootMargin: "900px 0px" });
   io.observe(guia);
   sec.addEventListener("click", function (e) { var c = e.target.closest(".rum-carta"); if (c && !e.target.closest("a")) location.href = "/rumores?r=" + c.dataset.id; });

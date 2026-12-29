@@ -5,6 +5,7 @@
   var R = window.EOFRumores, esc = R.esc;
   var $ = function (id) { return document.getElementById(id); };
   var datos = null, elegido = "", filtro = { estado: "", tipo: "", q: "", orden: "nuevo", mios: false }, cargadoEn = 0, dlg = null;
+  var VISTAS = ["rumores", "clubes", "hora", "ojeadores"], vista = "rumores", ojeadores = null;
   var sesion = function () { return typeof sesionLectorActual === "function" ? sesionLectorActual() : null; };
   var abierto = function () { return datos.mercado.abierto && datos.viendo.clave === datos.mercado.clave; };
   var cerrado = function () { return !abierto(); };
@@ -54,10 +55,57 @@
     sel.parentNode.hidden = ms.length < 2;
     sel.innerHTML = ms.map(function (m) { return '<option value="' + esc(m.clave) + '"' + (m.clave === datos.viendo.clave ? " selected" : "") + ">" + esc(m.nombre) + "</option>"; }).join("");
     $("rumBarra").hidden = !datos.rumores.length && !datos.mercados.length;
-    ["rumEstados", "rumBuscar", "rumTipo", "rumOrden"].forEach(function (x) { $(x).hidden = !datos.rumores.length; });
+    ["rumEstados", "rumTipo", "rumOrden"].forEach(function (x) { $(x).hidden = !datos.rumores.length || vista !== "rumores"; });
+    $("rumBuscar").hidden = !datos.rumores.length || vista === "ojeadores"; if (vista !== "rumores") $("rumMios").hidden = true;
+    $("rumVistas").hidden = $("rumBarra").hidden;
+    $("rumVistas").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.verVista === vista)); });
   }
   function vacio(t, p, boton) { return '<div class="rum-vacio"><span class="rum-disco">' + R.ico("lupa") + "</span><h2>" + t + "</h2><p>" + p + "</p>" + (boton || "") + "</div>"; }
+  /* ---------- otras vistas ---------- */
+  function casan(r, q) { return !q || R.norma([r.jugador, r.origen, r.destino].join(" ")).indexOf(q) >= 0; }
+  function movimiento(r, club) {
+    return '<li><button type="button" data-abrir="' + r.id + '"><i class="e-' + r.estado + '" title="' + R.ESTADOS[r.estado].t + '"></i><span><b translate="no">' + esc(r.jugador) + "</b><small>" + (r.tipo === "cesion" ? "<span>Cesión</span>" : "<span>Fichaje</span>") + ' · <span translate="no">' + esc(club) + "</span></small></span></button></li>";
+  }
+  function vistaClubes() {
+    var q = R.norma(filtro.q), m = {};
+    datos.rumores.forEach(function (r) {
+      if (r.oculto) return;
+      [["destino", "altas"], ["origen", "bajas"]].forEach(function (x) { var k = R.norma(r[x[0]]); if (k === "sin equipo") return; (m[k] = m[k] || { nombre: r[x[0]], altas: [], bajas: [] })[x[1]].push(r); });
+    });
+    var l = Object.keys(m).filter(function (k) { return !q || k.indexOf(q) >= 0; }).map(function (k) { return m[k]; })
+      .sort(function (a, b) { return b.altas.length + b.bajas.length - a.altas.length - a.bajas.length || a.nombre.localeCompare(b.nombre, "es"); });
+    if (!l.length) return vacio("Ningún club encaja con esa búsqueda", "Prueba con otro nombre.");
+    return '<div class="rum-clubs">' + l.map(function (c) {
+      var col = function (t, rs, campo) { return "<div><h4><span>" + t + "</span> <b>" + rs.length + "</b></h4>" + (rs.length ? "<ul>" + rs.map(function (r) { return movimiento(r, r[campo]); }).join("") + "</ul>" : "<p>Nadie de momento</p>") + "</div>"; };
+      return '<section class="rum-club" style="--c:' + R.color(c.nombre, "#3a5878") + '"><header>' + R.escudo(c.nombre, "rum-club-e") + '<h3 translate="no">' + esc(c.nombre) + '</h3></header><div class="rum-club-m">' + col("Llegarían", c.altas, "origen") + col("Saldrían", c.bajas, "destino") + "</div></section>";
+    }).join("") + "</div>";
+  }
+  function vistaHora() {
+    var q = R.norma(filtro.q), l = [], dia = "", h = "";
+    datos.rumores.forEach(function (r) { if (!r.oculto && casan(r, q)) r.historial.forEach(function (x, i) { if (i && x.estado === r.historial[i - 1].estado && !x.nota) return; l.push({ r: r, x: x, i: i }); }); });
+    if (!l.length) return vacio("Sin novedades con esa búsqueda", "Prueba con otro nombre.");
+    l.sort(function (a, b) { return a.x.fecha < b.x.fecha ? 1 : a.x.fecha > b.x.fecha ? -1 : b.i - a.i; }).slice(0, 80).forEach(function (o) {
+      var f = new Date(o.x.fecha), d = f.toLocaleDateString(document.documentElement.lang || "es", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long" });
+      if (d !== dia) { h += (dia ? "</ol>" : "") + "<h3>" + d + '</h3><ol>'; dia = d; }
+      h += '<li class="e-' + o.x.estado + '"><time datetime="' + esc(o.x.fecha) + '">' + f.toLocaleTimeString("es", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) + '</time><button type="button" data-abrir="' + o.r.id + '">' + R.escudo(o.r.destino, "rum-hora-e") +
+        "<span><b>" + (o.i ? R.ESTADOS[o.x.estado].t : "Nuevo rumor") + '</b> <strong translate="no">' + esc(o.r.jugador) + '</strong><small translate="no">' + esc(o.r.origen) + " → " + esc(o.r.destino) + "</small>" + (o.x.nota ? '<em translate="no">' + esc(o.x.nota) + "</em>" : "") + "</span></button></li>";
+    });
+    return '<div class="rum-hora">' + h + "</ol></div>";
+  }
+  function vistaOjeadores() {
+    if (!ojeadores || ojeadores.clave !== datos.viendo.clave) {
+      var clave = datos.viendo.clave;
+      pedir("/ojeadores?mercado=" + encodeURIComponent(clave)).then(function (d) { ojeadores = { clave: clave, d: d }; if (vista === "ojeadores") pintarLista(); }, function (e) { if (vista === "ojeadores") $("rumLista").innerHTML = vacio("No se ha podido cargar la clasificación", esc(e.message)); });
+      return '<div class="eof-cargador"><span class="spinner"></span></div>';
+    }
+    var d = ojeadores.d, reglas = '<div class="rum-reglas"><h3>Cómo se puntúa</h3><ul><li><b>+5</b><span>Un rumor que enviaste se confirma</span></li><li><b>+1</b><span>Aciertas con tu voto</span></li><li><b>−1</b><span>Fallas con tu voto</span></li></ul><p>Solo cuentan los rumores resueltos, y tu voto a un rumor tuyo no suma.</p></div>';
+    var fila = function (x) { return '<li class="' + (x.yo ? "yo" : "") + '"><span class="rum-oj-p">' + x.posicion + '</span><span class="rum-oj-n"><b' + (x.yo ? "" : ' translate="no"') + ">" + (x.yo ? "Tú" : esc(x.nombre)) + "</b><small>" + (x.confirmados ? "<span>" + x.confirmados + (x.confirmados === 1 ? " rumor confirmado" : " rumores confirmados") + "</span>" : "") + (x.confirmados && x.votos ? " · " : "") + (x.votos ? "<span>" + x.bien + " de " + x.votos + " votos acertados</span>" : "") + '</small></span><strong>' + x.puntos + "<small>puntos</small></strong></li>"; };
+    var fuera = d.yo && !d.ojeadores.some(function (x) { return x.yo; });
+    return '<div class="rum-ojos"><div>' + (d.ojeadores.length ? '<ol class="rum-oj">' + d.ojeadores.map(fila).join("") + (fuera ? fila(d.yo) : "") + "</ol>" : vacio("Aún no hay ojeadores", "La clasificación empieza cuando se resuelva el primer rumor.")) + "</div>" + reglas + "</div>";
+  }
+
   function pintarLista() {
+    if (vista !== "rumores" && datos.rumores.length) { $("rumLista").innerHTML = { clubes: vistaClubes, hora: vistaHora, ojeadores: vistaOjeadores }[vista](); return; }
     var l = filtrados(), c = $("rumLista");
     if (!datos.rumores.length) {
       c.innerHTML = abierto() ? vacio("Todavía no se mueve nada", "Sé quien cuente el primer rumor de este mercado.", '<button type="button" class="rum-bt pri" data-enviar>' + R.ico("mas") + "<span>Enviar un rumor</span></button>")
@@ -79,9 +127,39 @@
       '<dl class="rum-datos"><div><dt>Fuente</dt><dd translate="no">' + (u ? '<a href="' + u + '" target="_blank" rel="noopener nofollow ugc">' + esc(r.fuente) + R.ico("fuera") + "</a>" : esc(r.fuente)) + "</dd></div><div><dt>Lo cuenta</dt><dd>" +
       (r.de === "redaccion" ? "Redacción" : r.quien ? '<span translate="no">' + esc(r.quien) + "</span>" : "Un lector") + "</dd></div></dl>" +
       (r.oculto ? "" : R.votos(r, cerrado())) + (r.historial.length ? '<h3 class="rum-h">Cómo ha evolucionado</h3>' + R.historial(r) : "") +
-      (r.oculto ? "" : '<button type="button" class="rum-bt" data-compartir="' + r.id + '">' + R.ico("enviar") + "<span>Compartir</span></button>") + "</div></div>";
+      (r.oculto ? "" : (r.estado === "confirmado" || cerrado() ? "" : botonSeguir(r.id)) + '<div class="rum-det-b"><button type="button" class="rum-bt" data-compartir="' + r.id + '">' + R.ico("enviar") + "<span>Compartir</span></button>"  +
+        '<button type="button" class="rum-bt" data-imagen="' + r.id + '">' + R.ico("foto") + "<span>Descargar imagen</span></button></div>") + "</div></div>";
   }
-  function url(id) { var u = new URL(location.href); u.hash = ""; u.search = ""; if (id) u.searchParams.set("r", id); return u; }
+  /* ---------- seguir un rumor: aviso push en este navegador, sin cuenta ---------- */
+  var CLAVE_SEG = "eof_rumores_seguidos";
+  function seguidos() { try { var l = JSON.parse(localStorage.getItem(CLAVE_SEG) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function puedeAvisar() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function botonSeguir(id) {
+    var si = seguidos().indexOf(id) >= 0;
+    return '<button type="button" class="rum-bt rum-seguir" data-seguir="' + id + '" aria-pressed="' + si + '">' + R.ico("campana") + "<span>" + (si ? "Siguiendo. Te avisaremos si cambia" : "Avisarme si cambia") + "</span></button>";
+  }
+  async function seguir(id, b) {
+    if (!puedeAvisar()) {
+      var ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+      return EOF.alertaModal(ios ? "En iPhone, los avisos funcionan con la app instalada: pulsa «Instalar app» en la cabecera y sigue el rumor desde ella." : "Este navegador no admite avisos. Prueba con Chrome, Edge o Firefox.");
+    }
+    var ya = seguidos().indexOf(id) >= 0; b.disabled = true;
+    try {
+      var reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" }); await navigator.serviceWorker.ready;
+      var sub = await reg.pushManager.getSubscription();
+      if (!ya && !sub) {
+        if (await Notification.requestPermission() !== "granted") throw new Error("Las notificaciones están bloqueadas. Actívalas en los ajustes del navegador para esta web.");
+        var c = await (await apiFetch("/api/push/clave")).json(); if (!c.clave) throw new Error("Los avisos no están disponibles ahora mismo. Inténtalo más tarde.");
+        var bin = atob((c.clave + "===".slice((c.clave.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(bin, function (x) { return x.charCodeAt(0); }) });
+      }
+      if (sub) await pedir("/" + id + "/seguir", "POST", { suscripcion: sub.toJSON(), seguir: !ya });
+      var l = seguidos().filter(function (x) { return x !== id; }); if (!ya) l.push(id);
+      try { localStorage.setItem(CLAVE_SEG, JSON.stringify(l.slice(-200))); } catch (e) { /* sin memoria local */ }
+      if (dlg) { var t = document.createElement("div"); t.innerHTML = botonSeguir(id); b.replaceWith(t.firstChild); dlg.querySelector("[data-seguir]").focus(); }
+    } catch (e) { b.disabled = false; EOF.alertaModal(/^(Abort|NotAllowed|NotSupported|InvalidState)Error$/.test(e.name) ? "Tu navegador no ha podido activar los avisos." : e.message); }
+  }
+  function url(id) { var u = new URL(location.href); u.hash = ""; u.search = ""; if (id) u.searchParams.set("r", id); else if (vista !== "rumores") u.searchParams.set("v", vista); return u; }
   function abrir(id) {
     var r = porId(id); if (!r) return;
     if (dlg) dlg.close();
@@ -153,6 +231,9 @@
     if (d.voto) votar(carta.dataset.id, Number(d.voto));
     else if (d.abrir) abrir(d.abrir);
     else if (d.compartir) compartir(d.compartir);
+    else if (d.imagen) { b.disabled = true; R.bajarImagen(porId(d.imagen)).catch(function () { EOF.alertaModal("No se ha podido crear la imagen."); }).finally(function () { b.disabled = false; }); }
+    else if (d.seguir) seguir(Number(d.seguir), b);
+    else if (d.verVista) { vista = d.verVista; filtro.q = ""; $("rumBuscar").value = ""; ojeadores = null; pintarFiltros(); pintarLista(); history.replaceState(null, "", url()); }
     else if (d.enviar !== undefined) enviar();
     else if (d.estado !== undefined) { filtro.estado = d.estado; pintarFiltros(); pintarLista(); $("rumEstados").querySelector('[data-estado="' + d.estado + '"]').focus(); }
     else if (d.mios !== undefined) { filtro.mios = !filtro.mios; pintarFiltros(); pintarLista(); }
@@ -174,9 +255,12 @@
     $("rumTipo").addEventListener("change", function (e) { filtro.tipo = e.target.value; pintarLista(); });
     $("rumOrden").addEventListener("change", function (e) { filtro.orden = e.target.value; pintarLista(); });
     $("rumMercado").addEventListener("change", function (e) { elegido = e.target.value; cargar(); });
+    var par = new URLSearchParams(location.search), id = par.get("r"); if (VISTAS.indexOf(par.get("v")) > 0) vista = par.get("v");
     await cargar();
-    var id = new URLSearchParams(location.search).get("r");
-    if (id && datos) { if (porId(id)) abrir(id); else { EOF.toast("Ese rumor ya no está en el mercado actual.", "info"); history.replaceState(null, "", url()); } }
+    if (id && datos && !porId(id)) {   // enlace a un rumor de otro mercado: se abre el suyo
+      try { var u = await pedir("/" + encodeURIComponent(id)); if (u.mercado !== datos.viendo.clave) { elegido = u.mercado; await cargar(); } } catch (e) { /* ya no existe */ }
+    }
+    if (id && datos) { if (porId(id)) abrir(id); else { EOF.toast("Ese rumor ya no está disponible.", "info"); history.replaceState(null, "", url()); } }
     // Al volver a la pestaña después de un rato, se refresca solo.
     document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - cargadoEn > 60000 && !document.querySelector(".rum-dlg")) cargar(); });
   });

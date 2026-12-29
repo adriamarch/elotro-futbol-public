@@ -3798,6 +3798,40 @@ async function servirNoticiaRapidaConPreview(request, env, url, ctx) {
   }
 }
 
+// /rumores?r=<id>: el enlace a un rumor sale en redes con el jugador, los clubes y su estado.
+async function servirRumorConPreview(request, env, url) {
+  const respuesta = await env.ASSETS.fetch(request);
+  const id = (url.searchParams.get("r") || "").trim();
+  if (!/^\d{1,9}$/.test(id) || respuesta.status !== 200 || !(respuesta.headers.get("Content-Type") || "").includes("text/html")) return respuesta;
+  try {
+    const resp = await fetch(`https://api.elotrofutbol.eu/api/rumores/${id}`, { signal: AbortSignal.timeout(2500), headers: { "Accept": "application/json" } });
+    const r = resp.ok ? (await resp.json()).rumor : null;
+    if (!r || typeof r.jugador !== "string") return respuesta;
+    const estado = { verificando: "Rumor", por_confirmar: "Rumor por confirmar", confirmado: "Oficial" }[r.estado] || "Rumor";
+    const titulo = resumirTextoSeo(`${estado}: ${r.jugador}, ${r.origen} → ${r.destino}`, 110);
+    const img = imagenSocialPorDefecto("default");
+    const bloque = bloqueMetaFormulario({
+      titulo: `${titulo} | ELOTROFÚTBOLTV`, imagen: img.url, imagenAlt: titulo, ancho: img.ancho || 1200, alto: img.alto || 630,
+      descripcion: resumirTextoSeo(`${r.tipo === "cesion" ? "Cesión" : "Fichaje"}. Fuente: ${r.fuente}. ${r.estado === "confirmado" ? "Confirmado por la redacción." : "¿Te lo crees? Entra y vota."}`, 200),
+      urlCanonica: `https://elotrofutbol.eu/rumores?r=${id}`,
+    });
+    let html = (await respuesta.text())
+      .replace(/<title[^>]*>[\s\S]*?<\/title>\s*/i, "")
+      .replace(/<meta\s+name="description"[^>]*>\s*/i, "")
+      .replace(/<meta\s+(?:property|name)="(?:og|twitter):[^"]*"[^>]*>\s*/gi, "")
+      .replace(/<link\s+rel="canonical"[^>]*>\s*/i, "");
+    const finHead = html.search(/<\/head>/i);
+    if (finHead === -1) return env.ASSETS.fetch(request);
+    // Cada rumor suelto no se indexa: la página que interesa en buscadores es /rumores.
+    html = html.slice(0, finHead) + bloque + `\n<link rel="canonical" href="https://elotrofutbol.eu/rumores">\n<meta name="twitter:site" content="@elotrofutbol">\n<meta name="robots" content="noindex,follow">\n` + html.slice(finHead);
+    const cabeceras = new Headers(respuesta.headers);
+    cabeceras.delete("Content-Length"); cabeceras.delete("ETag");
+    return new Response(html, { status: 200, headers: cabeceras });
+  } catch (e) {
+    return env.ASSETS.fetch(request); // ante cualquier fallo, la página de siempre
+  }
+}
+
 // Rutas que NUNCA deben servirse como estáticos (ver uso en manejadorPrincipal).
 const RUTAS_PRIVADAS = [
   /^\/(_worker|src-worker)\.js$/,
@@ -4332,6 +4366,10 @@ const manejadorPrincipal = {
     // noticia rápida en las etiquetas Open Graph/Twitter para que el enlace salga bien en redes.
     if ((path === "/noticias-rapidas" || path === "/noticias-rapidas.html") && request.method === "GET" && url.searchParams.get("nr")) {
       return servirNoticiaRapidaConPreview(request, env, url, ctx);
+    }
+
+    if ((path === "/rumores" || path === "/rumores.html") && request.method === "GET" && url.searchParams.get("r")) {
+      return servirRumorConPreview(request, env, url);
     }
 
     // --- /calendario: para bots conocidos se prepintan próximos partidos y
