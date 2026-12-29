@@ -2511,13 +2511,20 @@ const POSICIONES_IMAGEN = [
 // Pie de foto: lo que se lee debajo de la imagen en la noticia (quién sale, dónde, qué está pasando). Mismo tope que
 // normalizarImagenes() en el Worker.
 const PIE_FOTO_MAX = 300;
-function campoPieFotoHTML(pie) {
+function campoPieFotoHTML(pie, credito) {
   const texto = String(pie || "");
   return `
-    <label class="fila-imagen-pie">
-      <span class="fila-imagen-pie-rotulo">Pie de foto<span class="fila-imagen-pie-cuenta">${texto ? `${texto.length}/${PIE_FOTO_MAX}` : ""}</span></span>
-      <textarea class="imagen-pie-input" rows="2" maxlength="${PIE_FOTO_MAX}" placeholder="Quién sale, dónde y qué está pasando">${escapeHtml(texto)}</textarea>
-    </label>`;
+    <div class="foto-textos">
+      <label class="fila-imagen-pie">
+        <span class="fila-imagen-pie-rotulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2.5" width="18" height="13" rx="2"/><path d="m3.5 13 5-4.5 4 3.5 3-2.5 5 4M3 19h18M3 22h10"/></svg>Pie de foto<span class="fila-imagen-pie-cuenta">${texto ? `${texto.length}/${PIE_FOTO_MAX}` : ""}</span></span>
+        <textarea class="imagen-pie-input" lang="es" spellcheck="true" rows="2" maxlength="${PIE_FOTO_MAX}" placeholder="Quién sale, dónde y qué está pasando">${escapeHtml(texto)}</textarea>
+      </label>
+      <label class="fila-imagen-credito" title="Autor de la foto">
+        <span aria-hidden="true">©</span>
+        <input type="text" class="imagen-credito-input" aria-label="Autor de la foto" placeholder="Autor de la foto" value="${credito ? escapeHtml(credito) : ""}">
+      </label>
+      <p class="foto-textos-falta">Falta la foto. El pie y el autor se publican cuando la pongas.</p>
+    </div>`;
 }
 function leerPieFoto(campo) { return campo ? campo.value.replace(/\s+/g, " ").trim() : ""; }
 document.addEventListener("input", (e) => {
@@ -2543,6 +2550,7 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
       <button type="button" class="btn-subir-imagen" title="Subir foto desde el dispositivo" aria-label="Subir foto desde el dispositivo">${iconoSubirImagen()}</button>
       <input type="file" class="input-imagen-archivo" accept="image/*" hidden>
     </div>
+    ${campoPieFotoHTML(pie, credito)}
     <div class="fila-imagen-controles">
       <div class="fila-imagen-controles-fila">
         <div class="imagen-posicion-chips" role="group" aria-label="Dónde aparece esta foto dentro de la noticia">
@@ -2557,10 +2565,6 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
         <button type="button" class="btn-foco" title="Elegir qué parte de la foto no se debe recortar nunca">${iconoFoco()}<span class="btn-foco-texto">Foco</span></button>
         <button type="button" class="quitar-imagen" title="Quitar esta foto">✕ Quitar</button>
       </div>
-    </div>
-    ${campoPieFotoHTML(pie)}
-    <div class="fila-imagen-credito">
-      <input type="text" class="imagen-credito-input" placeholder="Crédito (© Nombre / ELOTROFÚTBOLTV)" value="${credito ? escapeHtml(credito) : ""}">
     </div>
   `;
   fila.dataset.trasParrafo = trasParrafo || 1;
@@ -3044,7 +3048,8 @@ function resetImagenes(valores = [], portadaUrl = "") {
   }
 }
 
-function obtenerImagenesFormulario() {
+// conSinFoto: incluye los huecos con pie o autor escritos que aún no tienen foto (solo para la copia de seguridad).
+function obtenerImagenesFormulario(conSinFoto) {
   return [...imagenesLista.querySelectorAll(".fila-imagen")]
     .map((fila) => {
       const posicion = fila.dataset.posicion || "galeria";
@@ -3063,7 +3068,7 @@ function obtenerImagenesFormulario() {
       if (pie) img.pie = pie;
       return img;
     })
-    .filter((img) => img.url !== "");
+    .filter((img) => img.url !== "" || (conSinFoto && (img.pie || img.credito)));
 }
 
 // Foto marcada como "Portada": la que se usará como imagen_url (tarjetas,
@@ -4101,7 +4106,7 @@ function leerFormularioNoticia() {
     preferencia: marcado("fechaPreferenciaActiva"),
     preferencia_fechas: ["prefFechaDesde", "prefHoraDesde", "prefFechaHasta", "prefHoraHasta"].map(val),
     traducciones: traduccionPaneles ? obtenerTraduccionesFormulario() : null,
-    imagenes: obtenerImagenesFormulario(),
+    imagenes: obtenerImagenesFormulario(true),
     imagenPortada: obtenerPortadaSeleccionada(),
     collages: COLLAGES_ARTICULO,
     tweets: obtenerTweetsFormulario(),
@@ -4280,6 +4285,8 @@ function comprobarBorradoresAlEntrar() {
   // Copias del sistema anterior (un único hueco): se pasan al nuevo.
   const comoAntes = (d) => ({ titulo: d.titulo, articleId: d.articleId, largo: textoPlanoDeHtml(d.contenido).length, datos: d });
   EOFBorradores.importar(CLAVE_BORRADOR_EMERGENCIA, "noticia", comoAntes);
+  EOFBorradores.importar("eof_nr_borrador_selector_fotos", "rapida", (d) => (d.titulo || d.subtitulo || d.imagen)
+    ? { titulo: d.titulo || d.subtitulo, articleId: d.id, largo: String((d.titulo || "") + (d.subtitulo || "")).length, datos: { pie: "", ...d } } : null);
   EOFBorradores.importar(CLAVE_AUTOGUARDADO_RESULTADO, "resultado", (d) => ({ titulo: tituloCopiaResultado(d), largo: 0, datos: d }));
 
   const vuelta = eofVolviendoDeSelectorFotos();
@@ -4300,20 +4307,18 @@ function comprobarBorradoresAlEntrar() {
     if (id) { EOFBorradores.recuperar(id); return; }
   }
   let luego = [];
-  try { luego = JSON.parse(sessionStorage.getItem(CLAVE_BORRADORES_LUEGO) || "[]"); } catch {}
+  // «Ahora no» vale mientras dure esta sesión: al volver a entrar con la cuenta se avisa otra vez.
+  let sesion = "";
+  try { sesion = String(localStorage.getItem("eof_token") || "").slice(-24); } catch {}
+  try { const g = JSON.parse(sessionStorage.getItem(CLAVE_BORRADORES_LUEGO) || "null"); if (g && g.sesion === sesion) luego = g.ids; } catch {}
   const hace7dias = Date.now() - 7 * 24 * 3600 * 1000;
   const lista = EOFBorradores.pendientes().filter((r) => !r.nota && r.tipo !== "texto" && !luego.includes(r.id)
     && new Date(r.guardado_en).getTime() > hace7dias && !EOFBorradores.abiertoEnOtraPestana(r.id));
   if (!lista.length) return;
-  const b = lista[0];
-  const cuando = new Date(b.guardado_en).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  EOF.confirmar(
-    `Dejaste sin guardar «${b.titulo || "(sin título)"}» (${cuando}).${lista.length > 1 ? ` Y hay ${lista.length - 1} más en «Sin guardar».` : ""} ¿Quieres recuperarlo?`,
-    { textoConfirmar: "Recuperar", textoCancelar: "Ahora no" }
-  ).then((si) => {
-    if (si) { EOFBorradores.recuperar(b.id); return; }
-    try { sessionStorage.setItem(CLAVE_BORRADORES_LUEGO, JSON.stringify(luego.concat(lista.map((r) => r.id)))); } catch {}
-    EOF.toast("La copia sigue en «Sin guardar», en su pestaña.", "info", 6000);
+  EOFBorradores.preguntarAlEntrar(lista).then((id) => {
+    if (id) { EOFBorradores.recuperar(id); return; }
+    try { sessionStorage.setItem(CLAVE_BORRADORES_LUEGO, JSON.stringify({ sesion, ids: luego.concat(lista.map((r) => r.id)) })); } catch {}
+    EOF.toast("No se ha borrado nada. Lo tienes en el Resumen, en «sin guardar».", "info", 6000);
   });
 }
 
@@ -4409,7 +4414,10 @@ async function restaurarNoticia(copia) {
   }
   return true;
 }
-EOFBorradores.registrarTipo("noticia", { nombre: "Noticia", restaurar: restaurarNoticia });
+EOFBorradores.registrarTipo("noticia", {
+  nombre: "Noticia", restaurar: restaurarNoticia,
+  muestra: (d) => ({ foto: d.imagenPortada || "", texto: d.subtitulo || textoPlanoDeHtml(d.contenido) }),
+});
 EOFBorradores.montarAviso(document.getElementById("subtabsNoticias"), ["noticia", "rapida"]);
 // En Inicio se ve todo lo que haya sin guardar, sea de lo que sea.
 EOFBorradores.montarAviso(document.getElementById("panel-inicio"), ["noticia", "rapida", "resultado", "alineacion", "comunicado", "podcast", "texto"], { dentroDe: "#iniAnuncio", clase: "bs-inicio" });
@@ -5293,6 +5301,12 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
   if (SUBIDAS_IMAGEN_EN_CURSO > 0) {
     EOF.toast("Espera a que termine de subirse la foto antes de guardar.", "error");
     return false;
+  }
+  // Un pie escrito en un hueco sin foto no se puede publicar: se pregunta en vez de perderlo sin decir nada.
+  const huerfano = [...imagenesLista.querySelectorAll(".fila-imagen")].find((f) => !f.querySelector(".imagen-url-input").value.trim() && leerPieFoto(f.querySelector(".imagen-pie-input")));
+  if (huerfano) {
+    const seguir = await EOF.confirmar("Has escrito un pie de foto, pero falta la foto. Si guardas ahora, ese pie no se incluye.", { textoConfirmar: "Guardar sin él", textoCancelar: "Poner la foto" });
+    if (!seguir) { huerfano.scrollIntoView({ block: "center" }); huerfano.querySelector(".btn-subir-imagen").focus({ preventScroll: true }); return false; }
   }
   // Redactor de Nivel 1: al mandar la noticia a revisión ("terminado") la
   // fecha de preferencia es obligatoria (el backend también lo exige).
@@ -24298,10 +24312,7 @@ function pintarFotosCollageEditor() {
             <button type="button" class="btn-subir-imagen" title="Subir foto desde el dispositivo" aria-label="Subir foto desde el dispositivo">${iconoSubirImagen()}</button>
             <input type="file" class="input-imagen-archivo" accept="image/*" hidden>
           </div>
-          ${campoPieFotoHTML(f.pie)}
-          <div class="fila-imagen-credito">
-            <input type="text" class="imagen-credito-input" placeholder="Crédito de la foto (opcional)" value="${f.credito ? escapeHtml(f.credito) : ""}">
-          </div>
+          ${campoPieFotoHTML(f.pie, f.credito)}
         </div>
       </div>`;
   }).join("");
@@ -28696,7 +28707,7 @@ const SESION_RAPIDA = EOFBorradores.crearSesion("rapida", {
   nucleo: (d) => d,
   hayTrabajo: (d) => !!(d.titulo.trim() || d.subtitulo.trim() || d.imagen || d.pie.trim()),
 });
-EOFBorradores.registrarTipo("rapida", {
+EOFBorradores.registrarTipo("rapida", { muestra: (d) => ({ foto: d.imagen || "", texto: d.subtitulo || "" }),
   nombre: "Noticia rápida",
   restaurar: async (copia) => {
     const d = copia.datos;

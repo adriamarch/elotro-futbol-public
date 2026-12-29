@@ -432,6 +432,58 @@
   window.addEventListener("storage", function (ev) { if (!ev.key || ev.key.indexOf(PREFIJO) === 0) cambio(); });
   setInterval(cambio, 30000);
 
+  // ---------- Aviso al entrar en el panel ----------
+  // Usa la ventana de EOF.confirmar (cola con otros avisos, Escape, foco) y le pone dentro lo que se dejó a medias.
+  // Devuelve el id elegido, o "" si la persona dice «Ahora no».
+  var MAX_ENTRADA = 4;
+  function fichaEntrada(r) {
+    var m = {};
+    try { m = (tipos[r.tipo] && tipos[r.tipo].muestra && tipos[r.tipo].muestra(r.datos)) || {}; } catch (e) { /* sin muestra */ }
+    var f = nodo("span", "bs-ficha");
+    if (m.foto) {
+      var img = nodo("img", "bs-ficha-foto");
+      img.alt = "";
+      img.addEventListener("error", function () { img.remove(); });
+      img.src = m.foto;
+      f.appendChild(img);
+    }
+    var t = nodo("span", "bs-ficha-texto");
+    t.appendChild(nodo("strong", "", r.titulo || "(sin título)"));
+    if (m.texto) t.appendChild(nodo("span", "bs-ficha-extracto", String(m.texto).slice(0, 220)));
+    t.appendChild(nodo("small", "", ((tipos[r.tipo] && tipos[r.tipo].nombre) || r.tipo) + ", " + hace(r.guardado_en) + (r.articleId ? ", ya estaba creada" : "")));
+    f.appendChild(t);
+    return f;
+  }
+  function preguntarAlEntrar(lista) {
+    var elegido = lista[0].id;
+    var uno = lista.length === 1;
+    var pregunta = EOF.confirmar(uno ? "Dejaste esto sin guardar" : "Dejaste " + lista.length + " cosas sin guardar", { textoConfirmar: "Recuperar", textoCancelar: "Ahora no" });
+    var cajas = document.querySelectorAll(".eof-modal-confirmar");
+    var caja = cajas[cajas.length - 1];
+    if (caja) {
+      caja.classList.add("bs-entrada");
+      var cuerpo = nodo("div", "bs-entrada-lista");
+      if (uno) cuerpo.appendChild(fichaEntrada(lista[0]));
+      else {
+        cuerpo.setAttribute("role", "radiogroup");
+        cuerpo.setAttribute("aria-label", "Cuál quieres recuperar");
+        lista.slice(0, MAX_ENTRADA).forEach(function (r, i) {
+          var l = nodo("label", "bs-opcion");
+          var radio = nodo("input");
+          radio.type = "radio"; radio.name = "bsEntrada"; radio.checked = !i;
+          radio.addEventListener("change", function () { elegido = r.id; });
+          l.appendChild(radio); l.appendChild(fichaEntrada(r));
+          cuerpo.appendChild(l);
+        });
+      }
+      var sobran = lista.length - MAX_ENTRADA;
+      caja.querySelector(".eof-modal-mensaje").insertAdjacentElement("afterend", cuerpo);
+      cuerpo.insertAdjacentElement("afterend", nodo("p", "bs-entrada-nota", (sobran > 0 ? "Hay " + sobran + " más en el Resumen. " : "")
+        + "Si ahora no te viene bien, no se borra: te espera en el Resumen."));
+    }
+    return pregunta.then(function (si) { return si ? elegido : ""; });
+  }
+
   var recuperando = false;
   function recuperar(id) {
     var r = leer(id);
@@ -488,7 +540,7 @@
         v: 1, id: azar(), tipo: tipo, guardado_en: viejo.guardado_en || new Date().toISOString(), escritor: "", marca: azar(),
         titulo: c.titulo || "", largo: c.largo || 0, articleId: String(c.articleId || ""), base: null, datos: c.datos,
       });
-      if (ok) localStorage.removeItem(claveVieja);
+      if (ok) { localStorage.removeItem(claveVieja); cambio(); }
     } catch (e) { /* se deja como estaba */ }
   }
 
@@ -496,7 +548,7 @@
   window.EOFBorradores = {
     crearSesion: function (tipo, op) { return new Sesion(tipo, op); },
     registrarTipo: function (tipo, op) { tipos[tipo] = op; cambio(); },
-    montarAviso: montarAviso, listar: listar, pendientes: pendientes, recuperar: recuperar,
+    preguntarAlEntrar: preguntarAlEntrar, montarAviso: montarAviso, listar: listar, pendientes: pendientes, recuperar: recuperar,
     abiertoEnOtraPestana: abiertoEnOtraPestana, guardarTodo: guardarTodo, importar: importar, refrescar: cambio,
     enviado: enviado, marcarVuelta: marcarVuelta, recogerVuelta: recogerVuelta,
   };
