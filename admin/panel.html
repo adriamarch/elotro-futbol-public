@@ -111,6 +111,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/movil-app-pro.css?v=90df552d">
 <link rel="stylesheet" href="/admin/css/revision-tarjetas.css?v=58554c33">
 <link rel="stylesheet" href="/admin/css/reuniones-oficiales.css?v=a8c51a84">
+<link rel="stylesheet" href="/css/rumores.css?v=b2166c45">
+<link rel="stylesheet" href="/admin/css/rumores-admin.css?v=fae63fef">
 <link rel="stylesheet" href="/admin/css/reuniones-panel.css?v=1abf3ab9">
 <link rel="stylesheet" href="/admin/css/cargos-equipo.css?v=17198da1">
 <link rel="stylesheet" href="/admin/css/excepcionalidades.css?v=17b14950">
@@ -222,6 +224,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <button data-grupo="editorial" data-tab="resultados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.2l3.6 2.6-1.4 4.2h-4.4l-1.4-4.2z"/></svg>Resultados<span class="tab-badge-pendientes" id="badgeResultadosAnulados" style="display:none;">0</span></button>
     <button data-grupo="editorial" data-tab="contenido" id="tabContenido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Contenido</button>
     <button data-grupo="editorial" data-tab="podcast" id="tabPodcast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Podcast</button>
+    <button data-grupo="editorial" data-tab="rumores" id="tabRumores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>Rumores <span class="tab-badge-pendientes" id="badgeRumores" style="display:none">0</span></button>
     <button data-grupo="editorial" data-tab="solicitudes" id="tabSolicitudes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Solicitudes<span class="tab-badge-pendientes" id="badgeSolicitudesPendientes" style="display:none;">0</span></button>
     <button data-grupo="editorial" data-tab="papelera" id="tabPapelera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5h6V7"/></svg>Papelera</button>
     <button data-grupo="comunidad" data-tab="tienda" id="tabTienda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Tienda<span class="tab-badge-pendientes" id="badgeTiendaPendientes" style="display:none;">0</span></button>
@@ -3311,6 +3314,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <div id="acrRaiz" data-acr-modo="panel"></div>
   </div>
 
+  <!-- Mercado de rumores: revisar, añadir y ajustes del mercado (admin/js/rumores-admin.js) -->
+  <div class="panel" id="panel-rumores" aria-label="Rumores"></div>
+
   <!-- Reuniones generales del medio y sus actas (admin/js/reuniones-oficiales.js). Independiente de las
        citas individuales y grupales, que siguen en Funcionalidades > Reuniones y en «Solicitar reunión». -->
   <div class="panel" id="panel-reunionesMedio" aria-label="Reuniones del medio">
@@ -4217,7 +4223,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
-<script src="/admin/js/menu-lateral.js?v=746f10f2"></script>
+<script src="/admin/js/menu-lateral.js?v=8818afd0"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
 <script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
@@ -4228,6 +4234,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/revision-tarjetas.js?v=92a83b8b"></script>
 <script src="/admin/js/acta-pdf.js?v=9d10ffe7"></script>
 <script src="/admin/js/reuniones-oficiales.js?v=404f0f4e"></script>
+<script src="/js/colores-club.js?v=1c63f625"></script>
+<script src="/js/rumores-comun.js?v=19a9a57d"></script>
+<script src="/admin/js/rumores-admin.js?v=d101cc89"></script>
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>

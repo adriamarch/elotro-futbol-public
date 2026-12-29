@@ -37,6 +37,7 @@
     red: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"/>',
     grafico: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
     curriculum: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M8.8 17c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4"/>',
+    rumores: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
     casa: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>'
   };
@@ -52,6 +53,7 @@
       { t: "Resultados", ic: "resultados", tab: "resultados", sub: "resultado", badge: "badgeResultadosAnulados" },
       { t: "Contenido", ic: "contenido", tab: "contenido", sub: "subir" },
       { t: "Podcast", ic: "podcast", tab: "podcast" },
+      { t: "Rumores", ic: "rumores", tab: "rumores", badge: "badgeRumores" },
       { t: "Encuestas", ic: "encuestas", tab: "funcionalidades", sub: "encuestas" },
       { t: "Equipos", ic: "equipos", tab: "funcionalidades", sub: "equipos" },
       { t: "Propuestas de fichas", ic: "equipos", tab: "solicitudes", sub: "propuestasEquipos", badge: "badgeSolPropuestasEquipos" },
@@ -254,7 +256,7 @@
   var sup = null, supAbierto = null;
   var AYUDA = {
     "Resumen": "Lo importante de hoy", "Noticias": "Escribir, editar y rápidas", "Resultados": "Partidos, goles y tarjetas",
-    "Contenido": "Fotos y vídeos", "Podcast": "Programas y episodios", "Encuestas": "Preguntas a los lectores", "Equipos": "Fichas de los clubes",
+    "Contenido": "Fotos y vídeos", "Podcast": "Programas y episodios", "Rumores": "Fichajes y cesiones por verificar", "Encuestas": "Preguntas a los lectores", "Equipos": "Fichas de los clubes",
     "Propuestas de fichas": "Cambios por revisar", "Papelera": "Recuperar lo borrado", "Calendario de reuniones": "Periódicas y extraordinarias",
     "Actas oficiales": "Redactar, firmar y consultar", "Solicitudes de edición": "Recibidas y enviadas", "Feedback": "Comentarios sobre tu trabajo",
     "Votaciones": "Decisiones del equipo", "Incidencias": "Avisar de un problema", "Tienda": "Productos y pedidos", "Información y organigrama": "Quién es quién",

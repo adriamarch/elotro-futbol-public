@@ -11,6 +11,7 @@
     ["estadisticas", "Estadísticas", "goleadores asistencias tarjetas jugadores plantillas"], ["galerias", "Galerías", "fotos imagenes fotografias"],
     ["comunicados", "Comunicados oficiales", "avisos rectificaciones novedades prensa"], ["podcast", "Podcast", "audio programas escuchar"],
     ["resumenes", "Resúmenes y vídeos", "goles video"], ["noticias-rapidas", "Noticias rápidas", "ultima hora"],
+    ["rumores", "Mercado de rumores", "fichajes cesiones traspasos altas bajas"],
     ["predicciones", "Predicciones", "porra pronosticos porras"], ["utilidades", "Utilidades", "herramientas calculadoras"],
     ["calculadora-objetivos", "Calculadora de objetivos", "ascenso descenso playoff puntos"], ["calculadora-sanciones", "Calculadora de sanciones", "tarjetas partidos suspension"],
     ["mapa-desplazamientos", "Mapa de desplazamientos", "viajes kilometros campos"], ["eliminatorias", "Eliminatorias", "copa playoff cuadro"],
