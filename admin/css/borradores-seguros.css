@@ -1,15 +1,25 @@
 /* Lista «Sin guardar» y estado de la copia (admin/js/borradores-seguros.js) */
-.bs-aviso{max-width:960px;margin:0 0 18px;padding:16px 18px;border-radius:14px;background:rgba(224,138,0,.12);color:var(--texto);}
+.bs-aviso{box-sizing:border-box;max-width:960px;margin:0 0 20px;padding:18px 20px 6px;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);color:var(--texto);font-family:var(--font-text);}
 .bs-aviso[hidden]{display:none;}
-.bs-titulo{margin:0;font-size:1rem;line-height:1.3;color:var(--texto);}
-.bs-ayuda{margin:3px 0 10px;font-size:.84rem;color:var(--texto-suave);}
-.bs-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
-.bs-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--fondo);}
-.bs-texto{flex:1;min-width:0;display:grid;gap:2px;}
-.bs-texto strong{overflow-wrap:anywhere;font-size:.94rem;}
-.bs-texto small{font-size:.78rem;color:var(--texto-suave);}
-.bs-aviso .bs-btn{margin:0;flex:none;width:auto;padding:8px 14px;font-size:.85rem;}
-.bs-mas{margin-top:10px;padding:6px 0;border:0;background:none;color:var(--texto);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer;}
+.bs-cab{display:flex;align-items:center;gap:14px;padding-bottom:14px;}
+.bs-ico{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:10px;background:#ffe9b8;color:#6b4700;}
+[data-theme="dark"] .bs-ico{background:#43351a;color:#ffd77a;}
+.bs-ico svg{width:22px;height:22px;}
+.bs-cab-texto{min-width:0;}
+.bs-aviso .bs-titulo{margin:0;padding:0;border:0;font:700 1.1rem/1.3 var(--font-text);letter-spacing:0;text-transform:none;color:var(--marino-texto,var(--texto));}
+.bs-aviso .bs-titulo::before{content:none;}
+.bs-aviso .bs-ayuda{margin:2px 0 0;font-size:.9rem;line-height:1.45;color:var(--texto-suave);}
+.bs-lista{list-style:none;margin:0;padding:0;}
+.bs-item{display:flex;align-items:center;gap:8px;padding:13px 0;border-top:1px solid var(--borde);}
+.bs-texto{flex:1;min-width:0;display:grid;gap:3px;padding-right:10px;}
+.bs-texto strong{overflow-wrap:anywhere;font-size:1rem;line-height:1.35;}
+.bs-texto small{font-size:.86rem;line-height:1.4;color:var(--texto-suave);}
+.bs-aviso .bs-btn{margin:0;flex:none;width:auto;min-height:42px;padding:0 18px;border-radius:8px;box-shadow:none;font:600 .95rem/1 var(--font-text);letter-spacing:0;text-transform:none;}
+.bs-aviso .bs-btn.btn-primari{background:var(--rojo);}
+.bs-aviso .bs-btn.btn-primari:hover{background:var(--rojo-oscuro);transform:none;}
+.bs-aviso .bs-btn.btn-secundari{border-color:transparent;background:none;color:var(--texto-suave);}
+.bs-aviso .bs-btn.btn-secundari:hover{color:var(--texto);text-decoration:underline;}
+.bs-mas{min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--texto);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer;}
 .bs-aviso button:focus-visible{outline:2px solid var(--celeste);outline-offset:2px;}
 .bs-estado{margin:8px 0 0;font-size:.8rem;color:var(--texto-suave);}
 .bs-estado:empty{display:none;}
@@ -17,14 +27,15 @@
 [data-theme="dark"] .bs-estado.mal{color:#ff8a80;}
 @media (max-width:600px){
   .bs-item{flex-wrap:wrap;}
-  .bs-texto{flex-basis:100%;}
+  .bs-texto{flex-basis:100%;padding:0;}
+  .bs-aviso{padding:16px 16px 4px;}
   .bs-aviso .bs-btn{flex:1;min-height:44px;}
 }
-/* En Inicio solo se ve con esa pestaña abierta (va justo delante de #panel-inicio) */
-.bs-inicio:not(:has(+ #panel-inicio.activo)){display:none;}
+/* En el Resumen va dentro de la página, debajo de los accesos. Si el Resumen no llega a pintarse, se queda justo detrás. */
+.bs-inicio{max-width:none;margin:0;}
+#panel-inicio:not(.activo) + .bs-inicio{display:none;}
 .bs-dialogo{width:min(640px,calc(100vw - 32px));margin:auto;padding:22px;border:0;border-radius:16px;background:var(--tarjeta);color:var(--texto);}
 .bs-dialogo::backdrop{background:rgba(12,27,46,.6);}
 .bs-area{width:100%;min-height:240px;margin:0 0 14px;padding:12px;border:1px solid var(--borde);border-radius:10px;background:var(--fondo);color:var(--texto);font:inherit;resize:vertical;}
 .bs-pie{display:flex;gap:8px;}
 .bs-pie .bs-btn{margin:0;width:auto;}
-.bs-inicio{margin:26px 0 0;}

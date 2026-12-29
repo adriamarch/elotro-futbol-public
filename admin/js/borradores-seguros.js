@@ -376,8 +376,15 @@
     aviso.el.textContent = "";
     aviso.el.hidden = !lista.length;
     if (!lista.length) return;
-    aviso.el.appendChild(nodo("h3", "bs-titulo", "Sin guardar (" + lista.length + ")"));
-    aviso.el.appendChild(nodo("p", "bs-ayuda", "Copias guardadas en este navegador. No se borran hasta que las guardes en la web o las descartes."
+    var cab = nodo("div", "bs-cab");
+    var ico = nodo("span", "bs-ico");
+    ico.setAttribute("aria-hidden", "true");
+    ico.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
+    var cabTxt = nodo("div", "bs-cab-texto");
+    cab.appendChild(ico); cab.appendChild(cabTxt);
+    aviso.el.appendChild(cab);
+    cabTxt.appendChild(nodo("h3", "bs-titulo", lista.length === 1 ? "Tienes algo sin guardar" : "Tienes " + lista.length + " cosas sin guardar"));
+    cabTxt.appendChild(nodo("p", "bs-ayuda", "Están a salvo en este navegador hasta que las publiques o las descartes."
       + (lista.some(function (r) { return r.tipo === "texto"; }) ? " Los textos sueltos se guardan 3 días." : "")));
     var ul = nodo("ul", "bs-lista");
     (aviso.todas ? lista : lista.slice(0, 3)).forEach(function (r) {
@@ -414,6 +421,11 @@
     el.setAttribute("aria-label", "Sin guardar");
     el.hidden = true;
     ancla.insertAdjacentElement(op && op.antes ? "beforebegin" : "afterend", el);
+    // El Resumen se vuelve a pintar entero: cada vez, la lista se coloca de nuevo en su sitio (debajo de los accesos).
+    if (op && op.dentroDe) document.addEventListener("eof:inicio-montado", function () {
+      var sitio = document.querySelector(op.dentroDe);
+      if (sitio) sitio.insertAdjacentElement("afterend", el);
+    });
     avisos.push({ el: el, tipos: listaTipos, todas: false, firma: null });
     cambio();
   }

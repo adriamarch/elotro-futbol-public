@@ -4412,7 +4412,7 @@ async function restaurarNoticia(copia) {
 EOFBorradores.registrarTipo("noticia", { nombre: "Noticia", restaurar: restaurarNoticia });
 EOFBorradores.montarAviso(document.getElementById("subtabsNoticias"), ["noticia", "rapida"]);
 // En Inicio se ve todo lo que haya sin guardar, sea de lo que sea.
-EOFBorradores.montarAviso(document.getElementById("panel-inicio"), ["noticia", "rapida", "resultado", "alineacion", "comunicado", "podcast", "texto"], { antes: true, clase: "bs-inicio" });
+EOFBorradores.montarAviso(document.getElementById("panel-inicio"), ["noticia", "rapida", "resultado", "alineacion", "comunicado", "podcast", "texto"], { dentroDe: "#iniAnuncio", clase: "bs-inicio" });
 
 // Contador de caracteres del contenido: el texto tiene que tener entre
 // 2000 y 8000 caracteres (se cuenta el texto "de verdad", sin las
