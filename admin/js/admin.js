@@ -23,7 +23,7 @@ const EN_VIVO_LISTAS = {
 
 // Los collages ya guardados se mantienen aparte de "imagenesLista"
 // mientras se edita la noticia (no son filas normales de foto): cada
-// collage es { grupo, plantilla, trasParrafo, fotos: [{url, foco, credito}, ...] }.
+// collage es { grupo, plantilla, trasParrafo, fotos: [{url, foco, credito, pie}, ...] }.
 // Declaradas aquí arriba por el mismo motivo que RESULTADOS_CACHE:
 // pintarListaCollages() se llama muy pronto durante la carga del panel
 // (antes de llegar a donde antes se declaraban, mucho más abajo), lo
@@ -191,7 +191,10 @@ function actualizarPreviewResultado() {
 function TOKEN_ACTUAL() {
   return localStorage.getItem("eof_token");
 }
-const USER = JSON.parse(localStorage.getItem("eof_user") || "null");
+// Si el dato guardado está dañado, se trata como "sin sesión" (se vuelve a entrar) en vez de dejar el panel en blanco.
+const USER = (() => { try { return JSON.parse(localStorage.getItem("eof_user") || "null"); } catch { return null; } })();
+// Guarda una preferencia sin importancia: sin espacio o en modo privado no debe romper lo que venga detrás.
+function guardarPreferenciaLocal(clave, valor) { try { localStorage.setItem(clave, valor); } catch { /* no se recuerda, nada más */ } }
 // Estado de la campanita de avisos push (se declara aquí arriba porque
 // inicializarNotificaciones() se llama durante la carga, antes del bloque de funciones).
 const STAFF_PUSH_NIVEL_MINIMO = 4;
@@ -348,7 +351,8 @@ async function vigilarCambioNivelORol() {
     ? "Un Responsable te ha cambiado el rol. La página se va a recargar para aplicar el cambio…"
     : "Un Responsable te ha cambiado de nivel. La página se va a recargar para aplicar el cambio…";
   try { EOF.toast(mensaje, "info", 3000); } catch {}
-  setTimeout(() => location.reload(), 2500);
+  // Se apunta lo que se esté escribiendo para volver justo ahí tras la recarga.
+  setTimeout(() => { EOFBorradores.marcarVuelta(); location.reload(); }, 2500);
 }
 setInterval(vigilarCambioNivelORol, INTERVALO_VIGILANCIA_NIVEL_MS);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) vigilarCambioNivelORol(); });
@@ -614,7 +618,7 @@ if (USER) {
     document.body.appendChild(el);
     el.querySelector("#avisoInactSeguir").addEventListener("click", () => reiniciarTemporizadorInactividad({ type: "click" }));
     el.querySelector("#avisoInactSalir").addEventListener("click", () => {
-      guardarBorradorLocalDeEmergencia();
+      EOFBorradores.marcarVuelta();
       logout();
     });
     return el;
@@ -663,8 +667,9 @@ if (USER) {
     // se estuviera escribiendo (aunque no cumpla los requisitos mínimos
     // de longitud), para no perder el trabajo. Se guarda solo en este
     // navegador (localStorage), no en el servidor, precisamente porque
-    // puede no cumplir las validaciones del backend.
-    guardarBorradorLocalDeEmergencia();
+    // puede no cumplir las validaciones del backend. Además se apunta qué
+    // se estaba escribiendo, para volver directamente ahí al entrar.
+    EOFBorradores.marcarVuelta();
     if (avisoInactividadEl) avisoInactividadEl.classList.remove("visible", "urgente");
     document.title = "🔒 Sesión cerrada · ELOTROFÚTBOLTV";
     mostrarSesionCerradaPorInactividad().then(logout);
@@ -677,7 +682,7 @@ if (USER) {
   function mostrarSesionCerradaPorInactividad() {
     return new Promise((resolve) => {
       let hayBorrador = false;
-      try { hayBorrador = !!localStorage.getItem(CLAVE_BORRADOR_EMERGENCIA); } catch (_) {}
+      try { hayBorrador = EOFBorradores.listar().length > 0; } catch (_) {}
       const el = document.createElement("div");
       el.className = "sesion-cerrada";
       el.setAttribute("role", "alertdialog");
@@ -1128,6 +1133,7 @@ function inicializarNotificaciones() {
 }
 
 function logout() {
+  try { EOFBorradores.guardarTodo(); } catch { /* nunca impide cerrar la sesión */ }
   localStorage.removeItem("eof_token");
   localStorage.removeItem("eof_user");
   location.href = "login.html";
@@ -1199,7 +1205,26 @@ function eofEsCaidaDePrimaria(status, contentType) {
 // clic (o Enter) se ignora en vez de crear el mismo dato otra vez.
 const EOF_ACCIONES_EN_CURSO = new Set();
 
-async function apiFetch(path, options = {}) {
+// Una escritura IDÉNTICA a otra que todavía no ha respondido (doble clic, doble toque, Intro repetido) no se manda
+// dos veces: se devuelve la misma respuesta. Vale para todos los formularios del panel.
+const ESCRITURAS_EN_VUELO = new Map();
+function apiFetch(path, options = {}) {
+  const metodo = String(options.method || "GET").toUpperCase();
+  const esEscritura = ["POST", "PUT", "PATCH", "DELETE"].includes(metodo);
+  if (!esEscritura || (options.body != null && typeof options.body !== "string")) return apiFetchDirecto(path, options);
+  const clave = `${metodo} ${path} ${options.body || ""}`;
+  if (ESCRITURAS_EN_VUELO.has(clave)) return ESCRITURAS_EN_VUELO.get(clave);
+  const promesa = apiFetchDirecto(path, options).then((r) => {
+    if (options.body) EOFBorradores.enviado(options.body); // ya está en la web: sobra la copia de ese texto
+    return r;
+  });
+  ESCRITURAS_EN_VUELO.set(clave, promesa);
+  const quitar = () => { if (ESCRITURAS_EN_VUELO.get(clave) === promesa) ESCRITURAS_EN_VUELO.delete(clave); };
+  promesa.then(quitar, quitar);
+  return promesa;
+}
+
+async function apiFetchDirecto(path, options = {}) {
   const esEscrituraAdmin = ["POST", "PUT", "PATCH", "DELETE"].includes(String(options.method || "GET").toUpperCase());
   // Cualquier escritura sobre resultados invalida la lista completa compartida (ver pedirResultadosCompletos).
   // Se invalida otra vez 2 s después por si una lectura que ya estaba en vuelo la rellenó con datos anteriores.
@@ -1286,7 +1311,15 @@ async function apiFetch(path, options = {}) {
       { const e = eofErrorSesionTienda(path); if (e) throw e; }
       return {};
     }
+    EOFBorradores.marcarVuelta();
     logout();
+    // En una ESCRITURA no se puede devolver {}: quien guarda lo tomaría por un guardado correcto y
+    // vaciaría el formulario con el texto dentro. Se lanza un error y el formulario se queda como está.
+    if (esEscrituraAdmin) {
+      const err = new Error("Tu sesión ha caducado y no se ha guardado en la web. Tienes una copia en «Sin guardar»: vuelve a entrar y recupérala.");
+      err.status = 401;
+      throw err;
+    }
     // logout() ya redirige a login.html; devolvemos un objeto vacío para
     // que el código que llama (p.ej. "const { articles } = await ...")
     // no falle con un TypeError mientras la página termina de navegar.
@@ -2475,7 +2508,25 @@ const POSICIONES_IMAGEN = [
   { value: "personalizada", label: "Dentro del texto: posición personalizada", corta: "Posición X" },
 ];
 
-function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", foco = "50% 50%", trasParrafo = 1, credito = "") {
+// Pie de foto: lo que se lee debajo de la imagen en la noticia (quién sale, dónde, qué está pasando). Mismo tope que
+// normalizarImagenes() en el Worker.
+const PIE_FOTO_MAX = 300;
+function campoPieFotoHTML(pie) {
+  const texto = String(pie || "");
+  return `
+    <label class="fila-imagen-pie">
+      <span class="fila-imagen-pie-rotulo">Pie de foto<span class="fila-imagen-pie-cuenta">${texto ? `${texto.length}/${PIE_FOTO_MAX}` : ""}</span></span>
+      <textarea class="imagen-pie-input" rows="2" maxlength="${PIE_FOTO_MAX}" placeholder="Quién sale, dónde y qué está pasando">${escapeHtml(texto)}</textarea>
+    </label>`;
+}
+function leerPieFoto(campo) { return campo ? campo.value.replace(/\s+/g, " ").trim() : ""; }
+document.addEventListener("input", (e) => {
+  if (!e.target.matches || !e.target.matches(".imagen-pie-input")) return;
+  const largo = e.target.value.length;
+  e.target.closest(".fila-imagen-pie").querySelector(".fila-imagen-pie-cuenta").textContent = largo ? `${largo}/${PIE_FOTO_MAX}` : "";
+});
+
+function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", foco = "50% 50%", trasParrafo = 1, credito = "", pie = "") {
   const grupo = document.createElement("div");
   grupo.className = "fila-imagen-grupo";
   const fila = document.createElement("div");
@@ -2507,6 +2558,7 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
         <button type="button" class="quitar-imagen" title="Quitar esta foto">✕ Quitar</button>
       </div>
     </div>
+    ${campoPieFotoHTML(pie)}
     <div class="fila-imagen-credito">
       <input type="text" class="imagen-credito-input" placeholder="Crédito (© Nombre / ELOTROFÚTBOLTV)" value="${credito ? escapeHtml(credito) : ""}">
     </div>
@@ -2613,6 +2665,9 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
       }
     } else {
       urlInput.value = "";
+      const campoPie = fila.querySelector(".imagen-pie-input");
+      campoPie.value = "";
+      campoPie.dispatchEvent(new Event("input", { bubbles: true }));
       fila.dataset.foco = "50% 50%";
       selectorFoco.reiniciar();
       actualizarMiniatura();
@@ -2978,7 +3033,7 @@ function resetImagenes(valores = [], portadaUrl = "") {
     }
     const foco = esObjeto && v.foco ? v.foco : "50% 50%";
     const credito = esObjeto && v.credito ? v.credito : "";
-    crearFilaImagen(url, portadaUrl ? url === portadaUrl : i === 0, posicion, foco, trasParrafo, credito);
+    crearFilaImagen(url, portadaUrl ? url === portadaUrl : i === 0, posicion, foco, trasParrafo, credito, (esObjeto && v.pie) || "");
   });
   // Si la portada guardada no coincide con ninguna foto de la lista (caso
   // raro, p. ej. datos antiguos), se marca la primera para no dejarlo sin
@@ -3004,6 +3059,8 @@ function obtenerImagenesFormulario() {
       }
       const credito = creditoInput ? creditoInput.value.trim() : "";
       if (credito) img.credito = credito;
+      const pie = leerPieFoto(fila.querySelector(".imagen-pie-input"));
+      if (pie) img.pie = pie;
       return img;
     })
     .filter((img) => img.url !== "");
@@ -3834,6 +3891,7 @@ function abrirModalNuevoResultado() {
   if (!document.getElementById("resultadoId").value) {
     cancelarEdicionResultado();
   } else {
+    conservarAntesDeCambiar(SESION_RESULTADO);
     formResultado.reset();
     document.getElementById("resultadoId").value = "";
     document.getElementById("btnCancelarResultado").style.display = "none";
@@ -3857,6 +3915,7 @@ function abrirModalNuevoResultado() {
     if (typeof fijarResultadoImportacionRapidaEventos === "function") fijarResultadoImportacionRapidaEventos(null);
     cancelarEdicionEvento();
     cancelarEdicionTandaPenaltis();
+    SESION_RESULTADO.empezar();
   }
   moverFormularioResultadoAqui("anclaFormResultadoModal");
   document.getElementById("modalNuevoResultado").classList.add("abierto");
@@ -4015,78 +4074,134 @@ function hayTrabajoRealEnFormulario(titulo, contenidoHTML) {
   return false;
 }
 
-function guardarBorradorLocalDeEmergencia() {
-  try {
-    const formVisible = document.getElementById("formArticle");
-    // Solo tiene sentido si el formulario de la noticia está abierto y
-    // hay algo escrito (título o contenido); si no, no guardamos nada.
-    if (!formVisible || formVisible.style.display === "none") return;
-    const titulo = document.getElementById("titulo")?.value || "";
-    const contenidoHTML = contenidoEditor ? contenidoEditor.innerHTML : "";
-    // Si no hay título y el contenido está vacío o es tal cual la
-    // plantilla estándar sin tocar, no hay ninguna noticia real en marcha:
-    // no se guarda nada (y así luego tampoco se ofrecerá "recuperar" en
-    // falso solo por haber abierto el formulario).
-    if (!hayTrabajoRealEnFormulario(titulo, contenidoHTML)) {
-      localStorage.removeItem(CLAVE_BORRADOR_EMERGENCIA);
-      return;
-    }
-    // Si la noticia ya está programada (fecha futura elegida), no es un
-    // borrador a medias: ya está lista y se publicará sola. No tiene
-    // sentido ofrecer "recuperar borrador" al volver a entrar.
-    if (checkProgramarNoticia?.checked && programadoParaISO()) {
-      localStorage.removeItem(CLAVE_BORRADOR_EMERGENCIA);
-      return;
-    }
-
-    const borrador = {
-      guardado_en: new Date().toISOString(),
-      articleId: document.getElementById("articleId")?.value || "",
-      titulo,
-      subtitulo: document.getElementById("subtitulo")?.value || "",
-      tipo: document.getElementById("tipo")?.value || "",
-      // Resultado vinculado: obligatorio en previas y crónicas, así que
-      // también se guarda aquí para que al recuperar el borrador no se
-      // pierda el partido elegido ("__nuevo__" es solo la opción de crear).
-      resultado_id: (() => {
-        const v = document.getElementById("resultado_id")?.value || "";
-        return v === "__nuevo__" ? "" : v;
-      })(),
-      categoria: document.getElementById("categoria")?.value || "",
-      club: document.getElementById("club")?.value || "",
-      contenido: contenidoHTML,
-      destacado: document.getElementById("destacado")?.checked || false,
-      publicado: document.getElementById("publicado")?.checked || false,
-      // Las traducciones (eu/ca/gl/en) también se guardan aquí: antes se
-      // perdían al recuperar el borrador porque no se incluían en el
-      // objeto guardado, aunque el redactor llevara un buen rato
-      // rellenándolas en sus pestañas.
-      traducciones: traduccionPaneles ? obtenerTraduccionesFormulario() : null,
-      // Fotos y ficha técnica: antes tampoco se incluían aquí, así que al
-      // recuperar el borrador (o al recargar editarArticulo() por encima,
-      // si era una noticia ya existente) se perdía cualquier cambio de
-      // imágenes/collages/ficha técnica que el redactor tuviera hecho en
-      // el formulario pero sin guardar todavía en el servidor. Se
-      // guardan en el mismo formato que espera resetImagenes()/
-      // cargarFichaTecnicaFormulario() al restaurarlos.
-      imagenes: obtenerImagenesFormulario(),
-      imagenPortada: obtenerPortadaSeleccionada(),
-      collages: COLLAGES_ARTICULO,
-      fichaTecnica: obtenerFichaTecnicaFormulario(),
-    };
-    localStorage.setItem(CLAVE_BORRADOR_EMERGENCIA, JSON.stringify(borrador));
-  } catch (err) {
-    console.error("No se ha podido autoguardar el borrador:", err);
-  }
+// Lee TODO lo que hay en el formulario de la noticia. El almacén, la lista «Sin guardar» y las reglas de cuándo
+// se borra una copia están en borradores-seguros.js.
+function leerFormularioNoticia() {
+  const val = (id) => document.getElementById(id)?.value || "";
+  const marcado = (id) => !!document.getElementById(id)?.checked;
+  const resultadoId = val("resultado_id");
+  return {
+    articleId: val("articleId"),
+    titulo: val("titulo"),
+    subtitulo: val("subtitulo"),
+    tipo: val("tipo"),
+    resultado_id: resultadoId === "__nuevo__" ? "" : resultadoId,
+    categoria: val("categoria"),
+    categorias_adicionales: categoriasAdicionalesPicker ? categoriasAdicionalesPicker.obtenerSeleccion() : [],
+    etiquetas: ETIQUETAS_EDITABLES ? val("etiquetas") : null,
+    club: val("club"),
+    autor_id: val("autor_id"),
+    coautor_id: val("coautor_id"),
+    contenido: contenidoEditor ? contenidoEditor.innerHTML : "",
+    destacado: marcado("destacado"),
+    publicado: marcado("publicado"),
+    banner_urgente: marcado("bannerUrgente"),
+    programar: marcado("programarNoticia"),
+    programado_para: val("programadoPara"),
+    preferencia: marcado("fechaPreferenciaActiva"),
+    preferencia_fechas: ["prefFechaDesde", "prefHoraDesde", "prefFechaHasta", "prefHoraHasta"].map(val),
+    traducciones: traduccionPaneles ? obtenerTraduccionesFormulario() : null,
+    imagenes: obtenerImagenesFormulario(),
+    imagenPortada: obtenerPortadaSeleccionada(),
+    collages: COLLAGES_ARTICULO,
+    tweets: obtenerTweetsFormulario(),
+    // null = todavía se está cargando la del servidor: al recuperar no se toca.
+    galeria: FORMULARIO_NOTICIA_CARGADO && GALERIA_ARTICULO_FIABLE ? GALERIA_ARTICULO_ACTUAL : null,
+    fichaTecnica: obtenerFichaTecnicaFormulario(),
+  };
 }
 
-// Guardado periódico mientras el formulario de la noticia está en
-// pantalla, igual que ya hace el de resultados: no hace falta esperar a
-// que salte el cierre de sesión por inactividad para tener algo que
-// recuperar si el navegador se cierra de golpe (se pierde la luz, se
-// fuerza el cierre de la pestaña, etc.), incluidas las traducciones.
-setInterval(guardarBorradorLocalDeEmergencia, 8000);
-window.addEventListener("beforeunload", guardarBorradorLocalDeEmergencia);
+// Peticiones que terminan de rellenar el formulario (autores, partido, galería) después de abrirlo o vaciarlo.
+// Al recuperar una copia hay que esperarlas: si llegan más tarde, pisan lo recuperado.
+var CARGA_FORMULARIO_NOTICIA = Promise.resolve();
+var FORMULARIO_NOTICIA_CARGADO = true;
+function apuntarCargaFormularioNoticia(promesas) {
+  FORMULARIO_NOTICIA_CARGADO = false;
+  const esta = Promise.allSettled(promesas).then(() => { if (CARGA_FORMULARIO_NOTICIA === esta) FORMULARIO_NOTICIA_CARGADO = true; });
+  CARGA_FORMULARIO_NOTICIA = esta;
+}
+function esperarCargaFormularioNoticia() {
+  return Promise.race([CARGA_FORMULARIO_NOTICIA, new Promise((r) => setTimeout(r, 10000))]);
+}
+
+// Solo lo editorial de la noticia: para saber si en el servidor ha cambiado desde que se dejó a medias.
+function huellaTextoNoticia(base) {
+  try { const n = JSON.parse(base); return JSON.stringify([n.titulo, n.subtitulo, n.contenido]); } catch { return null; }
+}
+
+function pintarEstadoCopiaNoticia(texto, mal) {
+  const el = document.getElementById("estadoCopiaNoticia");
+  if (!el) return;
+  el.textContent = texto || "";
+  el.classList.toggle("mal", !!mal);
+}
+
+const SESION_NOTICIA = EOFBorradores.crearSesion("noticia", {
+  formulario: formArticle,
+  leer: leerFormularioNoticia,
+  titulo: (d) => d.titulo || textoPlanoDeHtml(d.contenido).slice(0, 70),
+  texto: (d) => [d.titulo, d.subtitulo, textoPlanoDeHtml(d.contenido),
+    ...Object.values(d.traducciones || {}).map((t) => [t.titulo, t.subtitulo, textoPlanoDeHtml(t.contenido)].join(" "))].join(" ").trim(),
+  articleId: (d) => d.articleId,
+  nucleo: (d) => ({
+    titulo: d.titulo, subtitulo: d.subtitulo, contenido: normalizarHTMLParaComparar(d.contenido), traducciones: d.traducciones,
+    imagenes: d.imagenes, collages: d.collages, tweets: d.tweets, ficha: d.fichaTecnica,
+  }),
+  // Una noticia que ya existe siempre merece copia si tiene cambios; una nueva, solo si hay algo escrito o puesto.
+  hayTrabajo: (d) => !!d.articleId || hayTrabajoRealEnFormulario(d.titulo, d.contenido) || !!d.subtitulo.trim()
+    || d.imagenes.length > 0 || d.collages.length > 0 || d.tweets.length > 0
+    || !!(d.fichaTecnica && SESION_NOTICIA.tocado),
+  alGuardar: () => pintarEstadoCopiaNoticia(`Copia de seguridad guardada en este navegador a las ${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}.`),
+  alFallar: () => pintarEstadoCopiaNoticia("No se ha podido guardar la copia de seguridad en este navegador. Guarda la noticia antes de salir.", true),
+});
+
+function textoPlanoDeHtml(html) {
+  return new DOMParser().parseFromString(String(html || "").replace(/<\/(p|h\d|li|blockquote)>/gi, " $&"), "text/html").body.textContent.replace(/\s+/g, " ").trim();
+}
+
+// El formulario acaba de abrirse o vaciarse: lo que hay ahora es el punto de partida.
+function empezarSesionNoticia() {
+  SESION_NOTICIA.empezar();
+  pintarEstadoCopiaNoticia("");
+}
+
+// Guarda copia de lo que haya a medias ANTES de vaciar o sustituir un formulario. Devuelve false si no ha podido.
+function conservarAntesDeCambiar(sesion) {
+  // A medio cargar otra noticia el formulario mezcla las dos: lo que había ya se guardó justo antes de empezar.
+  if (sesion === SESION_NOTICIA && NOTICIA_ABRIENDOSE) return true;
+  let habia = false;
+  try { habia = sesion.sucio(); } catch { habia = true; }
+  if (!habia) return true;
+  if (!sesion.guardar({ forzar: true })) return false;
+  EOFBorradores.refrescar();
+  return true;
+}
+
+// El servidor descarta las traducciones a medias. Se deja copia, ligada a la noticia ya guardada, para poder acabarlas.
+async function conservarTraduccionesIncompletas(id, slug) {
+  let articleId = id;
+  if (!articleId && slug) {
+    try { articleId = ((await apiFetch(`/api/articles?admin=1&slug=${encodeURIComponent(slug)}`)).articles || [])[0]?.id; } catch { /* sin id: se podrá recuperar como nueva */ }
+  }
+  try {
+    const d = leerFormularioNoticia();
+    d.articleId = String(articleId || "");
+    const copia = SESION_NOTICIA.registro(d);
+    copia.base = null;
+    SESION_NOTICIA.copiaAparte(copia, "con traducciones sin terminar");
+  } catch (e) { console.error("No se han podido conservar las traducciones a medias:", e); }
+}
+
+// Botón «Cancelar edición».
+async function pedirCancelarEdicion() {
+  const habia = SESION_NOTICIA.sucio();
+  if (!conservarAntesDeCambiar(SESION_NOTICIA)) {
+    const seguir = await EOF.confirmar("No se ha podido guardar una copia de tus cambios en este navegador. Si cancelas la edición, los perderás.", { textoConfirmar: "Perder los cambios", textoCancelar: "Seguir editando", peligroso: true });
+    if (!seguir) return;
+  }
+  cancelarEdicion();
+  if (habia) EOF.toast("Edición cerrada. Tus cambios siguen en «Sin guardar», arriba.", "info", 7000);
+}
 
 // ---------- Móvil: abrir la cámara / galería para poner una foto ----------
 // En muchos móviles (sobre todo Android con poca memoria) el sistema descarta la página mientras está
@@ -4097,7 +4212,6 @@ window.addEventListener("beforeunload", guardarBorradorLocalDeEmergencia);
 // noticia con el borrador ya recuperado (sin preguntar nada).
 const CLAVE_VOLVER_SELECTOR_FOTOS = "eof_volver_selector_fotos";
 const VOLVER_SELECTOR_FOTOS_MAX_MS = 30 * 60 * 1000;
-const CLAVE_BORRADOR_NOTICIA_RAPIDA = "eof_nr_borrador_selector_fotos";
 
 function eofVolviendoDeSelectorFotos() {
   try {
@@ -4111,34 +4225,10 @@ function eofVolviendoDeSelectorFotos() {
   } catch { return null; }
 }
 
-function eofGuardarBorradorNoticiaRapida() {
-  try {
-    const val = (id) => (document.getElementById(id) || {}).value || "";
-    localStorage.setItem(CLAVE_BORRADOR_NOTICIA_RAPIDA, JSON.stringify({
-      id: val("nrId"), titulo: val("nrTitulo"), subtitulo: val("nrSubtitulo"),
-      imagen: val("nrImagenUrl"), foco: val("nrImagenFoco"),
-    }));
-  } catch { /* sin espacio: no pasa nada */ }
-}
-
-// Si se volvió de la cámara/galería en la noticia rápida, se reabre y se rellena lo que había.
-function eofRestaurarNoticiaRapidaTrasSelectorFotos() {
-  let b = null;
-  try { b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR_NOTICIA_RAPIDA) || "null"); } catch {}
-  try { localStorage.removeItem(CLAVE_BORRADOR_NOTICIA_RAPIDA); } catch {}
-  const btnTab = document.querySelector('.tabs button[data-tab="noticias"]');
-  if (btnTab) btnTab.click();
-  const btnSub = document.querySelector('#panel-noticias .subtabs button[data-subtab="noticiasRapidas"]');
-  if (btnSub) btnSub.click();
-  setTimeout(() => {
-    if (b) {
-      const poner = (id, v) => { const el = document.getElementById(id); if (el && v != null) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
-      poner("nrId", b.id); poner("nrTitulo", b.titulo); poner("nrSubtitulo", b.subtitulo);
-      poner("nrImagenFoco", b.foco);
-      if (b.imagen) { poner("nrImagenUrl", b.imagen); try { nrPintarFoto(b.imagen); } catch {} }
-    }
-    try { EOF.toast("Tu móvil recargó la página al abrir la cámara/galería. Te hemos devuelto a tu noticia: vuelve a elegir la foto.", "info", 7000); } catch {}
-  }, 700);
+// Recupera la última copia de ese tipo sin preguntar (se usa al volver de la cámara/galería).
+function eofRecuperarUltimaCopia(tipo) {
+  const ultima = EOFBorradores.pendientes(tipo).find((r) => !r.nota);
+  return ultima ? EOFBorradores.recuperar(ultima.id) : Promise.resolve(false);
 }
 
 (function vigilarSelectorDeFotos() {
@@ -4155,13 +4245,13 @@ function eofRestaurarNoticiaRapidaTrasSelectorFotos() {
     if (!el) return;
     const formNoticia = document.getElementById("formArticle");
     if (formNoticia && formNoticia.style.display !== "none" && formNoticia.contains(el)) {
-      guardarBorradorLocalDeEmergencia();
+      EOFBorradores.guardarTodo();
       marcar("noticia");
       return;
     }
     const formRapida = document.getElementById("formNoticiaRapida");
     if (formRapida && formRapida.contains(el)) {
-      eofGuardarBorradorNoticiaRapida();
+      EOFBorradores.guardarTodo();
       marcar("rapida");
     }
   }, true);
@@ -4175,138 +4265,154 @@ function eofRestaurarNoticiaRapidaTrasSelectorFotos() {
   }, true);
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      guardarBorradorLocalDeEmergencia();
-      const formRapida = document.getElementById("formNoticiaRapida");
-      if (localStorage.getItem(CLAVE_VOLVER_SELECTOR_FOTOS) && formRapida) eofGuardarBorradorNoticiaRapida();
-    } else {
+    if (!document.hidden) {
       actividad();
       // Si la página sigue viva al volver, no hubo recarga: se quita la marca un instante después.
       setTimeout(desmarcar, 2500);
     }
   });
-  window.addEventListener("pagehide", guardarBorradorLocalDeEmergencia);
 })();
 
-// Al entrar en el formulario de noticias, si hay un borrador de emergencia
-// guardado, se avisa y se ofrece recuperarlo (o descartarlo).
-function comprobarBorradorLocalDeEmergencia() {
-  // Recarga al volver de la cámara/galería estando en una noticia rápida (que no tiene borrador de emergencia).
-  try {
-    const marca = JSON.parse(localStorage.getItem(CLAVE_VOLVER_SELECTOR_FOTOS) || "null");
-    if (marca && marca.destino === "rapida") {
-      localStorage.removeItem(CLAVE_VOLVER_SELECTOR_FOTOS);
-      if (Date.now() - Number(marca.t) < VOLVER_SELECTOR_FOTOS_MAX_MS) { eofRestaurarNoticiaRapidaTrasSelectorFotos(); return; }
-    }
-  } catch {}
-  let borrador;
-  try {
-    const bruto = localStorage.getItem(CLAVE_BORRADOR_EMERGENCIA);
-    if (!bruto) return;
-    borrador = JSON.parse(bruto);
-  } catch {
-    localStorage.removeItem(CLAVE_BORRADOR_EMERGENCIA);
+// Al entrar en el panel, si quedó algo sin guardar se ofrece recuperarlo. «Ahora no» (o Escape) NO borra nada:
+// la copia sigue en la lista «Sin guardar» hasta que se guarde en la web o se descarte allí.
+const CLAVE_BORRADORES_LUEGO = "eof_bs_luego";
+function comprobarBorradoresAlEntrar() {
+  // Copias del sistema anterior (un único hueco): se pasan al nuevo.
+  const comoAntes = (d) => ({ titulo: d.titulo, articleId: d.articleId, largo: textoPlanoDeHtml(d.contenido).length, datos: d });
+  EOFBorradores.importar(CLAVE_BORRADOR_EMERGENCIA, "noticia", comoAntes);
+  EOFBorradores.importar(CLAVE_AUTOGUARDADO_RESULTADO, "resultado", (d) => ({ titulo: tituloCopiaResultado(d), largo: 0, datos: d }));
+
+  const vuelta = eofVolviendoDeSelectorFotos();
+  if (vuelta) {
+    const btnTab = document.querySelector('.tabs button[data-tab="noticias"]');
+    if (btnTab) btnTab.click();
+    if (vuelta.destino === "rapida") document.querySelector('#panel-noticias .subtabs button[data-subtab="noticiasRapidas"]')?.click();
+    eofRecuperarUltimaCopia(vuelta.destino).then(() => {
+      setTimeout(() => { try { EOF.toast("Tu móvil recargó la página al abrir la cámara/galería. Te hemos devuelto a tu noticia: vuelve a elegir la foto.", "info", 7000); } catch {} }, 700);
+    });
     return;
   }
-  if (!borrador) return;
-  const fecha = borrador.guardado_en ? new Date(borrador.guardado_en) : null;
-  const fechaTexto = fecha ? fecha.toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const volviendoDeFoto = eofVolviendoDeSelectorFotos();
-  (volviendoDeFoto && volviendoDeFoto.destino === "noticia" ? Promise.resolve(true) : EOF.confirmar(
-    `Se cerró tu sesión por inactividad mientras escribías "${borrador.titulo || "(sin título)"}" (${fechaTexto}). ¿Quieres recuperar ese borrador?`,
-    { textoConfirmar: "Recuperar", textoCancelar: "Descartar" }
-  )).then(async (recuperar) => {
-    if (recuperar) {
-      if (volviendoDeFoto && volviendoDeFoto.destino === "noticia") {
-        // El móvil recargó la página al abrir la cámara/galería: se vuelve a la pestaña de noticias.
-        const btnTabNoticias = document.querySelector('.tabs button[data-tab="noticias"]');
-        if (btnTabNoticias) btnTabNoticias.click();
-        setTimeout(() => { try { EOF.toast("Tu móvil recargó la página al abrir la cámara/galería. Te hemos devuelto a tu noticia: vuelve a elegir la foto.", "info", 7000); } catch {} }, 1200);
-      }
-      try {
-        if (borrador.articleId) {
-          // Era una noticia que ya existía en el servidor (se estaba
-          // editando): la volvemos a cargar entera con editarArticulo()
-          // para que el resto del formulario (clubs, autor, imágenes...)
-          // quede bien poblado, y luego pisamos encima con lo que había
-          // en el borrador local. Se busca en la caché de la lista de
-          // noticias (incluye borradores no publicados); si no está
-          // cargada todavía, se pide la lista primero.
-          let articuloServidor = ARTICULOS_CACHE[borrador.articleId];
-          if (!articuloServidor) {
-            const { articles } = await apiFetch(`/api/articles?admin=1&limit=200`);
-            (articles || []).forEach((a) => { ARTICULOS_CACHE[a.id] = a; });
-            articuloServidor = ARTICULOS_CACHE[borrador.articleId];
-          }
-          if (articuloServidor) await editarArticulo(articuloServidor);
-          else {
-            cancelarEdicion();
-            document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
-          }
-        } else {
-          cancelarEdicion();
-          document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
-        }
-      } catch {
-        cancelarEdicion();
-        document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
-      }
-      document.getElementById("titulo").value = borrador.titulo || "";
-      document.getElementById("subtitulo").value = borrador.subtitulo || "";
-      if (borrador.tipo) document.getElementById("tipo").value = borrador.tipo;
-      // Poner el tipo por código no dispara "change": se refresca a mano lo
-      // que depende de él (ficha técnica y, en previa/crónica, el rótulo
-      // "Resultado vinculado *" obligatorio, el club y la categoría
-      // automáticos). Si el borrador traía resultado vinculado, se vuelve
-      // a elegir antes de recalcular.
-      actualizarVisibilidadFichaTecnica();
-      if (borrador.resultado_id) {
-        try { await cargarResultadosSelect(borrador.resultado_id); } catch { /* sin resultado: se avisará al guardar */ }
-      }
-      actualizarClubAutomatico();
-      // categoria/club se ponen DESPUÉS de restaurar imágenes/ficha
-      // técnica (más abajo), no aquí: cuando el borrador venía de una
-      // noticia ya existente, editarArticulo() de arriba ya ha lanzado
-      // poblarClubs()/poblarCategoriaSegunAutor(), que repueblan estos
-      // mismos <select> de forma asíncrona; si se escribía el valor
-      // justo aquí, esa repoblación posterior podía llegar después y
-      // dejar la categoría/club tal cual los había cargado el servidor,
-      // no lo que había en el borrador local (de ahí que se perdiera
-      // "a veces": dependía de qué llegara antes).
-      contenidoEditor.innerHTML = sanearHtmlContenido(borrador.contenido || "");
-      document.getElementById("destacado").checked = !!borrador.destacado;
-      document.getElementById("publicado").checked = !!borrador.publicado;
-      // Restaura también las traducciones que se estuvieran escribiendo,
-      // si las había: antes se perdían al recuperar el borrador.
-      restaurarTraduccionesDesdeBorrador(borrador.traducciones);
-      // Fotos, collages y ficha técnica: si no se restauran aquí, se
-      // quedan con lo que tuviera guardado el servidor (o vacíos, en una
-      // noticia nueva) y se pierde cualquier cambio que el redactor
-      // tuviera hecho en el formulario cuando saltó el cierre de sesión
-      // por inactividad. Se restauran DESPUÉS de editarArticulo() (que
-      // ya ha rellenado imágenes/ficha con lo del servidor) para que lo
-      // del borrador local sea siempre lo que prevalezca.
-      if (Array.isArray(borrador.imagenes)) {
-        resetImagenes(borrador.imagenes, borrador.imagenPortada || "");
-      }
-      if (Array.isArray(borrador.collages)) {
-        COLLAGES_ARTICULO = borrador.collages;
-        pintarListaCollages();
-      }
-      if (borrador.tipo === "cronica") {
-        cargarFichaTecnicaFormulario(borrador.fichaTecnica || null);
-      }
-      if (borrador.categoria) {
-        document.getElementById("categoria").value = borrador.categoria;
-        poblarClubs(borrador.categoria, borrador.club || "");
-      }
-      if (borrador.club) document.getElementById("club").value = borrador.club;
-      sincronizarDestacadoConPublicado();
-      actualizarContadorCaracteres();
-    }
-    localStorage.removeItem(CLAVE_BORRADOR_EMERGENCIA);
+  // La sesión se cerró sola mientras escribía: se vuelve directamente a esa sección con todo puesto, sin
+  // preguntar. Un enlace directo (aviso, correo...) manda: en ese caso se pregunta como siempre.
+  const enlace = new URLSearchParams(location.search);
+  if (!enlace.get("ir") && !enlace.get("ajustes") && !enlace.get("minuto_a_minuto")) {
+    const id = EOFBorradores.recogerVuelta();
+    if (id) { EOFBorradores.recuperar(id); return; }
+  }
+  let luego = [];
+  try { luego = JSON.parse(sessionStorage.getItem(CLAVE_BORRADORES_LUEGO) || "[]"); } catch {}
+  const hace7dias = Date.now() - 7 * 24 * 3600 * 1000;
+  const lista = EOFBorradores.pendientes().filter((r) => !r.nota && r.tipo !== "texto" && !luego.includes(r.id)
+    && new Date(r.guardado_en).getTime() > hace7dias && !EOFBorradores.abiertoEnOtraPestana(r.id));
+  if (!lista.length) return;
+  const b = lista[0];
+  const cuando = new Date(b.guardado_en).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  EOF.confirmar(
+    `Dejaste sin guardar «${b.titulo || "(sin título)"}» (${cuando}).${lista.length > 1 ? ` Y hay ${lista.length - 1} más en «Sin guardar».` : ""} ¿Quieres recuperarlo?`,
+    { textoConfirmar: "Recuperar", textoCancelar: "Ahora no" }
+  ).then((si) => {
+    if (si) { EOFBorradores.recuperar(b.id); return; }
+    try { sessionStorage.setItem(CLAVE_BORRADORES_LUEGO, JSON.stringify(luego.concat(lista.map((r) => r.id)))); } catch {}
+    EOF.toast("La copia sigue en «Sin guardar», en su pestaña.", "info", 6000);
   });
 }
+
+// Vuelve a poner una copia en el formulario. Devuelve true si se ha podido. Pase lo que pase, la copia no se borra.
+async function restaurarNoticia(copia) {
+  const d = copia.datos;
+  if (d.articleId) {
+    // Ya existía en el servidor: se abre entera y encima se pone lo que estaba a medias.
+    const abierta = await editarArticulo({ id: Number(d.articleId) }, { sinPreguntar: true });
+    if (!abierta) {
+      if (ULTIMO_FALLO_ABRIR_NOTICIA !== 404) return false; // la está editando otra persona, sin red...: ya se ha avisado
+      const comoNueva = await EOF.confirmar("Esta noticia ya no existe en la web. ¿Quieres recuperar tu texto como una noticia nueva?", { textoConfirmar: "Recuperar como nueva", textoCancelar: "Ahora no" });
+      if (!comoNueva) return false;
+      cancelarEdicion();
+    }
+  } else {
+    cancelarEdicion(); // guarda antes copia de lo que hubiera a medias
+    document.querySelector('.tabs button[data-tab="noticias"]').click();
+    document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
+  }
+  await esperarCargaFormularioNoticia();
+  // Comprobación: el formulario tiene que ser el de ESTA noticia, no el de otra que se haya abierto entretanto.
+  const idAbierto = document.getElementById("articleId").value;
+  if (idAbierto && idAbierto !== String(d.articleId || "")) {
+    EOF.toast("Se ha abierto otra noticia mientras se recuperaba esta. La copia sigue en «Sin guardar».", "error", 9000);
+    return false;
+  }
+  const base = SESION_NOTICIA.base;
+  const cambiadaEnServidor = !!(idAbierto && copia.base && huellaTextoNoticia(copia.base) !== huellaTextoNoticia(base));
+
+  SESION_NOTICIA.pausar();
+  try {
+    const poner = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+    poner("titulo", d.titulo || "");
+    poner("subtitulo", d.subtitulo || "");
+    if (d.tipo) poner("tipo", d.tipo);
+    actualizarVisibilidadFichaTecnica();
+    if (d.autor_id !== undefined) await cargarAutoresSelect(d.autor_id || USER.id, d.coautor_id || "");
+    if (d.resultado_id) await cargarResultadosSelect(d.resultado_id);
+    if (d.tipo) poner("tipo", d.tipo);
+    actualizarVisibilidadFichaTecnica();
+    if (d.categoria) {
+      poner("categoria", d.categoria);
+      poblarCategoriaSegunAutor(document.getElementById("autor_id").value, d.categoria);
+      poblarClubs(d.categoria, d.club || "");
+    }
+    if (d.club) poner("club", d.club);
+    if (categoriasAdicionalesPicker && Array.isArray(d.categorias_adicionales)) categoriasAdicionalesPicker.establecerSeleccion(d.categorias_adicionales);
+    if (typeof d.etiquetas === "string" && ETIQUETAS_EDITABLES) poner("etiquetas", d.etiquetas);
+    actualizarClubAutomatico();
+    if (Array.isArray(d.collages)) { COLLAGES_ARTICULO = d.collages; pintarListaCollages(); }
+    if (Array.isArray(d.tweets)) resetTweets(d.tweets);
+    if (Array.isArray(d.imagenes)) resetImagenes(d.imagenes, d.imagenPortada || "");
+    if (Array.isArray(d.galeria)) { GALERIA_ARTICULO_FIABLE = true; GALERIA_ARTICULO_ACTUAL = d.galeria; pintarGaleriaArticuloVinculada(); }
+    if (d.tipo === "cronica") cargarFichaTecnicaFormulario(d.fichaTecnica || null);
+    restaurarTraduccionesDesdeBorrador(d.traducciones);
+    contenidoEditor.innerHTML = sanearHtmlContenido(d.contenido || "");
+    document.getElementById("destacado").checked = !!d.destacado;
+    document.getElementById("publicado").checked = !!d.publicado;
+    if (checkBannerUrgente && d.banner_urgente !== undefined) checkBannerUrgente.checked = !!d.banner_urgente;
+    if (checkProgramarNoticia && d.programar !== undefined) {
+      checkProgramarNoticia.checked = !!d.programar;
+      inputProgramadoPara.value = d.programar ? (d.programado_para || "") : "";
+      if (typeof window.refrescarProgramarUI === "function") window.refrescarProgramarUI();
+    }
+    if (checkFechaPreferenciaActiva && Array.isArray(d.preferencia_fechas)) {
+      checkFechaPreferenciaActiva.checked = !!d.preferencia;
+      sincronizarCampoFechaPreferencia();
+      ["prefFechaDesde", "prefHoraDesde", "prefFechaHasta", "prefHoraHasta"].forEach((id, i) => poner(id, d.preferencia ? d.preferencia_fechas[i] : ""));
+      if (typeof window.refrescarFechaPreferenciaUI === "function") window.refrescarFechaPreferenciaUI();
+    }
+    sincronizarDestacadoConPublicado();
+    sincronizarProgramarConPublicado();
+    sincronizarFechaPreferenciaConPublicado();
+    sincronizarCampoFechaProgramada();
+    aplicarVisibilidadPublicada();
+    actualizarTextoBotonGuardar();
+    actualizarContadorCaracteres();
+  } finally { SESION_NOTICIA.reanudar(); }
+
+  // Comprobación final: ¿ha vuelto todo el texto? Si no, la copia original se queda intacta en la lista.
+  const antes = textoPlanoDeHtml(d.contenido).length;
+  const ahora = textoPlanoDeHtml(contenidoEditor.innerHTML).length;
+  if (document.getElementById("titulo").value !== (d.titulo || "") || ahora < antes * 0.98) {
+    EOF.toast("Se ha recuperado solo una parte. La copia completa sigue en «Sin guardar».", "error", 12000);
+    return true;
+  }
+  SESION_NOTICIA.adoptar(copia);
+  if (cambiadaEnServidor) {
+    await EOF.alertaModal("Tu texto está recuperado, pero esta noticia ha cambiado en la web desde que la dejaste. Compárala antes de guardar: si guardas, lo tuyo sustituye a esos cambios.", { tipo: "info" });
+  } else {
+    EOF.toast("Recuperada. Aún no está guardada en la web: pulsa el botón de guardar cuando termines.", "exito", 7000);
+  }
+  return true;
+}
+EOFBorradores.registrarTipo("noticia", { nombre: "Noticia", restaurar: restaurarNoticia });
+EOFBorradores.montarAviso(document.getElementById("subtabsNoticias"), ["noticia", "rapida"]);
+// En Inicio se ve todo lo que haya sin guardar, sea de lo que sea.
+EOFBorradores.montarAviso(document.getElementById("panel-inicio"), ["noticia", "rapida", "resultado", "alineacion", "comunicado", "podcast", "texto"], { antes: true, clase: "bs-inicio" });
 
 // Contador de caracteres del contenido: el texto tiene que tener entre
 // 2000 y 8000 caracteres (se cuenta el texto "de verdad", sin las
@@ -4515,6 +4621,7 @@ async function insertarPlantilla(forzar) {
     const nombre = NOMBRE_TIPO_PLANTILLA[tipo] || "noticia";
     const ok = await EOF.confirmar(`Esto sustituirá el contenido actual del editor por la plantilla de ${nombre}. ¿Continuar?`, { peligroso: true });
     if (!ok) return;
+    SESION_NOTICIA.fotografiar("antes de poner la plantilla");
   }
   contenidoEditor.innerHTML = plantillaDelTipo(tipo);
 }
@@ -5103,10 +5210,78 @@ let SNAPSHOT_ARTICULO_ORIGINAL = null;
 // Valida el formulario y, si es correcto, guarda la noticia. Si se pasa
 // un PIN de "Última hora" (redactor publicando directamente), se manda
 // junto al resto de campos para que el backend lo compruebe.
+// Tal como estaba en la web al abrirla. El bloqueo de edición caduca a los 90 s sin conexión (portátil dormido, móvil
+// en el bolsillo): mientras tanto otra persona puede abrirla, cambiarla y cerrarla sin que nadie se entere.
+var NOTICIA_SERVIDOR_AL_ABRIR = null;
+function textoServidorNoticia(a) { return JSON.stringify([a.titulo || "", a.subtitulo || "", a.contenido || ""]); }
+// true = se puede guardar. Si no se puede comprobar, nunca se impide.
+async function confirmarQueNadieLaHaCambiado(id) {
+  const antes = NOTICIA_SERVIDOR_AL_ABRIR;
+  if (!antes || antes.id !== String(id)) return true;
+  let ahora;
+  try { ({ article: ahora } = await apiFetch(`/api/articles/${id}`)); } catch { return true; }
+  if (!ahora || !ahora.updated_at || !(String(ahora.updated_at) > String(antes.updated_at))) return true; // igual, o una réplica con retraso
+  if (textoServidorNoticia(ahora) === antes.texto) return true;
+  return EOF.confirmar(
+    "Alguien ha cambiado esta noticia en la web después de que tú la abrieras. Si guardas, lo tuyo sustituye a sus cambios (los suyos quedan en «Historial de versiones»).",
+    { textoConfirmar: "Guardar lo mío", textoCancelar: "No guardar todavía", peligroso: true }
+  );
+}
+
+// Se cortó la conexión a mitad de guardar: no se sabe si la web llegó a guardarlo. Se comprueba antes de decir que ha
+// fallado, porque repetir a ciegas crea la noticia dos veces. Devuelve la respuesta equivalente o null.
+async function comprobarSiSeGuardo(id, body, idsAntes) {
+  for (let intento = 0; intento < 3; intento++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    try {
+      if (id) {
+        const { article } = await apiFetch(`/api/articles/${id}`);
+        if (!article) continue;
+        const antes = NOTICIA_SERVIDOR_AL_ABRIR;
+        const esElMismo = article.titulo === body.titulo.trim() && textoPlanoDeHtml(article.contenido) === textoPlanoDeHtml(body.contenido);
+        if (esElMismo && antes && String(article.updated_at || "") > String(antes.updated_at)) return { ok: true, slug: article.slug, publicado: article.publicado };
+        return null;
+      }
+      const { articles } = await apiFetch(`/api/articles?admin=1&limit=200`);
+      if (!Array.isArray(articles)) continue;
+      const nueva = articles.find((a) => !idsAntes.has(String(a.id)) && a.titulo === body.titulo.trim()
+        && String(a.autor_id) === String(body.autor_id) && textoPlanoDeHtml(a.contenido) === textoPlanoDeHtml(body.contenido));
+      return nueva ? { ok: true, slug: nueva.slug, publicado: nueva.publicado } : null;
+    } catch { /* sigue sin conexión: se reintenta */ }
+  }
+  return null;
+}
+// Manda la noticia con más margen de tiempo que el resto de peticiones (8 s se quedaba corto con mala cobertura).
+async function enviarNoticia(ruta, metodo, body, id) {
+  let idsAntes = new Set(Object.keys(ARTICULOS_CACHE));
+  if (!id) {
+    try { const { articles } = await apiFetch(`/api/articles?admin=1&limit=200`); if (Array.isArray(articles)) idsAntes = new Set(articles.map((a) => String(a.id))); } catch { /* se usa la lista que ya había */ }
+  }
+  try {
+    return await apiFetch(ruta, { method: metodo, body: JSON.stringify(body), timeoutMs: 25000 });
+  } catch (err) {
+    if (err && err.status && err.status < 500) throw err; // el servidor la ha rechazado: ese es el motivo real
+    const guardada = await comprobarSiSeGuardo(id, body, idsAntes);
+    if (guardada) return guardada;
+    if (err && err.status) throw err;
+    throw new Error(id
+      ? "No hay conexión con la web y los cambios no se han guardado. Siguen aquí y tienen copia: vuelve a pulsar guardar en un momento."
+      : "No hay conexión con la web y la noticia no aparece creada. Tu texto sigue aquí y tiene copia. Antes de repetir, mira en «Ver noticias» que no esté ya.");
+  }
+}
+
 async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas) {
   if (EOF_ACCIONES_EN_CURSO.has("L4074")) return;
   EOF_ACCIONES_EN_CURSO.add("L4074");
   try {
+  // La noticia todavía se está cargando en el formulario: guardar ahora mezclaría dos noticias.
+  if (NOTICIA_ABRIENDOSE) {
+    EOF.toast("La noticia todavía se está cargando. Espera un momento y vuelve a guardar.", "error");
+    return false;
+  }
+  // Copia local antes de mandar nada: si el servidor falla, el texto está a salvo.
+  SESION_NOTICIA.guardar();
+  await esperarCargaFormularioNoticia();
   // Si se pulsa "Guardar" mientras alguna foto todavía se está subiendo a
   // el almacén de fotos (el botón de subir queda con la clase "subiendo" hasta que
   // termina), esa foto en concreto todavía no tiene URL en su campo
@@ -5243,7 +5418,7 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     // article_media, ver sincronizarArticleMedia en el worker). Se manda
     // siempre (aunque esté vacía) para que quitar la última foto del
     // selector también se refleje al guardar.
-    media_ids: idsGaleriaArticuloActual(),
+    media_ids: GALERIA_ARTICULO_FIABLE ? idsGaleriaArticuloActual() : undefined,
     resultado_id: selectResultadoArticulo.value || null,
     contenido: contenidoEditor.innerHTML,
     destacado: document.getElementById("destacado").checked,
@@ -5282,6 +5457,13 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     if (notaRevisor === null) return false;
     if (notaRevisor) body.nota_revisor = notaRevisor;
   }
+  // Comprobación: lo que se va a mandar tiene que ser la noticia que sigue abierta.
+  if (document.getElementById("articleId").value !== id) {
+    EOF.toast("Has cambiado de noticia mientras se guardaba. No se ha enviado nada: revisa «Sin guardar».", "error", 9000);
+    return false;
+  }
+  const nucleoEnviado = SESION_NOTICIA.nucleo();
+  if (id && !(await confirmarQueNadieLaHaCambiado(id))) return false;
   try {
     let slugResultado = null;
     let avisosTraduccion = [];
@@ -5289,15 +5471,17 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     let fueraCalendario = false;
     if (id) {
       if (typeof idSesionEdicionNoticia === "function") body.sesion_edicion = idSesionEdicionNoticia();
-      const resp = await apiFetch(`/api/articles/${id}`, { method: "PUT", body: JSON.stringify(body) }).catch((err) => {
+      const resp = await enviarNoticia(`/api/articles/${id}`, "PUT", body, id).catch((err) => {
         err.message = `${err.message} (editando noticia id=${id})`;
         throw err;
       });
+      if (!resp || resp.ok !== true) throw new Error("La web no ha confirmado el guardado. Tu texto sigue aquí: vuelve a intentarlo.");
       avisosTraduccion = (resp && resp.avisos_traduccion) || [];
       if (resp && typeof resp.publicado !== "undefined") publicadoFinal = !!resp.publicado;
       fueraCalendario = !!(resp && resp.fuera_calendario);
     } else {
-      const resp = await apiFetch(`/api/articles`, { method: "POST", body: JSON.stringify(body) });
+      const resp = await enviarNoticia(`/api/articles`, "POST", body, "");
+      if (!resp || resp.ok !== true) throw new Error("La web no ha confirmado el guardado. Tu texto sigue aquí: antes de repetir, mira en «Ver noticias» si se ha creado.");
       slugResultado = resp && resp.slug;
       avisosTraduccion = (resp && resp.avisos_traduccion) || [];
       if (resp && typeof resp.publicado !== "undefined") publicadoFinal = !!resp.publicado;
@@ -5315,10 +5499,13 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     // se veía en el propio idioma antes de guardar).
     if (avisosTraduccion.length > 0) {
       EOF.toast(
-        `Aviso: ${avisosTraduccion.length} traducción(es) no se han guardado por estar incompletas.`,
-        "error"
+        `Aviso: ${avisosTraduccion.length} traducción(es) no se han guardado por estar incompletas. Las tienes en «Sin guardar».`,
+        "error", 9000
       );
+      await conservarTraduccionesIncompletas(id, slugResultado);
     }
+    // Confirmado por el servidor: solo ahora se borra la copia local de esta noticia.
+    SESION_NOTICIA.confirmado(nucleoEnviado);
     cancelarEdicion();
     // Al guardar (crear o editar) se sale al listado de noticias, en vez
     // de quedarse en el formulario, para ver de un vistazo que ha quedado
@@ -5381,11 +5568,11 @@ async function avisarConflictoPreviaCronica(datos) {
       cabecera: { etiqueta: `Tu ${nombreTipo}`, texto: c.titulo || "" },
       items: [
         `Para cambiar algo, <b>edita la que ya tienes</b> en vez de crear otra.`,
-        `Si vas a ella, lo que has escrito ahora en este formulario no se guardará: cópialo antes si quieres aprovecharlo.`,
+        `Lo que has escrito ahora en este formulario se queda en <b>«Sin guardar»</b>, por si quieres aprovecharlo.`,
       ],
       confirmar: `Ir a mi ${nombreTipo}`,
     });
-    if (ir && c.id && typeof irANoticiaDelPanel === "function") await irANoticiaDelPanel(c.id);
+    if (ir && c.id && typeof irANoticiaDelPanel === "function") await irANoticiaDelPanel(c.id, { sinPreguntar: true });
     return;
   }
   const quien = c.autor_nombre || "Otro redactor";
@@ -5927,6 +6114,8 @@ document.getElementById("btnGuardarComoBorradorPin")?.addEventListener("click", 
 });
 
 function cancelarEdicion() {
+  conservarAntesDeCambiar(SESION_NOTICIA); // nunca se vacía el formulario sin copia de lo que hubiera a medias
+  TURNO_ABRIR_NOTICIA++; // si había una noticia a medio cargar, que no siga rellenando el formulario ya vacío
   if (typeof liberarBloqueoEdicionNoticia === "function") liberarBloqueoEdicionNoticia();
   formArticle.reset();
   document.getElementById("articleId").value = "";
@@ -5967,13 +6156,12 @@ function cancelarEdicion() {
   if (typeof actualizarBotonHistorialVersiones === "function") actualizarBotonHistorialVersiones();
   if (categoriasAdicionalesPicker) categoriasAdicionalesPicker.establecerSeleccion([]);
   ponerEtiquetasPanel([]);
-  cargarAutoresSelect(USER.id, "");
+  const cargaAutores = cargarAutoresSelect(USER.id, "");
   resetImagenes([]);
   resetTweets([]);
   COLLAGES_ARTICULO = [];
   pintarListaCollages();
-  resetGaleriaArticulo(null);
-  cargarResultadosSelect("");
+  apuntarCargaFormularioNoticia([cargaAutores, resetGaleriaArticulo(null), cargarResultadosSelect("")]);
   insertarPlantilla(true);
   actualizarContadorCaracteres();
   resetTraducciones(null);
@@ -5981,6 +6169,7 @@ function cancelarEdicion() {
   SNAPSHOT_ARTICULO_ORIGINAL = snapshotFormularioArticulo();
   actualizarBloqueAlineacionesArticulo("");
   reiniciarPreview(); // se deja de reenviar en vivo a la pestaña de preview: era de otra noticia
+  empezarSesionNoticia();
 }
 
 // Cache en memoria de los artículos listados, para no tener que volcar el
@@ -6857,6 +7046,13 @@ async function devolverArticuloAEnProceso(a) {
     : confirm(`¿Devolver "${a.titulo}" a borrador "en proceso"? El redactor podrá seguir editándolo antes de volver a marcarlo como terminado.`);
   if (!devolver) return;
   try {
+    // Se manda la noticia ENTERA y recién leída: la del listado puede estar anticuada (pisaría lo último que se
+    // haya escrito) y no trae las traducciones (se borrarían).
+    const { article } = await apiFetch(`/api/articles/${a.id}`);
+    if (!article || typeof article.contenido !== "string") throw new Error("no se ha podido leer la noticia. Inténtalo de nuevo.");
+    a = article;
+    const traducciones = {};
+    IDIOMAS_TRADUCCION.forEach(({ cod }) => { traducciones[cod] = { titulo: a[`titulo_${cod}`] || "", subtitulo: a[`subtitulo_${cod}`] || "", contenido: a[`contenido_${cod}`] || "" }; });
     await apiFetch(`/api/articles/${a.id}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -6872,6 +7068,8 @@ async function devolverArticuloAEnProceso(a) {
         resultado_id: a.resultado_id || null,
         contenido: a.contenido,
         destacado: !!a.destacado,
+        categorias_adicionales: a.categorias_adicionales || [],
+        traducciones,
         publicado: false,
         estado_borrador: "en_proceso",
       }),
@@ -6888,7 +7086,7 @@ async function devolverArticuloAEnProceso(a) {
 // restauraba el último sitio donde se había quedado el usuario, ver ubicacion-panel.js).
 // Si la pieza no se puede editar con este usuario (p. ej. una pieza ajena vista desde
 // "Enviados"), se lleva al listado de Noticias y se resalta su fila.
-async function irANoticiaDelPanel(id) {
+async function irANoticiaDelPanel(id, opciones) {
   id = Number(id);
   if (!id) return;
   let articulo = null;
@@ -6903,7 +7101,7 @@ async function irANoticiaDelPanel(id) {
     return;
   }
   if (puedeGestionarArticulo(articulo)) {
-    await editarArticulo(articulo);
+    if (!(await editarArticulo(articulo, opciones))) return;
     const form = document.getElementById("articleId");
     if (form) form.scrollIntoView({ block: "start", behavior: "smooth" });
     return;
@@ -6923,9 +7121,77 @@ async function irANoticiaDelPanel(id) {
 }
 window.irANoticiaDelPanel = irANoticiaDelPanel;
 
-async function editarArticulo(a) {
+// Abrir una noticia SUSTITUYE lo que hay en el formulario. Por aquí pasa todo el que la abre (lista, avisos,
+// feedback, enlaces, recuperar...), así que aquí se protege lo que estuviera a medias:
+//   · se guarda copia y se pregunta antes de cambiar;
+//   · las aperturas van de una en una (dos seguidas mezclaban el texto de una con el id de la otra).
+// Devuelve true si la noticia ha quedado abierta.
+var COLA_ABRIR_NOTICIA = Promise.resolve();
+var TURNO_ABRIR_NOTICIA = 0;
+var NOTICIA_ABRIENDOSE = false;
+var ULTIMO_FALLO_ABRIR_NOTICIA = 0;
+var APERTURA_NOTICIA_EN_CURSO = null; // { id, promesa }: un doble clic en «Editar» no la abre dos veces
+function editarArticulo(a, opciones) {
+  const id = String(a.id);
+  if (APERTURA_NOTICIA_EN_CURSO && APERTURA_NOTICIA_EN_CURSO.id === id) return APERTURA_NOTICIA_EN_CURSO.promesa;
+  const promesa = COLA_ABRIR_NOTICIA.then(() => abrirNoticiaProtegida(a, opciones || {}));
+  const esta = { id, promesa };
+  APERTURA_NOTICIA_EN_CURSO = esta;
+  COLA_ABRIR_NOTICIA = promesa.catch(() => {}).then(() => { if (APERTURA_NOTICIA_EN_CURSO === esta) APERTURA_NOTICIA_EN_CURSO = null; });
+  return promesa;
+}
+
+async function abrirNoticiaProtegida(a, opciones) {
+  ULTIMO_FALLO_ABRIR_NOTICIA = 0;
+  if (SESION_NOTICIA.sucio()) {
+    const mia = document.getElementById("titulo").value.trim() || "(sin título)";
+    const conCopia = SESION_NOTICIA.guardar({ forzar: true });
+    if (!conCopia || !opciones.sinPreguntar) {
+      const misma = document.getElementById("articleId").value === String(a.id);
+      const seguir = await EOF.confirmar(
+        !conCopia
+          ? `Tienes «${mia}» sin guardar y este navegador no deja hacer una copia. Si sigues, la perderás.`
+          : misma
+            ? `Tienes cambios sin guardar en «${mia}». Si la vuelves a cargar, tus cambios se quedan en «Sin guardar» y podrás recuperarlos.`
+            : `Tienes «${mia}» abierta y sin guardar. Si abres otra noticia, la tuya se queda en «Sin guardar» y podrás recuperarla.`,
+        conCopia
+          ? { textoConfirmar: misma ? "Volver a cargar" : "Abrir la otra", textoCancelar: "Seguir con la mía" }
+          : { textoConfirmar: "Perderla y abrir la otra", textoCancelar: "Seguir con la mía", peligroso: true }
+      );
+      if (!seguir) {
+        document.querySelector('.tabs button[data-tab="noticias"]').click();
+        document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
+        return false;
+      }
+    }
+  }
+  await esperarCargaFormularioNoticia();
+  const turno = ++TURNO_ABRIR_NOTICIA;
+  try {
+    const abierta = await cargarNoticiaEnFormulario(a, turno);
+    if (!abierta) return false;
+    empezarSesionNoticia();
+    const pendientes = EOFBorradores.pendientes("noticia").filter((r) => r.articleId === String(a.id));
+    if (pendientes.length && !opciones.sinPreguntar) {
+      EOF.toast("Tienes cambios sin guardar de esta noticia. Puedes recuperarlos arriba, en «Sin guardar».", "info", 9000);
+    }
+    return true;
+  } catch (err) {
+    console.error("No se ha podido abrir la noticia:", err);
+    // Se quedó a medio rellenar (datos de dos noticias mezclados): se vacía para que no se pueda guardar así.
+    if (NOTICIA_ABRIENDOSE) { NOTICIA_ABRIENDOSE = false; SESION_NOTICIA.empezar(); cancelarEdicion(); }
+    EOF.toast("No se ha podido abrir la noticia. Inténtalo de nuevo.", "error", 8000);
+    return false;
+  } finally {
+    if (NOTICIA_ABRIENDOSE) { NOTICIA_ABRIENDOSE = false; }
+    while (SESION_NOTICIA.pausas) SESION_NOTICIA.reanudar();
+    EOFBorradores.refrescar();
+  }
+}
+
+async function cargarNoticiaEnFormulario(a, turno) {
   // Bloqueo de edición simultánea: si otra persona la tiene abierta, no se abre (ver módulo 26).
-  if (typeof gestionarBloqueoAlAbrirNoticia === "function" && !(await gestionarBloqueoAlAbrirNoticia(a.id))) return;
+  if (typeof gestionarBloqueoAlAbrirNoticia === "function" && !(await gestionarBloqueoAlAbrirNoticia(a.id))) return false;
   // "a" viene normalmente de ARTICULOS_CACHE, que se rellena con el listado
   // optimizado (/api/articles?admin=1): esa consulta, para no cargar el
   // HTML entero de las 4 traducciones en cada noticia del listado, NO trae
@@ -6937,15 +7203,31 @@ async function editarArticulo(a) {
   // aquí se pide siempre el artículo completo (SELECT * en
   // GET /api/articles/:id) antes de pintar el formulario, y solo se cae
   // de vuelta al objeto recortado si esa petición fallara por lo que sea.
+  // Si no llega, NO se abre: con la versión recortada, al guardar se perderían las traducciones.
+  let articuloCompleto = null;
   try {
-    const { article: articuloCompleto } = await apiFetch(`/api/articles/${a.id}`);
-    if (articuloCompleto) {
-      a = articuloCompleto;
-      ARTICULOS_CACHE[a.id] = a;
-    }
+    ({ article: articuloCompleto } = await apiFetch(`/api/articles/${a.id}`));
   } catch (err) {
-    console.error("No se pudo cargar el artículo completo para editar, se usa la versión de la lista:", err);
+    ULTIMO_FALLO_ABRIR_NOTICIA = (err && err.status) || 0;
+    console.error("No se pudo cargar el artículo completo para editar:", err);
   }
+  if (turno !== TURNO_ABRIR_NOTICIA || !articuloCompleto) {
+    dejarBloqueoComoEstaba();
+    if (!articuloCompleto) {
+      EOF.toast(ULTIMO_FALLO_ABRIR_NOTICIA === 404
+        ? "Esta noticia ya no existe en la web."
+        : "No se ha podido cargar la noticia completa, así que no se abre para no perder datos. Inténtalo de nuevo en unos segundos.", "error", 8000);
+    }
+    return false;
+  }
+  a = articuloCompleto;
+  ARTICULOS_CACHE[a.id] = a;
+  NOTICIA_SERVIDOR_AL_ABRIR = { id: String(a.id), updated_at: a.updated_at || "", texto: textoServidorNoticia(a) };
+  // Última copia de lo que hubiera en el formulario (se ha podido seguir escribiendo mientras cargaba) y, desde
+  // aquí hasta el final, no se guardan copias ni se deja guardar: el formulario tiene datos de dos noticias.
+  conservarAntesDeCambiar(SESION_NOTICIA);
+  SESION_NOTICIA.pausar();
+  NOTICIA_ABRIENDOSE = true;
   document.querySelector('.tabs button[data-tab="noticias"]').click();
   document.querySelector('#panel-noticias .subtabs button[data-subtab="nueva"]').click();
   document.getElementById("articleId").value = a.id;
@@ -6998,6 +7280,7 @@ async function editarArticulo(a) {
   actualizarVisibilidadFichaTecnica();
   actualizarClubAutomatico();
   await cargarAutoresSelect(a.autor_id || USER.id, a.coautor_id || "");
+  if (turno !== TURNO_ABRIR_NOTICIA) return false; // se canceló mientras cargaba: el formulario ya está vacío
   poblarCategoriaSegunAutor(a.autor_id || USER.id, a.categoria);
   // poblarCategoriaSegunAutor ya deja las opciones del picker acordes al
   // autor y a la categoría principal (ver arriba); aquí solo falta
@@ -7040,8 +7323,7 @@ async function editarArticulo(a) {
   resetTweets(tweetsGuardados);
   const imagenesSinCollage = imagenesGuardadas.filter((v) => !(v && typeof v === "object" && (v.tipo === "tweet" || v.tipo === "video" || (v.grupo && ["collage", "inicio", "galeria"].includes(v.posicion)))));
   resetImagenes(imagenesSinCollage, a.imagen_url || "");
-  resetGaleriaArticulo(a.id);
-  cargarResultadosSelect(a.resultado_id || "");
+  apuntarCargaFormularioNoticia([resetGaleriaArticulo(a.id), cargarResultadosSelect(a.resultado_id || "")]);
   contenidoEditor.innerHTML = sanearHtmlContenido(a.contenido || "");
   actualizarContadorCaracteres();
   resetTraducciones(a);
@@ -7086,6 +7368,7 @@ async function editarArticulo(a) {
   SNAPSHOT_ARTICULO_ORIGINAL = snapshotFormularioArticulo();
   actualizarBloqueAlineacionesArticulo(a.id);
   reiniciarPreview(); // se deja de reenviar en vivo a la pestaña de preview: era de otra noticia
+  return true;
 }
 
 async function eliminarArticulo(id) {
@@ -7956,18 +8239,9 @@ actualizarCampoFlashscoreYUbicacion();
 actualizarCampoRetrasado();
 
 // ---------- AUTOGUARDADO del formulario "Nuevo resultado" ----------
-// A diferencia del borrador de noticias (que solo se guarda en caso de
-// cierre de sesión por inactividad), este autoguardado del formulario de
-// resultados es continuo: guarda en este navegador (localStorage) cada
-// pocos segundos mientras se está rellenando el formulario, y también
-// justo antes de salir de la página (recarga, cierre de pestaña,
-// navegar a otra URL), para no perder el partido a medio meter si algo
-// interrumpe. Solo se guarda si hay contenido real (no vacío); si el
-// formulario está vacío, no se guarda nada y no se muestra ningún aviso
-// al volver. No se aplica cuando se está EDITANDO un resultado ya
-// existente (resultadoId con valor): ese caso ya vive en el servidor, no
-// tiene sentido "recuperar" nada.
-const CLAVE_AUTOGUARDADO_RESULTADO = "eof_autoguardado_resultado";
+// Copia continua en este navegador, igual que las noticias (reglas y lista «Sin guardar» en borradores-seguros.js).
+// Vale tanto para un resultado nuevo como para los cambios sobre uno que ya existe.
+const CLAVE_AUTOGUARDADO_RESULTADO = "eof_autoguardado_resultado"; // hueco único antiguo: solo para importarlo
 
 // Solo se considera que hay algo que guardar si al menos uno de los
 // campos que identifican el partido tiene contenido: equipo local o
@@ -7983,115 +8257,77 @@ function hayTrabajoRealEnFormularioResultado() {
   return Boolean(nombreLocal || nombreVisitante || jornada);
 }
 
-function guardarAutoguardadoResultado() {
-  try {
-    // Si se está editando un resultado ya existente, no autoguardamos:
-    // los cambios en modo edición ya se confirman con el propio botón
-    // "Guardar resultado" de toda la vida, y "recuperar" aquí solo
-    // confundiría (podría pisar ediciones ya guardadas en el servidor).
-    if (document.getElementById("resultadoId").value) {
-      localStorage.removeItem(CLAVE_AUTOGUARDADO_RESULTADO);
-      return;
-    }
-    if (!hayTrabajoRealEnFormularioResultado()) {
-      localStorage.removeItem(CLAVE_AUTOGUARDADO_RESULTADO);
-      return;
-    }
-    // Se guarda el NOMBRE real del equipo (no el valor interno del
-    // picker), igual que hace editarResultado: al recuperar, se le pasa
-    // a poblarSelectsEquipo(nombreLocal, nombreVisitante) y el propio
-    // picker decide solo si ese nombre está en la lista de la
-    // competición o si hay que caer en "Otro equipo".
-    const nombreLocal = rLocalPicker.obtenerValor() === VALOR_OTRO_EQUIPO
-      ? rLocalOtroNombre.value.trim() : (rLocalPicker.obtenerValor() || "");
-    const nombreVisitante = rVisitantePicker.obtenerValor() === VALOR_OTRO_EQUIPO
-      ? rVisitanteOtroNombre.value.trim() : (rVisitantePicker.obtenerValor() || "");
-    const datos = {
-      guardado_en: new Date().toISOString(),
-      competicion: document.getElementById("r_competicion").value,
-      grupo: document.getElementById("r_grupo").value,
-      jornada: document.getElementById("r_jornada").value,
-      fecha: document.getElementById("r_fecha").value,
-      estado: document.getElementById("r_estado").value,
-      ubicacion: rUbicacion.value,
-      fecha_retrasado: document.getElementById("r_fecha_retrasado").value,
-      flashscore: rFlashscore.value,
-      nombre_local: nombreLocal,
-      nombre_visitante: nombreVisitante,
-      goles_local: rGolesLocal.value,
-      goles_visitante: rGolesVisitante.value,
-    };
-    localStorage.setItem(CLAVE_AUTOGUARDADO_RESULTADO, JSON.stringify(datos));
-  } catch (err) {
-    console.error("No se ha podido autoguardar el resultado:", err);
-  }
+function leerFormularioResultado() {
+  // Se guarda el NOMBRE real del equipo (no el valor interno del picker), igual que hace editarResultado: al
+  // recuperar se le pasa a poblarSelectsEquipo() y el picker decide si está en la lista o si es "Otro equipo".
+  const nombre = (picker, otro) => (picker.obtenerValor() === VALOR_OTRO_EQUIPO ? otro.value.trim() : (picker.obtenerValor() || ""));
+  const val = (id) => document.getElementById(id).value;
+  return {
+    resultadoId: val("resultadoId"),
+    competicion: val("r_competicion"),
+    grupo: val("r_grupo"),
+    jornada: val("r_jornada"),
+    fecha: val("r_fecha"),
+    estado: val("r_estado"),
+    ubicacion: rUbicacion.value,
+    fecha_retrasado: val("r_fecha_retrasado"),
+    flashscore: rFlashscore.value,
+    nombre_local: nombre(rLocalPicker, rLocalOtroNombre),
+    nombre_visitante: nombre(rVisitantePicker, rVisitanteOtroNombre),
+    goles_local: rGolesLocal.value,
+    goles_visitante: rGolesVisitante.value,
+  };
 }
-
-// Guardado periódico mientras el formulario de resultados está en
-// pantalla (cubre el caso de que el navegador se cierre de golpe sin
-// disparar beforeunload, p.ej. al perder la luz o forzar el cierre).
-setInterval(guardarAutoguardadoResultado, 8000);
-// Guardado inmediato justo antes de salir de la página, por si acaso
-// (recarga, cerrar pestaña, navegar a otra URL): así el autoguardado
-// periódico de 8s no deja una ventana en la que se pierda lo último
-// escrito.
-window.addEventListener("beforeunload", guardarAutoguardadoResultado);
-
-// Al entrar en "+ Nuevo resultado", si hay algo autoguardado se ofrece
-// recuperarlo.
-function comprobarAutoguardadoResultado() {
-  let datos;
-  try {
-    const bruto = localStorage.getItem(CLAVE_AUTOGUARDADO_RESULTADO);
-    if (!bruto) return;
-    datos = JSON.parse(bruto);
-  } catch {
-    localStorage.removeItem(CLAVE_AUTOGUARDADO_RESULTADO);
-    return;
-  }
-  if (!datos) return;
-  const fecha = datos.guardado_en ? new Date(datos.guardado_en) : null;
-  const fechaTexto = fecha ? fecha.toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  const descPartido = [datos.nombre_local, datos.nombre_visitante].filter(Boolean).join(" - ") || "(partido sin equipos escritos aún)";
-  EOF.confirmar(
-    `Había un resultado a medio crear que no llegaste a guardar: "${descPartido}" (${fechaTexto}). ¿Quieres recuperarlo?`,
-    { textoConfirmar: "Recuperar", textoCancelar: "Descartar" }
-  ).then((recuperar) => {
-    if (recuperar) {
-      document.getElementById("r_competicion").value = datos.competicion || "hypermotion";
-      actualizarCampoGrupo();
-      if (datos.grupo) document.getElementById("r_grupo").value = datos.grupo;
-      actualizarCampoJornada();
-      if (datos.jornada) document.getElementById("r_jornada").value = datos.jornada;
-      if (datos.fecha) document.getElementById("r_fecha").value = datos.fecha;
-      document.getElementById("r_estado").value = datos.estado || "programado";
-      actualizarBloqueoGoles();
-      actualizarCampoFlashscoreYUbicacion();
-      actualizarCampoRetrasado();
-      if (datos.ubicacion) rUbicacion.value = datos.ubicacion;
-      if (datos.fecha_retrasado) document.getElementById("r_fecha_retrasado").value = datos.fecha_retrasado;
-      if (datos.flashscore) rFlashscore.value = datos.flashscore;
-      // Igual que hace editarResultado: se pasan los NOMBRES a
-      // poblarSelectsEquipo y es el propio picker el que decide si cada
-      // nombre está en la lista de la competición elegida o si hay que
-      // caer en "Otro equipo (no está en la lista)".
-      resetearBloqueOtroEquipo();
-      poblarSelectsEquipo(datos.nombre_local || "", datos.nombre_visitante || "");
-      if (rLocalPicker.obtenerValor() === VALOR_OTRO_EQUIPO) rLocalOtroNombre.value = datos.nombre_local || "";
-      if (rVisitantePicker.obtenerValor() === VALOR_OTRO_EQUIPO) rVisitanteOtroNombre.value = datos.nombre_visitante || "";
-      if (!rGolesLocal.disabled && datos.goles_local) rGolesLocal.value = datos.goles_local;
-      if (!rGolesVisitante.disabled && datos.goles_visitante) rGolesVisitante.value = datos.goles_visitante;
-    }
-    localStorage.removeItem(CLAVE_AUTOGUARDADO_RESULTADO);
-  });
+function tituloCopiaResultado(d) {
+  return [d.nombre_local, d.nombre_visitante].filter(Boolean).join(" - ") || "(partido sin equipos)";
 }
-// Se comprueba ya mismo (la subtab "+ Nuevo resultado" está activa por
-// defecto al entrar al panel) y también cada vez que se vuelve a pulsar
-// el botón "+ Nuevo resultado" desde otra subtab.
-comprobarAutoguardadoResultado();
-document.querySelector('#panel-resultados .subtabs button[data-subtab="resultado"]')?.addEventListener("click", () => {
-  if (!document.getElementById("resultadoId").value) comprobarAutoguardadoResultado();
+const SESION_RESULTADO = EOFBorradores.crearSesion("resultado", {
+  formulario: formResultado,
+  leer: leerFormularioResultado,
+  titulo: tituloCopiaResultado,
+  texto: () => "",
+  articleId: (d) => d.resultadoId,
+  nucleo: (d) => [d.nombre_local, d.nombre_visitante, d.jornada, d.goles_local, d.goles_visitante],
+  hayTrabajo: (d) => !!d.resultadoId || hayTrabajoRealEnFormularioResultado(),
 });
+
+async function restaurarResultado(copia) {
+  const datos = copia.datos;
+  if (datos.resultadoId) {
+    const partido = (await pedirResultadosCompletos()).find((r) => String(r.id) === String(datos.resultadoId));
+    if (!partido) { EOF.toast("Ese partido ya no está en la web. La copia sigue en «Sin guardar».", "error", 8000); return false; }
+    editarResultado(partido); // guarda antes copia de lo que hubiera a medias
+  } else {
+    cancelarEdicionResultado();
+    document.querySelector('.tabs button[data-tab="resultados"]').click();
+    document.querySelector('#panel-resultados .subtabs button[data-subtab="resultado"]').click();
+  }
+  document.getElementById("r_competicion").value = datos.competicion || "hypermotion";
+  actualizarCampoGrupo();
+  if (datos.grupo) document.getElementById("r_grupo").value = datos.grupo;
+  actualizarCampoJornada();
+  document.getElementById("r_jornada").value = datos.jornada || "";
+  if (datos.fecha) document.getElementById("r_fecha").value = datos.fecha;
+  document.getElementById("r_estado").value = datos.estado || "programado";
+  actualizarBloqueoGoles();
+  actualizarCampoFlashscoreYUbicacion();
+  actualizarCampoRetrasado();
+  rUbicacion.value = datos.ubicacion || "";
+  if (datos.fecha_retrasado) document.getElementById("r_fecha_retrasado").value = datos.fecha_retrasado;
+  if (datos.flashscore) rFlashscore.value = datos.flashscore;
+  resetearBloqueOtroEquipo();
+  poblarSelectsEquipo(datos.nombre_local || "", datos.nombre_visitante || "");
+  if (rLocalPicker.obtenerValor() === VALOR_OTRO_EQUIPO) rLocalOtroNombre.value = datos.nombre_local || "";
+  if (rVisitantePicker.obtenerValor() === VALOR_OTRO_EQUIPO) rVisitanteOtroNombre.value = datos.nombre_visitante || "";
+  if (!rGolesLocal.disabled) rGolesLocal.value = datos.goles_local || "";
+  if (!rGolesVisitante.disabled) rGolesVisitante.value = datos.goles_visitante || "";
+  actualizarPreviewResultado();
+  SESION_RESULTADO.adoptar(copia);
+  EOF.toast("Resultado recuperado. Aún no está guardado en la web.", "exito", 6000);
+  return true;
+}
+EOFBorradores.registrarTipo("resultado", { nombre: "Resultado", restaurar: restaurarResultado });
+EOFBorradores.montarAviso(document.getElementById("subtabsResultados"), ["resultado"]);
 
 formResultado.addEventListener("submit", async (e) => {
   if (EOF_ACCIONES_EN_CURSO.has("L6497")) return;
@@ -8172,6 +8408,7 @@ formResultado.addEventListener("submit", async (e) => {
   if ((estadoElegido === "en_juego" || estadoElegido === "finalizado") && (body.goles_local === null || body.goles_visitante === null)) {
     return EOF.toast("Falta el marcador (goles de ambos equipos)", "error");
   }
+  if (id && !(await confirmarMarcadorSinCambios(id, body))) return;
   try {
     let resultadoId = id;
     if (id) {
@@ -8276,10 +8513,8 @@ formResultado.addEventListener("submit", async (e) => {
     const msg = document.getElementById("msgOkResultado");
     msg.style.display = "block";
     setTimeout(() => (msg.style.display = "none"), 2500);
-    // Ya se ha guardado bien en el servidor: se descarta el autoguardado
-    // local, si no la próxima vez que se abra "+ Nuevo resultado" se
-    // ofrecería "recuperar" un partido que ya está guardado.
-    localStorage.removeItem(CLAVE_AUTOGUARDADO_RESULTADO);
+    // Ya se ha guardado bien en el servidor: se borra la copia local de este partido (y solo la de este).
+    SESION_RESULTADO.confirmado();
 
     // Si el resultado se ha creado/editado desde el modal abierto desde
     // el editor de noticias (opción "+ Nuevo resultado…" del
@@ -8308,6 +8543,7 @@ formResultado.addEventListener("submit", async (e) => {
       rEstado.value = previo.estado;
       rEstado.dispatchEvent(new Event("change", { bubbles: true }));
       document.getElementById("r_seguir").checked = true;
+      SESION_RESULTADO.empezar();
       document.getElementById("r_local_picker").scrollIntoView({ block: "center", behavior: "smooth" });
       EOF.toast("Resultado creado. Elige los equipos del siguiente", "exito");
       return;
@@ -8330,6 +8566,7 @@ formResultado.addEventListener("submit", async (e) => {
 });
 
 function cancelarEdicionResultado() {
+  conservarAntesDeCambiar(SESION_RESULTADO);
   formResultado.reset();
   document.getElementById("resultadoId").value = "";
   dpLimpiar();
@@ -8351,6 +8588,7 @@ function cancelarEdicionResultado() {
   EVENTOS_PARTIDO_RESULTADO_ID = null;
   cancelarEdicionEvento();
   cancelarEdicionTandaPenaltis();
+  SESION_RESULTADO.empezar();
 }
 
 // ---------- PANEL MINUTO A MINUTO: acceso ----------
@@ -8745,7 +8983,7 @@ async function reprogramarPartidoAnulado(r) {
     try {
       await apiFetch(`/api/results/${r.id}`, {
         method: "PUT",
-        body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(r), fecha_partido: dato.fecha_partido, estado: "programado" }),
+        body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(await resultadoAlDia(r.id)), fecha_partido: dato.fecha_partido, estado: "programado" }),
       });
       try { sessionStorage.removeItem(CLAVE_CACHE_ANULADOS); } catch (e) {}
       EOF.toast("Partido reprogramado: vuelve a «Por jugar».", "exito");
@@ -8946,12 +9184,12 @@ document.getElementById("buscadorResultados")?.addEventListener("input", () => {
 });
 
 document.getElementById("filtroCompeticionResultados")?.addEventListener("change", (ev) => {
-  localStorage.setItem(CLAVE_FILTRO_COMPETICION_RESULTADOS, ev.target.value);
+  guardarPreferenciaLocal(CLAVE_FILTRO_COMPETICION_RESULTADOS, ev.target.value);
   // Cambiar de competición puede dejar seleccionado un equipo que no
   // juega en ella, así que se recalcula la lista de equipos disponibles
   // antes de repintar.
   poblarFiltroEquipoResultados();
-  localStorage.setItem(CLAVE_FILTRO_EQUIPO_RESULTADOS, document.getElementById("filtroEquipoResultados")?.value || "");
+  guardarPreferenciaLocal(CLAVE_FILTRO_EQUIPO_RESULTADOS, document.getElementById("filtroEquipoResultados")?.value || "");
   RESULTADOS_PAGINA_ACTUAL = 1;
   pintarListaResultados();
 });
@@ -9002,7 +9240,7 @@ document.getElementById("btnVerAnulados")?.addEventListener("click", () => {
 });
 
 document.getElementById("filtroEquipoResultados")?.addEventListener("change", (ev) => {
-  localStorage.setItem(CLAVE_FILTRO_EQUIPO_RESULTADOS, ev.target.value);
+  guardarPreferenciaLocal(CLAVE_FILTRO_EQUIPO_RESULTADOS, ev.target.value);
   RESULTADOS_PAGINA_ACTUAL = 1;
   pintarListaResultados();
 });
@@ -9344,6 +9582,8 @@ document.addEventListener("click", (e) => {
 });
 
 function editarResultado(r) {
+  conservarAntesDeCambiar(SESION_RESULTADO);
+  RESULTADO_AL_ABRIR = { id: r.id, marcador: MARCADOR_DE(r) };
   // Se guarda el resultado completo (estado, cronómetro...) para poder
   // reutilizar aquí, desde fuera del panel de Minuto a Minuto, las
   // mismas acciones que tocan el cronómetro/estado del partido al
@@ -9446,6 +9686,7 @@ function editarResultado(r) {
   btnMaM.onclick = () => abrirPanelMinutoAMinuto(r.id);
 
   window.scrollTo(0, 0);
+  SESION_RESULTADO.empezar();
 }
 
 // ---------- RESULTADOS: goles y tarjetas del partido ----------
@@ -10107,7 +10348,7 @@ async function confirmarResultadoSinCubrir(r) {
   try {
     await apiFetch(`/api/results/${r.id}`, {
       method: "PUT",
-      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(r), goles_local: dato.goles_local, goles_visitante: dato.goles_visitante, estado: "finalizado" }),
+      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(await resultadoAlDia(r.id)), goles_local: dato.goles_local, goles_visitante: dato.goles_visitante, estado: "finalizado" }),
     });
     EOF.toast(`Resultado confirmado: ${dato.goles_local} - ${dato.goles_visitante}`, "exito");
     cargaListaResultados();
@@ -10135,6 +10376,30 @@ async function eliminarResultado(id) {
 // resto de campos (equipos, competición...) al mandar solo el cambio de
 // estado. Igual que cuerpoResultadoActualParaPut() en minuto-a-minuto.js,
 // pero partiendo de la fila del listado en vez del panel MAM.
+// El listado puede llevar minutos abierto. Como el guardado manda el partido entero, hacerlo con esos datos devolvía el
+// marcador a como estaba (p. ej. anular o retrasar mientras otra persona metía goles). Se parte de lo que hay ahora;
+// si no se puede leer, no se guarda a ciegas.
+async function resultadoAlDia(id) {
+  const { resultado } = await apiFetch(`/api/results/${id}`);
+  if (!resultado || !resultado.equipo_local) throw new Error("no se ha podido leer el partido. Inténtalo de nuevo.");
+  return resultado;
+}
+// Lo que había en la web al abrir un partido en el formulario, para saber si alguien lo cambia mientras tanto.
+var RESULTADO_AL_ABRIR = null;
+const MARCADOR_DE = (r) => JSON.stringify([r.estado, r.goles_local ?? null, r.goles_visitante ?? null]);
+async function confirmarMarcadorSinCambios(id, body) {
+  const antes = RESULTADO_AL_ABRIR;
+  if (!antes || String(antes.id) !== String(id)) return true;
+  let ahora;
+  try { ahora = await resultadoAlDia(id); } catch { return true; } // sin comprobar no se bloquea: el guardado dirá
+  const actual = MARCADOR_DE(ahora);
+  if (actual === antes.marcador || actual === MARCADOR_DE(body)) return true;
+  const texto = (r) => `${r.goles_local ?? "–"} - ${r.goles_visitante ?? "–"} (${ETIQUETA_ESTADO_COPIA[r.estado] || r.estado})`;
+  return EOF.confirmar(`Alguien ha actualizado este partido mientras lo tenías abierto. Ahora en la web: ${texto(ahora)}. Tú vas a guardar: ${texto(body)}. ¿Guardar lo tuyo?`,
+    { textoConfirmar: "Guardar lo mío", textoCancelar: "No guardar todavía", peligroso: true });
+}
+const ETIQUETA_ESTADO_COPIA = { programado: "por jugar", en_juego: "en juego", finalizado: "finalizado", retrasado: "retrasado", anulado: "anulado", cancelado: "cancelado" };
+
 function cuerpoResultadoParaPutDesdeLista(r) {
   return {
     competicion: r.competicion, grupo: r.grupo || null, jornada: r.jornada,
@@ -10171,7 +10436,7 @@ async function retrasarPartidoDesdeLista(r) {
   try {
     await apiFetch(`/api/results/${r.id}`, {
       method: "PUT",
-      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(r), estado: "retrasado", fecha_partido_retrasado: fechaPartidoRetrasado }),
+      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(await resultadoAlDia(r.id)), estado: "retrasado", fecha_partido_retrasado: fechaPartidoRetrasado }),
     });
     EOF.toast(`Partido marcado como retrasado a las ${nuevaHora.trim()}`, "exito");
     cargaListaResultados();
@@ -10262,7 +10527,7 @@ async function actualizarEstadoCronometroDesdeEventoResultado(tipo) {
   const cambiarEstado = async (estado, extra = {}) => {
     await apiFetch(`/api/results/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(EVENTOS_PARTIDO_RESULTADO_OBJ), estado, ...extra }),
+      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(await resultadoAlDia(id)), estado, ...extra }),
     });
     EVENTOS_PARTIDO_RESULTADO_OBJ.estado = estado;
   };
@@ -10398,7 +10663,7 @@ async function anularPartidoDesdeLista(r) {
     }
     await apiFetch(`/api/results/${r.id}`, {
       method: "PUT",
-      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(r), estado: "anulado" }),
+      body: JSON.stringify({ ...cuerpoResultadoParaPutDesdeLista(await resultadoAlDia(r.id)), estado: "anulado" }),
     });
     EOF.toast("Partido marcado como anulado", "exito");
     cargaListaResultados();
@@ -10416,7 +10681,9 @@ let redesCargadasUnaVez = false;
 async function cargaRedesSociales() {
   if (redesCargadasUnaVez) return; // ya están cargadas en el formulario
   try {
-    const { redes = {} } = await apiFetch(`/api/settings`);
+    const { redes } = await apiFetch(`/api/settings`);
+    if (!redes || typeof redes !== "object") throw new Error("la web no ha respondido bien. Vuelve a abrir esta pestaña.");
+    document.getElementById("errRedes").style.display = "none";
     CAMPOS_REDES.forEach((key) => {
       const input = document.getElementById(`red_${key}`);
       if (input) input.value = redes[key] || "";
@@ -10436,6 +10703,12 @@ if (formRedes) {
     const errMsg = document.getElementById("errRedes");
     msgOk.style.display = "none";
     errMsg.style.display = "none";
+    // Sin haber cargado las actuales, los campos vacíos borrarían las redes de toda la web.
+    if (!redesCargadasUnaVez) {
+      errMsg.textContent = "Todavía no se han cargado las redes actuales, así que no se guarda para no borrarlas. Vuelve a abrir esta pestaña e inténtalo otra vez.";
+      errMsg.style.display = "block";
+      return;
+    }
 
     const redes = {};
     CAMPOS_REDES.forEach((key) => {
@@ -10504,6 +10777,30 @@ function aplicarPermisoFormularioEquipoInfo(club) {
   aviso.textContent = bloqueado
     ? `Esta ficha solo puede editarla quien la creó${ficha.autor_nombre ? " (" + ficha.autor_nombre + ")" : ""}.`
     : "";
+}
+
+// Trae la ficha de un club. Mientras llega (o si falla) no se puede guardar: con los campos vacíos se borraría la
+// ficha, y con los del club anterior se guardarían los datos de uno en otro.
+var EQUIPO_INFO_LISTO = ""; // club cuya ficha está de verdad en el formulario
+var EQUIPO_INFO_TURNO = 0;
+async function cargarFichaEquipoInfo(club) {
+  const turno = ++EQUIPO_INFO_TURNO;
+  const errMsg = document.getElementById("errEquipoInfo");
+  EQUIPO_INFO_LISTO = "";
+  if (errMsg) errMsg.style.display = "none";
+  pintarFormularioEquipoInfo(club ? { club } : null);
+  if (!club) return;
+  try {
+    const r = await apiFetch(`/api/club-info?club=${encodeURIComponent(club)}`);
+    if (turno !== EQUIPO_INFO_TURNO) return; // ya se ha elegido otro club
+    if (!r || !("info" in r)) throw new Error("respuesta incompleta");
+    pintarFormularioEquipoInfo(r.info || { club });
+    EQUIPO_INFO_LISTO = club;
+  } catch (err) {
+    if (turno !== EQUIPO_INFO_TURNO || !errMsg) return;
+    errMsg.textContent = "No se ha podido cargar la ficha de este club, así que no se puede guardar para no borrarla. Vuelve a elegirlo.";
+    errMsg.style.display = "block";
+  }
 }
 
 function pintarFormularioEquipoInfo(info) {
@@ -10669,21 +10966,12 @@ document.getElementById("listaEquiposInfo")?.addEventListener("click", (e) => {
   if (!club) return;
   const select = document.getElementById("equipoInfoClub");
   select.value = club;
-  apiFetch(`/api/club-info?club=${encodeURIComponent(club)}`)
-    .then(({ info }) => pintarFormularioEquipoInfo(info || { club }))
-    .catch(() => {});
+  cargarFichaEquipoInfo(club);
   document.getElementById("subpanel-equipos").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 document.getElementById("equipoInfoClub")?.addEventListener("change", async (e) => {
-  const club = e.target.value;
-  if (!club) { pintarFormularioEquipoInfo(null); return; }
-  try {
-    const { info } = await apiFetch(`/api/club-info?club=${encodeURIComponent(club)}`);
-    pintarFormularioEquipoInfo(info || { club });
-  } catch (err) {
-    pintarFormularioEquipoInfo({ club });
-  }
+  await cargarFichaEquipoInfo(e.target.value);
 });
 
 const formEquipoInfo = document.getElementById("formEquipoInfo");
@@ -10697,6 +10985,11 @@ if (formEquipoInfo) {
 
     const club = document.getElementById("equipoInfoClub").value;
     if (!club) { errMsg.textContent = "Selecciona un club"; errMsg.style.display = "block"; return; }
+    if (EQUIPO_INFO_LISTO !== club) {
+      errMsg.textContent = "La ficha de este club aún no se ha cargado. Espera un momento o vuelve a elegirlo.";
+      errMsg.style.display = "block";
+      return;
+    }
 
     // Un solo envío a la vez: un doble toque no debe duplicar la propuesta
     const btnEnviar = formEquipoInfo.querySelector('button[type="submit"]');
@@ -12014,10 +12307,11 @@ iniciarSeguridad2fa();
 // Rellena el formulario "Mis datos" con la biografía, foto y redes que
 // ya tuviera guardadas (el JWT no las lleva, solo lo básico, así que se
 // piden aparte).
-async function cargarMiPerfilCompleto() {
+var MI_PERFIL_CARGADO = false; // sin esto a true no se guarda: los campos vacíos borrarían biografía, foto y redes
+async function cargarMiPerfilCompleto(intento = 1) {
   try {
     const { user, articulos_propios } = await apiFetch(`/api/me/perfil`);
-    if (!user) return;
+    if (!user) throw new Error("respuesta sin perfil");
     document.getElementById("perfil_cargo").value = user.cargo || "";
     document.getElementById("perfil_ciudad").value = user.ciudad || "";
     // Noticia destacada: opciones = sus noticias publicadas más recientes (textContent, nunca HTML).
@@ -12052,10 +12346,11 @@ async function cargarMiPerfilCompleto() {
     document.getElementById("perfil_threads").value = redes.threads || "";
     document.getElementById("perfil_facebook").value = redes.facebook || "";
     document.getElementById("perfil_web").value = redes.web || "";
+    MI_PERFIL_CARGADO = true;
   } catch (err) {
-    // Si falla, el formulario se queda con nombre/correo del inicio de
-    // sesión y el resto de campos en blanco; la persona puede rellenarlos
-    // igualmente sin perder nada.
+    // El formulario se queda en blanco: se reintenta y, hasta que cargue, no se deja guardar.
+    console.warn("No se ha podido cargar el perfil:", err && err.message);
+    if (intento < 5) setTimeout(() => { if (!MI_PERFIL_CARGADO) cargarMiPerfilCompleto(intento + 1); }, 4000 * intento);
   }
 }
 
@@ -12167,7 +12462,12 @@ if (formPerfil) {
     msgOk.style.display = "none";
     errMsg.style.display = "none";
 
-const nombre = document.getElementById("perfil_nombre").value.trim();
+    if (!MI_PERFIL_CARGADO) {
+      errMsg.textContent = "Tus datos aún no se han cargado, así que no se guarda para no borrar tu biografía, foto y redes. Espera unos segundos o recarga la página.";
+      errMsg.style.display = "block";
+      return;
+    }
+    const nombre = document.getElementById("perfil_nombre").value.trim();
     const email = document.getElementById("perfil_email").value.trim();
     const avatar_url = document.getElementById("perfil_avatar").value.trim();
     const avatar_foco = EOF_FOCO.texto(document.getElementById("perfil_avatar_foco").value);
@@ -15204,6 +15504,9 @@ async function quitarDeGaleriaPartido(idEnlace) {
 // una copia plana en el momento de añadir, no un enlace en vivo: si
 // luego se suben más fotos a la galería del partido, no aparecen solas
 // en noticias que ya se guardaron, hay que volver a abrir este selector.
+// false = no se ha podido cargar la galería que ya tenía la noticia. Entonces NO se manda al guardar: mandarla vacía
+// le borraría las fotos (el servidor conserva la que hay si el campo no viaja).
+var GALERIA_ARTICULO_FIABLE = true;
 let GALERIA_ARTICULO_ACTUAL = []; // [{media_id, cloudinary_url, titulo, tipo, autor_nombre}, ...] en orden
 let GALERIA_ARTICULO_PARTIDO_CACHE = []; // galería del partido vinculado, para el modal
 let SELECCION_MODAL_GALERIA_ARTICULO = new Set();
@@ -15261,9 +15564,12 @@ function quitarDeGaleriaArticulo(indice) {
 // para editarla, igual que resetImagenes() para las fotos del texto.
 async function resetGaleriaArticulo(articleId) {
   GALERIA_ARTICULO_ACTUAL = [];
+  GALERIA_ARTICULO_FIABLE = !articleId; // con una noticia existente, solo lo es si llega la del servidor
   if (articleId) {
     try {
-      const { media = [] } = await apiFetch(`/api/articles/${articleId}/media`);
+      const { media } = await apiFetch(`/api/articles/${articleId}/media`);
+      if (!Array.isArray(media)) throw new Error("respuesta sin galería");
+      GALERIA_ARTICULO_FIABLE = true;
       GALERIA_ARTICULO_ACTUAL = media.map((m) => ({
         media_id: m.media_id, cloudinary_url: m.cloudinary_url, titulo: m.titulo, tipo: m.tipo, autor_nombre: m.autor_nombre,
         portada_segundo: m.portada_segundo, portada_foco: m.portada_foco,
@@ -23036,13 +23342,13 @@ document.getElementById("ccBody")?.addEventListener("click", async (ev) => {
 // haya tocado nada, disparando un falso "cambios sin guardar" nada más
 // entrar. Se espera a que termine antes de tomar el snapshot para
 // evitar ese falso positivo.
+empezarSesionNoticia();
 cargarAutoresSelect(USER.id).finally(() => {
+  // Si mientras tanto se ha abierto una noticia o se ha recuperado una copia, su referencia no se toca.
+  if (document.getElementById("articleId").value || SESION_NOTICIA.sucio()) return;
   SNAPSHOT_ARTICULO_ORIGINAL = snapshotFormularioArticulo();
 });
 
-// Si la sesión anterior se cerró por inactividad mientras se escribía
-// una noticia, se ofrece recuperar ese borrador guardado en local.
-comprobarBorradorLocalDeEmergencia();
 
 // ---------- ALINEACIONES ----------
 // Editor visual de un once inicial sobre un campo de fútbol, reutilizado
@@ -23503,6 +23809,7 @@ document.getElementById("btnAnadirSuplenteAlineacion").addEventListener("click",
 // tarjeta «Local»/«Visitante» de un partido.
 function abrirEditorAlineacion(contexto, alineacionExistente, equipoInicial) {
   const modal = document.getElementById("modalAlineacion");
+  conservarAntesDeCambiar(SESION_ALINEACION);
   document.getElementById("al_id").value = alineacionExistente?.id || "";
   document.getElementById("al_article_id").value = contexto.articleId || "";
   document.getElementById("al_result_id").value = contexto.resultId || "";
@@ -23544,14 +23851,55 @@ function abrirEditorAlineacion(contexto, alineacionExistente, equipoInicial) {
   cargarUltimasAlineacionesEquipo();
 
   modal.classList.add("abierto");
+  SESION_ALINEACION.empezar();
   // Una alineación nueva se empieza a escribir ya: cursor en el portero.
   if (!alineacionExistente) {
     setTimeout(() => document.querySelector("#alTitularesLista .al-fila .al-nombre-input")?.focus(), 60);
   }
 }
 
+// Copia de la alineación que se está montando (hasta 11 titulares y el banquillo: mucho para perderlo por un clic).
+function leerAlineacionEnEdicion() {
+  const val = (id) => document.getElementById(id)?.value || "";
+  return {
+    abierto: document.getElementById("modalAlineacion").classList.contains("abierto"),
+    id: val("al_id"), article_id: val("al_article_id"), result_id: val("al_result_id"),
+    equipo: nombreEquipoAlineacionElegido() || "", formacion: val("al_formacion"), pegado: val("alPegarTexto"),
+    jugadores: ALINEACION_EDITOR.jugadores.map((j) => ({ ...j, titular: true })).concat(ALINEACION_EDITOR.suplentes.map((j) => ({ ...j, titular: false }))),
+  };
+}
+const nombresAlineacion = (d) => d.jugadores.map((j) => (j.nombre || "").trim()).filter(Boolean);
+const SESION_ALINEACION = EOFBorradores.crearSesion("alineacion", {
+  formulario: () => document.getElementById("modalAlineacion"),
+  leer: leerAlineacionEnEdicion,
+  titulo: (d) => `${d.equipo || "Equipo sin elegir"} · ${nombresAlineacion(d).length} jugadores`,
+  texto: (d) => nombresAlineacion(d).join(" "),
+  articleId: (d) => d.id,
+  nucleo: (d) => [d.equipo, d.formacion, d.pegado, d.jugadores],
+  hayTrabajo: (d) => d.abierto && (nombresAlineacion(d).length > 0 || d.pegado.trim().length > 20),
+});
+EOFBorradores.registrarTipo("alineacion", {
+  nombre: "Alineación",
+  restaurar: async (copia) => {
+    const d = copia.datos;
+    abrirEditorAlineacion({ articleId: d.article_id, resultId: d.result_id }, { id: d.id, equipo: d.equipo, formacion: d.formacion, jugadores: d.jugadores });
+    if (!d.id) {
+      document.getElementById("btnEliminarAlineacion").style.display = "none";
+      document.getElementById("alineacionModalTitulo").textContent = `Nueva alineación · ${d.equipo || "sin equipo"}`;
+    }
+    if (d.pegado) { document.getElementById("alPegarTexto").value = d.pegado; document.getElementById("alPegarWrap").style.display = ""; }
+    SESION_ALINEACION.adoptar(copia);
+    EOF.toast("Alineación recuperada. Aún no está guardada en la web.", "exito", 6000);
+    return true;
+  },
+});
+
 function cerrarModalAlineacion() {
+  const habia = SESION_ALINEACION.sucio();
+  conservarAntesDeCambiar(SESION_ALINEACION);
+  if (habia) EOF.toast("La alineación no se ha guardado en la web, pero la tienes en «Sin guardar», en Inicio.", "info", 7000);
   document.getElementById("modalAlineacion").classList.remove("abierto");
+  SESION_ALINEACION.empezar();
 }
 
 function nombreEquipoAlineacionElegido() {
@@ -23599,6 +23947,7 @@ document.getElementById("btnGuardarAlineacion").addEventListener("click", async 
     } else {
       await apiFetch(`/api/alineaciones`, { method: "POST", body: JSON.stringify(body) });
     }
+    SESION_ALINEACION.confirmado();
     cerrarModalAlineacion();
     if (body.article_id) cargarAlineacionesArticulo(body.article_id);
     if (body.result_id) cargarAlineacionesResultado(body.result_id);
@@ -23626,6 +23975,7 @@ document.getElementById("btnEliminarAlineacion").addEventListener("click", async
   const resultId = document.getElementById("al_result_id").value;
   try {
     await apiFetch(`/api/alineaciones/${id}`, { method: "DELETE" });
+    SESION_ALINEACION.confirmado();
     cerrarModalAlineacion();
     if (articleId) cargarAlineacionesArticulo(articleId);
     if (resultId) cargarAlineacionesResultado(resultId);
@@ -23901,7 +24251,7 @@ const NOMBRE_PLANTILLA_COLLAGE = {
 
 // Los collages ya guardados se mantienen aparte de "imagenesLista"
 // mientras se edita la noticia (no son filas normales de foto): cada
-// collage es { grupo, plantilla, trasParrafo, fotos: [{url, foco, credito}, ...] }.
+// collage es { grupo, plantilla, trasParrafo, fotos: [{url, foco, credito, pie}, ...] }.
 // (COLLAGES_ARTICULO y COLLAGE_EDITOR ya están declaradas arriba del
 // todo del archivo, junto a RESULTADOS_CACHE — ver comentario allí.)
 
@@ -23948,6 +24298,7 @@ function pintarFotosCollageEditor() {
             <button type="button" class="btn-subir-imagen" title="Subir foto desde el dispositivo" aria-label="Subir foto desde el dispositivo">${iconoSubirImagen()}</button>
             <input type="file" class="input-imagen-archivo" accept="image/*" hidden>
           </div>
+          ${campoPieFotoHTML(f.pie)}
           <div class="fila-imagen-credito">
             <input type="text" class="imagen-credito-input" placeholder="Crédito de la foto (opcional)" value="${f.credito ? escapeHtml(f.credito) : ""}">
           </div>
@@ -23968,6 +24319,7 @@ function pintarFotosCollageEditor() {
         url: urlInput.value.trim(),
         foco: "50% 50%",
         credito: creditoInput.value.trim() || undefined,
+        pie: leerPieFoto(fila.querySelector(".imagen-pie-input")) || undefined,
       };
     }
     urlInput.addEventListener("input", () => {
@@ -23977,6 +24329,7 @@ function pintarFotosCollageEditor() {
       guardarFoto();
     });
     creditoInput.addEventListener("input", guardarFoto);
+    fila.querySelector(".imagen-pie-input").addEventListener("input", guardarFoto);
     btnSubir.addEventListener("click", () => inputArchivo.click());
     inputArchivo.addEventListener("change", async () => {
       const file = inputArchivo.files[0];
@@ -24127,6 +24480,7 @@ function collagesArticuloAImagenes() {
         grupo: c.grupo,
         plantilla: c.plantilla,
         credito: f.credito || undefined,
+        pie: f.pie || undefined,
       };
       // "trasParrafo" solo tiene sentido cuando el collage va dentro
       // del texto; al inicio o en la galería no se usa.
@@ -24157,7 +24511,7 @@ function collagesDesdeImagenes(imagenes) {
       plantilla: fotos[0].plantilla || "2-horizontal",
       posicion: fotos[0].posicion || "collage",
       trasParrafo: fotos[0].trasParrafo || 1,
-      fotos: fotos.map((f) => ({ url: f.url, foco: f.foco, credito: f.credito })),
+      fotos: fotos.map((f) => ({ url: f.url, foco: f.foco, credito: f.credito, pie: f.pie })),
     };
   });
 }
@@ -24186,7 +24540,7 @@ function aplicarTemaEnDocumento(nuevo) {
     if (window.EOFTema) { window.EOFTema.fijar(nuevo); return; }
     aplicarTemaEnDocumento(nuevo);
     try {
-      localStorage.setItem("eof_tema", nuevo);
+      guardarPreferenciaLocal("eof_tema", nuevo);
     } catch {}
   });
 })();
@@ -28164,6 +28518,9 @@ function nrActualizarContadores() {
   const cs = document.getElementById("nrContSubtitulo");
   if (t && ct) nrPintarContador(ct, t.value.length, NR_TITULO_MAX);
   if (s && cs) nrPintarContador(cs, s.value.length, NR_SUBTITULO_MAX);
+  const pie = document.getElementById("nrPie");
+  const cp = document.getElementById("nrContPie");
+  if (pie && cp) nrPintarContador(cp, pie.value.length, PIE_FOTO_MAX);
   nrActualizarPreview();
 }
 
@@ -28231,13 +28588,52 @@ function nrIrTab(nombre) {
   document.querySelectorAll("[data-nr-pane]").forEach((p) => { p.hidden = p.dataset.nrPane !== nombre; });
 }
 
+const SESION_RAPIDA = EOFBorradores.crearSesion("rapida", {
+  formulario: () => document.getElementById("formNoticiaRapida"),
+  leer: () => {
+    const val = (id) => (document.getElementById(id) || {}).value || "";
+    return { id: val("nrId"), titulo: val("nrTitulo"), subtitulo: val("nrSubtitulo"), imagen: val("nrImagenUrl"), foco: val("nrImagenFoco"), pie: val("nrPie") };
+  },
+  titulo: (d) => d.titulo || d.subtitulo,
+  texto: (d) => [d.titulo, d.subtitulo, d.pie].filter(Boolean).join(" ").trim(),
+  articleId: (d) => d.id,
+  nucleo: (d) => d,
+  hayTrabajo: (d) => !!(d.titulo.trim() || d.subtitulo.trim() || d.imagen || d.pie.trim()),
+});
+EOFBorradores.registrarTipo("rapida", {
+  nombre: "Noticia rápida",
+  restaurar: async (copia) => {
+    const d = copia.datos;
+    nrResetFormulario(); // guarda antes copia de lo que hubiera a medias
+    document.querySelector('.tabs button[data-tab="noticias"]').click();
+    document.querySelector('#panel-noticias .subtabs button[data-subtab="noticiasRapidas"]').click();
+    nrIrTab("redactar");
+    const poner = (id, v) => { document.getElementById(id).value = v || ""; };
+    poner("nrId", d.id); poner("nrTitulo", d.titulo); poner("nrSubtitulo", d.subtitulo);
+    poner("nrImagenUrl", d.imagen); poner("nrImagenFoco", d.foco || "50% 50%"); poner("nrPie", d.pie);
+    if (d.id) {
+      document.getElementById("nrFormTitulo").textContent = "Editar noticia rápida";
+      document.getElementById("btnGuardarNoticiaRapida").textContent = "Guardar cambios";
+      document.getElementById("btnCancelarNoticiaRapida").style.display = "";
+      nrMarcarEdicion(d.id);
+    }
+    nrPintarFoto(d.imagen);
+    nrActualizarContadores();
+    SESION_RAPIDA.adoptar(copia);
+    EOF.toast("Noticia rápida recuperada. Aún no está publicada.", "exito", 6000);
+    return true;
+  },
+});
+
 function nrResetFormulario() {
+  conservarAntesDeCambiar(SESION_RAPIDA);
   document.getElementById("nrId").value = "";
   document.getElementById("nrImagenUrl").value = "";
   document.getElementById("nrImagenFoco").value = "50% 50%";
   if (selectorFocoNr) selectorFocoNr.reiniciar();
   document.getElementById("nrTitulo").value = "";
   document.getElementById("nrSubtitulo").value = "";
+  document.getElementById("nrPie").value = "";
   document.getElementById("nrFotoEstado").textContent = "";
   document.getElementById("nrFormTitulo").textContent = "Nueva noticia rápida";
   document.getElementById("btnGuardarNoticiaRapida").textContent = "Publicar noticia rápida";
@@ -28245,6 +28641,7 @@ function nrResetFormulario() {
   nrPintarFoto("");
   nrActualizarContadores();
   nrMarcarEdicion(null);
+  SESION_RAPIDA.empezar();
 }
 
 function nrItemHTML(n) {
@@ -28318,18 +28715,21 @@ async function cargaNoticiasRapidas() {
 function nrEditar(id) {
   const n = NR_LISTA.find((x) => Number(x.id) === Number(id));
   if (!n) return;
+  conservarAntesDeCambiar(SESION_RAPIDA);
   nrIrTab("redactar");
   document.getElementById("nrId").value = n.id;
   document.getElementById("nrImagenUrl").value = n.imagen_url;
   document.getElementById("nrImagenFoco").value = n.imagen_foco || "50% 50%";
   document.getElementById("nrTitulo").value = n.titulo;
   document.getElementById("nrSubtitulo").value = n.subtitulo;
+  document.getElementById("nrPie").value = n.pie || "";
   document.getElementById("nrFormTitulo").textContent = "Editar noticia rápida";
   document.getElementById("btnGuardarNoticiaRapida").textContent = "Guardar cambios";
   document.getElementById("btnCancelarNoticiaRapida").style.display = "";
   nrPintarFoto(n.imagen_url);
   nrActualizarContadores();
   nrMarcarEdicion(n.id);
+  SESION_RAPIDA.empezar();
   document.getElementById("formNoticiaRapida").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -28416,6 +28816,7 @@ async function guardarNoticiaRapida(ev) {
     subtitulo: document.getElementById("nrSubtitulo").value.trim(),
     imagen_url: document.getElementById("nrImagenUrl").value.trim(),
     imagen_foco: nrFocoActual(),
+    pie: leerPieFoto(document.getElementById("nrPie")),
   };
   if (!body.imagen_url) { alert("Falta la foto."); return; }
   if (!body.titulo) { alert("Falta el titular."); return; }
@@ -28427,12 +28828,15 @@ async function guardarNoticiaRapida(ev) {
 
   const btn = document.getElementById("btnGuardarNoticiaRapida");
   btn.disabled = true;
+  SESION_RAPIDA.guardar();
+  const enviado = SESION_RAPIDA.nucleo();
   try {
     if (id) {
       await apiFetch(`/api/admin/noticias-rapidas/${id}`, { method: "PUT", body: JSON.stringify(body) });
     } else {
       await apiFetch("/api/admin/noticias-rapidas", { method: "POST", body: JSON.stringify(body) });
     }
+    SESION_RAPIDA.confirmado(enviado);
     nrResetFormulario();
     if (id) nrIrTab("publicadas");
     okEl.style.display = "block";
@@ -28452,6 +28856,7 @@ async function guardarNoticiaRapida(ev) {
   document.querySelectorAll("[data-nr-tab]").forEach((b) => b.addEventListener("click", () => nrIrTab(b.dataset.nrTab)));
   document.getElementById("nrTitulo").addEventListener("input", nrActualizarContadores);
   document.getElementById("nrSubtitulo").addEventListener("input", nrActualizarContadores);
+  document.getElementById("nrPie").addEventListener("input", nrActualizarContadores);
   document.getElementById("btnCancelarNoticiaRapida").addEventListener("click", nrResetFormulario);
 
   const btnSubir = document.getElementById("btnNrSubirFoto");
@@ -29917,7 +30322,8 @@ function perderBloqueoNoticia(bloqueo) {
   if (st.timer) { clearInterval(st.timer); st.timer = null; }
   st.perdido = true;
   const quien = bloqueo && bloqueo.usuario_nombre ? bloqueo.usuario_nombre : "Otra persona";
-  mostrarAvisoBloqueoNoticia(`${quien} ha abierto esta noticia y ya no puedes guardar para no pisar su trabajo. Copia lo que necesites de tu texto y vuelve a cargarla.`, id);
+  const conCopia = SESION_NOTICIA.guardar();
+  mostrarAvisoBloqueoNoticia(`${quien} ha abierto esta noticia y ya no puedes guardar para no pisar su trabajo. ${conCopia ? "Tienes copia de tus cambios en «Sin guardar»." : "Copia lo que necesites de tu texto antes de volver a cargarla."}`, id);
 }
 
 async function latidoBloqueoNoticia() {
@@ -29968,13 +30374,16 @@ window.addEventListener("pagehide", liberarBloqueoNoticiaAlSalir);
 async function gestionarBloqueoAlAbrirNoticia(id) {
   const st = estadoBloqueoNoticia();
   const idPrevio = st.articleId;
-  if (idPrevio && String(idPrevio) !== String(id)) liberarBloqueoEdicionNoticia();
+  // El bloqueo de la noticia que ya estaba abierta se suelta SOLO si se consigue la nueva. Antes se soltaba
+  // primero: si la nueva no se podía abrir, la tuya seguía en pantalla pero sin proteger.
+  BLOQUEO_NOTICIA_PREVIO = { articleId: idPrevio, perdido: st.perdido };
   try {
     await apiFetch(rutaBloqueoNoticia(id), { method: "POST" });
   } catch (err) {
     if (!err || err.status !== 423) {
       // El bloqueo es cooperativo: si el servicio falla (red, tabla...), no se impide editar.
       console.warn("No se pudo reservar el bloqueo de edición:", err && err.message);
+      if (idPrevio && String(idPrevio) !== String(id)) liberarBloqueoEdicionNoticia();
       return true;
     }
     const bloqueo = err.data && err.data.bloqueo;
@@ -29996,8 +30405,22 @@ async function gestionarBloqueoAlAbrirNoticia(id) {
       return false;
     }
   }
+  if (idPrevio && String(idPrevio) !== String(id)) liberarBloqueoEdicionNoticia();
   iniciarLatidoBloqueoNoticia(id);
   return true;
+}
+
+// Se reservó una noticia que al final no se ha abierto: se suelta y se vuelve a reservar la que sigue en pantalla.
+var BLOQUEO_NOTICIA_PREVIO = null;
+function dejarBloqueoComoEstaba() {
+  const enPantalla = document.getElementById("articleId").value;
+  const previo = BLOQUEO_NOTICIA_PREVIO;
+  if (previo && enPantalla && String(previo.articleId) === enPantalla && String(estadoBloqueoNoticia().articleId) === enPantalla) return;
+  liberarBloqueoEdicionNoticia();
+  if (!enPantalla || !previo || String(previo.articleId) !== enPantalla) return;
+  if (previo.perdido) { estadoBloqueoNoticia().articleId = enPantalla; perderBloqueoNoticia(null); return; }
+  iniciarLatidoBloqueoNoticia(enPantalla);
+  latidoBloqueoNoticia();
 }
 
 
@@ -30725,3 +31148,29 @@ async function auditoriaEjecutar({ corregir = false } = {}) {
 
 document.getElementById("auditoriaEjecutar")?.addEventListener("click", () => auditoriaEjecutar());
 document.getElementById("auditoriaCorregir")?.addEventListener("click", () => auditoriaEjecutar({ corregir: true }));
+
+// ---------- Copias sin guardar: se ofrece recuperarlas al entrar ----------
+// Va al final para que todos los formularios estén ya listos (ver borradores-seguros.js).
+SESION_RESULTADO.empezar();
+SESION_RAPIDA.empezar();
+SESION_ALINEACION.empezar();
+// Después de los demás módulos: comunicados aún no está listo y ubicacion-panel.js puede cambiar de pestaña.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(comprobarBorradoresAlEntrar, 0), { once: true });
+else comprobarBorradoresAlEntrar();
+
+// Salir mientras una foto se está subiendo la deja a medias (y la noticia, sin ella).
+window.addEventListener("beforeunload", (e) => {
+  if (SUBIDAS_IMAGEN_EN_CURSO > 0) { e.preventDefault(); e.returnValue = ""; }
+});
+// Si en otra pestaña entra OTRA persona, esta seguiría mostrando a la anterior pero guardaría con la sesión nueva
+// (noticias firmadas o cambios hechos en nombre de otro). Se guarda copia de lo que haya y se recarga.
+window.addEventListener("storage", (e) => {
+  if (e.key !== "eof_user" || !e.newValue || !USER) return;
+  let otro = null;
+  try { otro = JSON.parse(e.newValue); } catch { return; }
+  if (!otro || otro.id == null || String(otro.id) === String(USER.id)) return;
+  EOFBorradores.guardarTodo();
+  document.querySelectorAll("button, input, select, textarea").forEach((el) => { el.disabled = true; });
+  EOF.toast(`En otra pestaña ha entrado ${otro.nombre || "otra persona"}. Esta página se recarga; lo que escribías queda guardado para ${USER.nombre || "tu usuario"}.`, "info", 6000);
+  setTimeout(() => location.reload(), 3000);
+});

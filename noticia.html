@@ -64,6 +64,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="css/foco.css?v=c8652610">
 <link rel="stylesheet" href="css/partido-articulo-mejoras.css?v=88b35855">
 <link rel="stylesheet" href="css/noticia-mejoras.css?v=691b2281">
+<link rel="stylesheet" href="css/pie-foto.css?v=bf1a5b1c">
 <link rel="stylesheet" href="css/google-noticias.css?v=6c845653">
 <link rel="stylesheet" href="css/noticia-programada.css?v=31c8223a">
 <link rel="stylesheet" href="css/aviso-actualizacion.css?v=2b363770">
@@ -642,6 +643,7 @@ let _altFotoContador = 1;
 function altFotoArticulo(f) {
   const propio = f && typeof f.alt === "string" ? f.alt.trim() : "";
   if (propio) return propio;
+  if (f && f.pie) return f.pie; // el pie describe la foto mejor que el titular
   const a = ARTICULO_ACTUAL || {};
   const r = a.resultado;
   const base = (a.tipo === "previa" || a.tipo === "cronica") && r && r.equipo_local && r.equipo_visitante
@@ -654,6 +656,11 @@ function altFotoArticulo(f) {
 function quitarCopyCredito(s) { return String(s || "").replace(/^\s*©\s*/, ""); }
 function creditoFotoHTML(f) {
   return f && f.credito ? `<span class="credito-foto">${escapeHtml(quitarCopyCredito(f.credito))}</span>` : "";
+}
+// Foto suelta de la noticia. Con pie es un <figure> con su <figcaption> (y el crédito dentro); sin pie, como siempre.
+function fotoConPieHTML(img, f) {
+  if (!f || !f.pie) return `<div class="article-img">${img}${creditoFotoHTML(f)}</div>`;
+  return `<figure class="article-img con-pie">${img}<figcaption class="pie-foto"><span class="pie-foto-texto">${escapeHtml(f.pie)}</span>${creditoFotoHTML(f)}</figcaption></figure>`;
 }
 // Reparte las fotos "de posición" (inicio/medio/final) dentro de un texto
 // del cuerpo, intercalándolas entre sus bloques de nivel superior. Se usa
@@ -957,14 +964,14 @@ function collageHTML(fotos) {
   }
   if (fotos.length === 1) {
     const f = fotos[0];
-    return `<div class="article-img">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
+    return fotoConPieHTML(EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" }), f);
   }
   const pedida = fotos[0].plantilla || "2-horizontal";
   const plantilla = FOTOS_POR_PLANTILLA_COLLAGE[pedida] === fotos.length ? pedida : (COLLAGE_PLANTILLA_POR_NUM[fotos.length] || pedida);
   return `
     <div class="article-collage collage-${plantilla}">
       ${fotos.map((f) => `
-        <div class="article-collage-foto">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 700, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`).join("")}
+        <div class="article-collage-foto">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 700, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${f.pie ? `<div class="pie-foto pie-foto-sobre"><span class="pie-foto-texto">${escapeHtml(f.pie)}</span>${creditoFotoHTML(f)}</div>` : creditoFotoHTML(f)}</div>`).join("")}
     </div>`;
 }
 
@@ -998,7 +1005,7 @@ function construirCuerpoConFotos(deTexto, cuerpoOriginal) {
   const fotoHTML = (f) =>
     f.esTweet
       ? tweetEmbedHTML(f)
-      : `<div class="article-img">${EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" })}${creditoFotoHTML(f)}</div>`;
+      : fotoConPieHTML(EOF_FOCO.img({ src: fotoOptimizada(f.url, 780, f.credito), alt: altFotoArticulo(f), foco: f.foco, fallback: "" }), f);
   // Bloque a insertar al principio de todo: primero las fotos sueltas de
   // "inicio" (comportamiento clásico), luego los collages marcados como
   // "inicio" (un collage entero, no fotos sueltas).
@@ -1743,11 +1750,7 @@ function renderizaArticulo(article) {
       </div>
       ${!ES_PREVIEW && window.EOFGoogleNoticias ? EOFGoogleNoticias.html() : ""}
       ${avisoIdiomaHTML(article)}
-      ${cabecera.length ? `
-        <div class="article-img">
-          ${EOF_FOCO.img({ src: fotoOptimizada(cabecera[0].url, 900, cabecera[0].credito), alt: altFotoPrincipal(article), foco: cabecera[0].foco, eager: true, fallback: "", extra: 'id="fotoPrincipal"' })}
-          ${creditoFotoHTML(cabecera[0])}
-        </div>` : ""}
+      ${cabecera.length ? fotoConPieHTML(EOF_FOCO.img({ src: fotoOptimizada(cabecera[0].url, 900, cabecera[0].credito), alt: altFotoPrincipal(article), foco: cabecera[0].foco, eager: true, fallback: "", extra: 'id="fotoPrincipal"' }), cabecera[0]) : ""}
       ${article.resultado ? marcadorArticuloHTML({ ...article.resultado, alineaciones: article.alineaciones }) : ""}
       <div class="article-body">${typeof seoEnlazarEquipos === "function" ? seoEnlazarEquipos(cuerpoConFotos, seoDatosPartido(article, categoriaLabel, true)) : cuerpoConFotos}</div>
       ${tweetsAlFinalHTML}
@@ -1760,13 +1763,14 @@ function renderizaArticulo(article) {
           <p class="article-galeria-titulo">Galería<span class="contador-galeria" id="galeriaContadorTitulo">1 / ${deGaleria.length}</span></p>
           <div class="article-galeria-principal">
             ${deGaleria.length > 1 ? `<button type="button" class="article-galeria-flecha prev" id="galeriaPrev" aria-label="Foto anterior">&#10094;</button>` : ""}
-            ${EOF_FOCO.img({ src: fotoOptimizada(deGaleria[0].url, 900, deGaleria[0].credito), alt: "Foto 1", foco: deGaleria[0].foco, eager: true, fallback: "", extra: 'id="fotoGaleriaPrincipal" onload="this.classList.add(\'cargada\')"' })}
+            ${EOF_FOCO.img({ src: fotoOptimizada(deGaleria[0].url, 900, deGaleria[0].credito), alt: deGaleria[0].pie || "Foto 1", foco: deGaleria[0].foco, eager: true, fallback: "", extra: 'id="fotoGaleriaPrincipal" onload="this.classList.add(\'cargada\')"' })}
             ${deGaleria.length > 1 ? `<button type="button" class="article-galeria-flecha next" id="galeriaNext" aria-label="Foto siguiente">&#10095;</button>` : ""}
             ${deGaleria.length > 1 ? `<span class="article-galeria-contador-flotante" id="galeriaContadorFlotante">1 / ${deGaleria.length}</span>` : ""}
           </div>
+          <p id="galeriaPieActual" class="pie-foto-galeria" aria-live="polite">${escapeHtml(deGaleria[0].pie || "")}</p>
           <span id="galeriaCreditoActual" class="credito-foto credito-foto-galeria">${deGaleria[0].credito ? escapeHtml(quitarCopyCredito(deGaleria[0].credito)) : ""}</span>
           <div class="miniaturas" id="miniaturasGaleria">
-            ${deGaleria.map((f, i) => `<img src="${fotoOptimizada(f.url, 140)}" alt="Foto ${i + 1}" loading="lazy" class="foco-img${i === 0 ? " activa" : ""}" style="${EOF_FOCO.estilo(f.foco)}" data-src="${fotoOptimizada(f.url, 900, f.credito)}" data-foco="${EOF_FOCO.texto(f.foco)}" data-credito="${f.credito ? escapeHtml(quitarCopyCredito(f.credito)) : ""}">`).join("")}
+            ${deGaleria.map((f, i) => `<img src="${fotoOptimizada(f.url, 140)}" alt="${f.pie ? escapeHtml(f.pie) : `Foto ${i + 1}`}" data-pie="${escapeHtml(f.pie || "")}" loading="lazy" class="foco-img${i === 0 ? " activa" : ""}" style="${EOF_FOCO.estilo(f.foco)}" data-src="${fotoOptimizada(f.url, 900, f.credito)}" data-foco="${EOF_FOCO.texto(f.foco)}" data-credito="${f.credito ? escapeHtml(quitarCopyCredito(f.credito)) : ""}">`).join("")}
           </div>
         </div>` : ""}
       ${article.tipo === "cronica" ? fichaTecnicaArticuloHTML(article.ficha_tecnica) : ""}
@@ -1838,6 +1842,8 @@ function renderizaArticulo(article) {
         if (contadorFlotante) contadorFlotante.textContent = texto;
         const creditoActual = document.getElementById("galeriaCreditoActual");
         if (creditoActual) creditoActual.textContent = quitarCopyCredito(img.dataset.credito);
+        const pieActual = document.getElementById("galeriaPieActual");
+        if (pieActual) pieActual.textContent = img.dataset.pie || "";
       }
 
       miniaturas.addEventListener("click", (e) => {
@@ -2053,7 +2059,7 @@ function seccionComentariosHTML() {
         </div>
         <div class="form-comentario-campo">
           <label for="comentarioTexto" id="comentarioTextoEtiqueta">Comentario</label>
-          <textarea id="comentarioTexto" placeholder="Escribe tu comentario..." maxlength="2000" required></textarea>
+          <textarea data-a-salvo id="comentarioTexto" placeholder="Escribe tu comentario..." maxlength="2000" required></textarea>
         </div>
         <div class="form-comentario-pie">
           <p class="comentario-ayuda">Se publica al momento. No se admiten enlaces ni insultos.</p>
@@ -2685,10 +2691,12 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
       const esMini = img.matches("#miniaturasGaleria img");
       const src = esMini ? img.dataset.src : (img.currentSrc || img.src);
       if (!src) return;
-      const pie = esMini ? (img.dataset.credito || "") :
-        ((img.closest("figure, .article-img, .article-collage-foto") || img.parentElement).querySelector(".credito-foto, figcaption")?.textContent || "");
-      const cap = esMini ? "" : (img.closest("figure")?.querySelector("figcaption")?.textContent || "");
-      lista.push({ el: img, item: { tipo: "foto", url: src, thumb: src, titulo: cap.trim(), credito: (esMini ? pie : (cap ? "" : pie)).trim() } });
+      const caja = img.closest("figure, .article-img, .article-collage-foto") || img.parentElement;
+      const texto = (sel) => caja.querySelector(sel)?.textContent || "";
+      const credito = esMini ? (img.dataset.credito || "") : texto(".credito-foto");
+      // Con pie de foto propio se usa ese; si no, el <figcaption> que traiga el texto de la noticia.
+      const pie = esMini ? (img.dataset.pie || "") : (texto(".pie-foto-texto") || texto("figcaption:not(.pie-foto)"));
+      lista.push({ el: img, item: { tipo: "foto", url: src, thumb: src, titulo: pie.trim(), credito: credito.trim() } });
     });
     return lista;
   }
@@ -2735,5 +2743,6 @@ document.addEventListener("DOMContentLoaded", cargaArticulo);
 })();
 </script>
 <script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
+<script src="js/texto-a-salvo.js?v=a6569f57" defer></script>
 </body>
 </html>

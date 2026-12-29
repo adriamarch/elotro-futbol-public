@@ -362,7 +362,7 @@ html[data-theme=dark] .co-plan h3{background:rgba(255,255,255,.08)}
         <div class="co-pl-t">Plan que te interesa</div>
         <div class="co-pills" id="co-pills" role="radiogroup" aria-label="Plan"></div>
         <select id="co-fp" hidden></select>
-        <div class="co-f"><textarea id="co-fm" rows="3" placeholder=" " maxlength="600"></textarea><label for="co-fm">Mensaje (opcional)</label></div>
+        <div class="co-f"><textarea data-a-salvo id="co-fm" rows="3" placeholder=" " maxlength="600"></textarea><label for="co-fm">Mensaje (opcional)</label></div>
         <div class="co-err" id="co-err" role="alert" aria-live="polite"></div>
         <button type="button" class="co-btn" id="co-send" style="width:100%">Enviar solicitud <span aria-hidden="true">→</span></button>
         <p class="co-fine">Se abrirá tu aplicación de correo con el mensaje preparado. No guardamos tus datos en esta página.</p>
@@ -449,5 +449,6 @@ document.querySelectorAll(".co-rv").forEach(function(e){io.observe(e)});
 </script>
 <script src="js/animaciones-web.js?v=af76e080" defer></script>
 <script src="js/foco-luz.js?v=0e1d0fbb" defer></script>
+<script src="js/texto-a-salvo.js?v=a6569f57" defer></script>
 </body>
 </html>

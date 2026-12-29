@@ -62,6 +62,7 @@
   function avisarYCerrar() {
     if (cerrando) return;
     cerrando = true;
+    try { EOFBorradores.marcarVuelta(); } catch (e) { /* nada */ }
     // El token ya no sirve: se borra YA para que ninguna otra petición lo use.
     try { localStorage.removeItem("eof_token"); } catch (e) { /* nada */ }
     document.title = "🔒 Sesión cerrada · ELOTROFÚTBOLTV";

@@ -497,6 +497,13 @@ function creditoImagenPrincipalSeo(article) {
   return c || "";
 }
 
+// Pie de foto de esa misma imagen: Google lo usa como descripción (ImageObject.caption).
+function pieImagenPrincipalSeo(article) {
+  const fotos = Array.isArray(article && article.imagenes) ? article.imagenes.filter((x) => x && typeof x === "object" && x.url && x.tipo !== "tweet" && x.tipo !== "video") : [];
+  const principal = fotos.find((x) => x.url === article.imagen_url) || fotos[0];
+  return principal && typeof principal.pie === "string" ? principal.pie.trim() : "";
+}
+
 // Idioma realmente servido: ?lang= solo cuenta si la noticia TIENE esa
 // traducción. Antes, ?lang=eu sin traducción servía el texto en castellano
 // etiquetado como euskera (og:locale, inLanguage, hreflang) y generaba una URL
@@ -1005,8 +1012,9 @@ function construirMetaNoticia(article, idiomaQuery, imagenSocial = null, variant
   // Con crédito de foto, las imágenes del JSON-LD pasan a ImageObject con
   // creditText (Google lo muestra en imágenes y Discover).
   const creditoFoto = creditoImagenPrincipalSeo(article);
-  const imagenesJsonLd = creditoFoto && imagenesLd.length
-    ? imagenesLd.map((u) => ({ "@type": "ImageObject", "url": u, "creditText": creditoFoto }))
+  const pieFoto = pieImagenPrincipalSeo(article);
+  const imagenesJsonLd = (creditoFoto || pieFoto) && imagenesLd.length
+    ? imagenesLd.map((u) => ({ "@type": "ImageObject", "url": u, "creditText": creditoFoto || undefined, "caption": pieFoto || undefined }))
     : imagenesLd;
 
   const jsonLdArticulo = {

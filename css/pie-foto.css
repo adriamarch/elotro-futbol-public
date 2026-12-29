@@ -1,0 +1,28 @@
+/* Pie de foto de las noticias (noticia.html): foto suelta, collage y galería */
+#contenidoArticulo figure.con-pie{overflow:hidden;}
+#contenidoArticulo figcaption.pie-foto{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:13px 18px 14px;background:var(--tarjeta);}
+#contenidoArticulo .pie-foto-texto{flex:1 1 260px;min-width:0;font-family:var(--font-body);font-size:.95rem;line-height:1.5;color:var(--texto);overflow-wrap:anywhere;text-wrap:pretty;}
+#contenidoArticulo .pie-foto .credito-foto{flex:none;max-width:100%;padding:0;border:0;background:none;text-align:left;}
+
+/* Collage: el pie va sobre la foto, en su parte baja */
+#contenidoArticulo .pie-foto-sobre{position:absolute;inset:auto 0 0;padding:34px 12px 10px;background:linear-gradient(to top,rgba(12,27,46,.88),rgba(12,27,46,.62) 55%,transparent);pointer-events:none;}
+#contenidoArticulo .pie-foto-sobre .pie-foto-texto{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.84rem;line-height:1.38;color:#fff;}
+#contenidoArticulo .pie-foto-sobre .credito-foto{margin-top:3px;font-size:.68rem;color:#d5e3ef;}
+
+/* Galería: bajo la foto grande, cambia con cada foto */
+#contenidoArticulo .pie-foto-galeria{margin:0;padding:13px 18px 0;font-family:var(--font-body);font-size:.95rem;line-height:1.5;color:#fff;overflow-wrap:anywhere;}
+#contenidoArticulo .pie-foto-galeria:empty{display:none;}
+#contenidoArticulo .pie-foto-galeria:not(:empty) + .credito-foto-galeria{padding-top:4px;text-align:left;padding-left:18px;}
+
+@media (max-width:560px){
+  #contenidoArticulo figcaption.pie-foto{padding:11px 14px 12px;}
+  #contenidoArticulo .pie-foto-texto,#contenidoArticulo .pie-foto-galeria{font-size:.9rem;}
+  #contenidoArticulo .pie-foto-sobre{padding:26px 9px 8px;}
+  #contenidoArticulo .pie-foto-sobre .pie-foto-texto{-webkit-line-clamp:2;font-size:.76rem;}
+}
+#contenidoArticulo .article-galeria .credito-foto-galeria{color:var(--celeste-claro);}
+
+/* La regla general de las imágenes del texto (margen, esquinas, alto automático) no debe tocar a las que ya van en su
+   marco: dejaba una franja sobre la foto y, en el móvil, huecos en los collages. */
+#contenidoArticulo .article-body .article-img img,#contenidoArticulo .article-body .article-collage-foto img{margin:0;border-radius:0;max-width:none;}
+#contenidoArticulo .article-body .article-collage-foto img{height:100%;}

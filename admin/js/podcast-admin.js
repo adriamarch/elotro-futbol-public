@@ -160,7 +160,45 @@
     if (nota) nota.textContent = propia ? "Portada propia (la URL que has puesto)." : "Portada automática de ELOTROFÚTBOLTV: se genera con el tipo, el número y el título. Pon una URL arriba para usar otra.";
   }
 
-  function pintarFormulario() {
+  // Copia automática de lo que se escribe (ver borradores-seguros.js).
+  const CAMPOS_COPIA = ["pcTipo", "pcFecha", "pcTitulo", "pcEnlace", "pcDesc", "pcDur", "pcInv", "pcTemp", "pcNum", "pcPortada"];
+  const sesion = EOFBorradores.crearSesion("podcast", {
+    formulario: () => $("pcAdminForm"),
+    leer: () => {
+      const d = { id: editando === null || editando === "nuevo" ? "" : editando, campos: {}, destacado: !!($("pcDest") && $("pcDest").checked), publicado: !!($("pcPub") && $("pcPub").checked) };
+      CAMPOS_COPIA.forEach((id) => { d.campos[id] = $(id) ? $(id).value : ""; });
+      return d;
+    },
+    titulo: (d) => d.campos.pcTitulo || d.campos.pcEnlace,
+    texto: (d) => [d.campos.pcTitulo, d.campos.pcDesc].join(" ").trim(),
+    articleId: (d) => d.id,
+    nucleo: (d) => d.campos,
+    hayTrabajo: (d) => !!(d.campos.pcTitulo.trim() || d.campos.pcDesc.trim() || d.campos.pcEnlace.trim()),
+  });
+  async function restaurarCopia(copia) {
+    const d = copia.datos;
+    const tab = $("tabPodcast");
+    if (tab) tab.click();
+    if (d.id) {
+      if (!cargado) await cargar();
+      if (!items.some((x) => x.id === d.id)) { toast("Ese contenido ya no está en la web. La copia sigue en «Sin guardar».", "error"); return false; }
+    }
+    cambiarFormulario(d.id || "nuevo");
+    CAMPOS_COPIA.forEach((id) => { $(id).value = d.campos[id] || ""; });
+    $("pcDest").checked = d.destacado; $("pcPub").checked = d.publicado;
+    $("pcTitulo").dispatchEvent(new Event("input", { bubbles: true }));
+    sesion.adoptar(copia);
+    toast("Contenido recuperado. Aún no está guardado en la web.", "exito");
+    return true;
+  }
+  function cambiarFormulario(nuevo) {
+    conservarAntesDeCambiar(sesion);
+    editando = nuevo;
+    pintarFormulario();
+  }
+
+  function pintarFormulario() { pintarFormularioSinCopia(); sesion.empezar(); }
+  function pintarFormularioSinCopia() {
     const cont = $("pcAdminForm");
     if (editando === null) { cont.innerHTML = ""; cont.hidden = true; return; }
     const it = editando === "nuevo" ? { tipo: "episodio", fecha: new Date().toISOString().slice(0, 10), publicado: true } : items.find((x) => x.id === editando) || {};
@@ -207,10 +245,13 @@
     if (!cuerpo.titulo) { toast("Falta el título", "error"); return; }
     const btn = document.querySelector('#pcAdminForm [data-act="guardar"]');
     btn.disabled = true;
+    sesion.guardar();
+    const enviado = sesion.nucleo();
     try {
       if (editando === "nuevo") await apiFetch("/api/podcast", { method: "POST", body: JSON.stringify(cuerpo) });
       else await apiFetch("/api/podcast/" + encodeURIComponent(editando), { method: "PUT", body: JSON.stringify(cuerpo) });
       toast("Guardado", "exito");
+      sesion.confirmado(enviado);
       editando = null; pintarFormulario(); await cargar();
     } catch (e) {
       toast(e.message || "No se pudo guardar", "error");
@@ -233,6 +274,8 @@
   function iniciar() {
     const panel = $("panel-podcast");
     if (!panel) return;
+    EOFBorradores.registrarTipo("podcast", { nombre: "Podcast", restaurar: restaurarCopia });
+    EOFBorradores.montarAviso($("pcAdminForm"), ["podcast"]);
     panel.addEventListener("click", (ev) => {
       const f = ev.target.closest("[data-filtro]");
       if (f) { filtro = f.dataset.filtro; pintarLista(); return; }
@@ -240,11 +283,11 @@
       if (!b) return;
       const fila = b.closest("[data-id]");
       const act = b.dataset.act;
-      if (act === "nuevo") { editando = "nuevo"; pintarFormulario(); }
-      else if (act === "editar" && fila) { editando = fila.dataset.id; pintarFormulario(); }
+      if (act === "nuevo") cambiarFormulario("nuevo");
+      else if (act === "editar" && fila) cambiarFormulario(fila.dataset.id);
       else if (act === "borrar" && fila) borrar(fila.dataset.id);
       else if (act === "guardar") guardar();
-      else if (act === "cancelar") { editando = null; pintarFormulario(); }
+      else if (act === "cancelar") cambiarFormulario(null);
     });
     const tab = $("tabPodcast");
     if (tab) tab.addEventListener("click", () => { if (!cargado) cargar(); });

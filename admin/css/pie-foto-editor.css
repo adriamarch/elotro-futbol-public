@@ -1,0 +1,15 @@
+/* Campo «Pie de foto» de cada imagen en el editor de noticias y en el de collages */
+.fila-imagen-pie{display:block;width:100%;margin:0;padding:0 10px 10px;box-sizing:border-box;}
+.fila-imagen-pie-rotulo{display:flex;justify-content:space-between;gap:8px;margin:0 2px 5px;font-size:.76rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--texto);}
+.fila-imagen-pie-cuenta{font-weight:500;font-variant-numeric:tabular-nums;color:var(--texto-suave);}
+.fila-imagen-pie .imagen-pie-input{
+  display:block;width:100%;min-height:62px;margin:0;box-sizing:border-box;padding:10px 12px;resize:vertical;field-sizing:content;max-height:180px;
+  border:1.5px solid transparent;border-radius:11px;background:var(--gris-claro);color:var(--texto);font-family:inherit;font-size:.84rem;line-height:1.42;
+}
+.fila-imagen-pie .imagen-pie-input:focus{outline:none;border-color:var(--celeste);box-shadow:0 0 0 4px rgba(91,184,232,.18);background:var(--tarjeta);}
+[data-theme="dark"] .fila-imagen-pie .imagen-pie-input{background:#10151f;border-color:rgba(255,255,255,.07);}
+[data-theme="dark"] .fila-imagen-pie .imagen-pie-input:focus{background:#161d2b;border-color:var(--celeste);}
+/* Sin foto todavía, no hay nada que describir */
+#imagenesLista .fila-imagen:has(.preview-imagen-fila[hidden]) .fila-imagen-pie{display:none;}
+/* Noticias rápidas */
+#formNoticiaRapida .nr-pie-input{width:100%;min-height:64px;resize:vertical;}

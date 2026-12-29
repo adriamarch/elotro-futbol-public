@@ -237,17 +237,18 @@
   async function restaurar() {
     const v = versionCargada;
     if (!v) return;
-    const textoNativo = `Se sustituirán el titular, el subtítulo y el texto del editor por los de la versión v${v.numero}. Lo que hay ahora en el editor y no hayas guardado se perderá. ¿Continuar?`;
+    const textoNativo = `Se sustituirán el titular, el subtítulo y el texto del editor por los de la versión v${v.numero}. De lo que hay ahora en el editor sin guardar se hace una copia en «Sin guardar». ¿Continuar?`;
     const ok = window.EOFModalesPartido && EOFModalesPartido.confirmarAccion
       ? await EOFModalesPartido.confirmarAccion({
           icono: "aviso", titulo: `Restaurar la versión v${v.numero}`,
           sub: "Se carga en el editor; no se guarda hasta que pulses Guardar.",
           cabecera: { etiqueta: `${v.editor_nombre || "Autor no registrado"} · ${fechaLegible(v.created_at)}`, texto: v.titulo || "(sin titular)" },
-          items: ["Sustituye el <b>titular</b>, el <b>subtítulo</b> y el <b>texto</b> del editor.", "Lo que hay ahora en el editor y <b>no hayas guardado</b> se perderá.", "Las fotos, categoría y demás datos <b>no cambian</b>."],
+          items: ["Sustituye el <b>titular</b>, el <b>subtítulo</b> y el <b>texto</b> del editor.", "De lo que hay ahora en el editor <b>sin guardar</b> se hace una copia en <b>«Sin guardar»</b>.", "Las fotos, categoría y demás datos <b>no cambian</b>."],
           confirmar: "Sí, restaurar en el editor", peligroso: false,
         })
       : (window.EOF && EOF.confirmar ? await EOF.confirmar(textoNativo, { textoConfirmar: "Restaurar" }) : confirm(textoNativo));
     if (!ok) return;
+    try { SESION_NOTICIA.fotografiar("antes de restaurar la versión v" + v.numero); } catch { /* sin copia: se sigue igual */ }
     const titulo = document.getElementById("titulo");
     const subtitulo = document.getElementById("subtitulo");
     const editor = document.getElementById("contenidoEditor");

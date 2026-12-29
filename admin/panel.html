@@ -50,6 +50,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/css/modales-mejoras.css?v=913d9851">
 <link rel="stylesheet" href="/admin/css/aviso-inactividad.css?v=205f002e">
 <link rel="stylesheet" href="/admin/css/bloqueo-edicion-noticias.css?v=72b09006">
+<link rel="stylesheet" href="/admin/css/borradores-seguros.css?v=ac76cbca">
+<link rel="stylesheet" href="/admin/css/pie-foto-editor.css?v=c359018f">
 <link rel="stylesheet" href="/css/visor-media.css?v=db0d997d">
 <link rel="stylesheet" href="/admin/css/apellidos-obligatorios.css?v=9bd9fca5">
 <!-- Selector de foco único del panel (ver js/foco-selector.js). -->
@@ -655,8 +657,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             <button type="button" class="btn-secundari" id="btnPrevisualizar">Previsualizar</button>
             <button type="button" class="btn-secundari" id="btnCopiarGrok" style="display:none" title="Copia al portapapeles el titular, el subtítulo y el cuerpo en HTML"><svg class="cg-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="cg-texto">Copiar campos grok</span></button>
             <button type="button" class="btn-secundari" id="btnHistorialVersiones" style="display:none" title="Ver versiones anteriores de esta noticia y recuperarlas">Historial de versiones</button>
-            <button type="button" class="btn-secundari" id="btnCancelar" style="display:none" onclick="cancelarEdicion()">Cancelar edición</button>
+            <button type="button" class="btn-secundari" id="btnCancelar" style="display:none" onclick="pedirCancelarEdicion()">Cancelar edición</button>
           </div>
+          <p class="bs-estado" id="estadoCopiaNoticia" role="status"></p>
           <p id="msgOk">Guardado correctamente.</p>
         </form>
       </div>
@@ -739,7 +742,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
         <div class="form-card nr-form-card" id="nrFormCard">
           <h4 class="titulo-subseccion" style="margin-top:0;" id="nrFormTitulo">Nueva noticia rápida</h4>
           <div class="nr-aviso-edicion" role="status">✏️ Estás editando una noticia ya publicada. Los cambios se verán en la web al guardar.</div>
-          <p class="ayuda-editor" style="margin:0 0 14px;">Una noticia rápida lleva solo una foto, un titular y un subtitular. Se publica en cuanto la guardas.</p>
+          <p class="ayuda-editor" style="margin:0 0 14px;">Una noticia rápida lleva una foto (con su pie, si quieres), un titular y un subtitular. Se publica en cuanto la guardas.</p>
           <form id="formNoticiaRapida">
             <input type="hidden" id="nrId">
             <input type="hidden" id="nrImagenUrl">
@@ -755,6 +758,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
                 <p class="ayuda-editor" id="nrFotoEstado" aria-live="polite"></p>
               </div>
             </div>
+            <label for="nrPie">Pie de foto <span class="nr-contador" id="nrContPie"></span></label>
+            <textarea id="nrPie" class="nr-pie-input" lang="es" spellcheck="true" rows="2" maxlength="300" placeholder="Quién sale, dónde y qué está pasando (opcional)"></textarea>
             <label for="nrTitulo">Titular * <span class="nr-contador" id="nrContTitulo"></span></label>
             <input type="text" id="nrTitulo" lang="es" spellcheck="true" maxlength="150" required autocomplete="off">
             <label for="nrSubtitulo">Subtitular * <span class="nr-contador" id="nrContSubtitulo"></span></label>
@@ -4217,15 +4222,16 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/js/corrector-formato.js?v=f2d089f6"></script>
 <script src="/admin/js/foco-selector.js?v=2481f2ab"></script>
 <script src="/js/vendor/qrcode.js"></script>
-<script src="/admin/js/historial-versiones.js?v=f291777a"></script>
+<script src="/admin/js/historial-versiones.js?v=4a823126"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
-<script src="/admin/js/admin.js?v=63889715"></script>
+<script src="/admin/js/borradores-seguros.js?v=ac3fb9f7"></script>
+<script src="/admin/js/admin.js?v=a0294408"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
 <script src="/admin/js/menu-lateral.js?v=8818afd0"></script>
 <script src="/admin/js/func-nav.js?v=8231f0fd"></script>
-<script src="/admin/js/vigilante-sesion.js?v=38d34395" defer></script>
+<script src="/admin/js/vigilante-sesion.js?v=7b146130" defer></script>
 <script src="/admin/js/movil-app.js?v=a393d7a0" defer></script>
 <script src="/admin/js/movil-app-pro.js?v=c7f2990e" defer></script>
 <script src="/admin/js/selector-fecha-modal.js?v=c42480c2"></script>
@@ -4246,8 +4252,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/votaciones.js?v=20326437"></script>
 <script src="/admin/js/incidencias.js?v=4874803f"></script>
 <script src="/js/portadas-podcast.js?v=b71f9af1"></script>
-<script src="/admin/js/podcast-admin.js?v=305c4d62"></script>
-<script src="/admin/js/comunicados-admin.js?v=d7a763ee"></script>
+<script src="/admin/js/podcast-admin.js?v=87c36795"></script>
+<script src="/admin/js/comunicados-admin.js?v=c2458e9c"></script>
 <script src="/admin/js/feedback-revision.js?v=1a3733d1"></script>
 <script src="/admin/js/papelera.js?v=36bf5a6b"></script>
 <script src="/admin/js/calendario-contenido.js?v=390df9f4"></script>
@@ -4257,7 +4263,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/cargos-equipo.js?v=8ed1e9b8"></script>
 <script src="/admin/js/luto.js?v=20b16e46"></script>
 <script src="/js/temporada.js?v=dfd36bcf"></script>
-<script src="/admin/js/decoraciones.js?v=820f5b50"></script>
+<script src="/admin/js/decoraciones.js?v=8c9ca330"></script>
 <script src="/admin/js/responsabilidades-plantillas.js?v=7f81262f"></script>
 <script src="/admin/js/responsabilidades.js?v=60a056a7"></script>
 <script src="/admin/js/responsabilidades-fotografia.js?v=bc80523c"></script>
@@ -4273,7 +4279,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/avisos-entrada.js?v=5fb3aa29"></script>
 <script src="/admin/js/inicio-personalizar.js?v=166a1d20"></script>
 <script src="/admin/js/inicio-resumen.js?v=3d11b13f"></script>
-<script src="/admin/js/curriculum.js?v=5ee40fa5"></script>
+<script src="/admin/js/curriculum.js?v=85a3de7e"></script>
 <script src="/admin/js/calendario-acreditaciones.js?v=6298cee4"></script>
 <script src="/admin/js/mis-acreditaciones.js?v=f180273f"></script>
 <script src="/admin/js/acreditaciones-anuales.js?v=873712d7"></script>

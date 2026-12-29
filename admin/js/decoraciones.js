@@ -106,6 +106,8 @@
     cargando = true; raiz.innerHTML = '<p class="deco-vacio">Cargando…</p>';
     try {
       const d = await apiFetch("/api/decoraciones");
+      // Sin estos campos la respuesta no es buena: con ella se mostrarían (y guardarían) las de serie encima de las vuestras.
+      if (!d || !("fechas" in d)) throw new Error("la web no ha respondido bien");
       datos = { activo: d.activo !== false, fechas: copia(Array.isArray(d.fechas) ? d.fechas : T.defecto.fechas) };
       guardado = JSON.stringify(datos); pintar();
     } catch (e) {

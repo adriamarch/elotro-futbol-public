@@ -253,7 +253,53 @@
       '<footer><span class="cmo-prev-sello">' + ICO.firma + "</span><span><small>Documento oficial · firmado por</small><b>" + esc(firma) + "</b></span></footer></div></article>";
   }
 
+  // Copia automática de lo que se escribe (ver borradores-seguros.js).
+  const CAMPOS_COPIA = ["cmoTipo", "cmoFecha", "cmoTitulo", "cmoResumen", "cmoContenido", "cmoFirma", "cmoProgFecha"];
+  const CASILLAS_COPIA = ["cmoFijado", "cmoPub", "cmoProg", "cmoPush", "cmoCorreo"];
+  const sesion = EOFBorradores.crearSesion("comunicado", {
+    formulario: () => $("cmoForm"),
+    leer: () => {
+      const d = { id: editando === null || editando === "nuevo" ? "" : editando, abierto: !!$("cmoTitulo"), campos: {}, casillas: {} };
+      CAMPOS_COPIA.forEach((id) => { d.campos[id] = $(id) ? $(id).value : ""; });
+      CASILLAS_COPIA.forEach((id) => { d.casillas[id] = !!($(id) && $(id).checked); });
+      return d;
+    },
+    titulo: (d) => d.campos.cmoTitulo || d.campos.cmoContenido.slice(0, 70),
+    texto: (d) => [d.campos.cmoTitulo, d.campos.cmoResumen, d.campos.cmoContenido].join(" ").trim(),
+    articleId: (d) => d.id,
+    nucleo: (d) => [d.campos.cmoTitulo, d.campos.cmoResumen, d.campos.cmoContenido, d.campos.cmoFirma],
+    hayTrabajo: (d) => d.abierto && !!(d.campos.cmoTitulo.trim() || d.campos.cmoResumen.trim() || d.campos.cmoContenido.trim()),
+  });
+  async function restaurarCopia(copia) {
+    const d = copia.datos;
+    const tab = $("tabComunicados");
+    if (tab) tab.click();
+    if (d.id) {
+      if (!cargado) await cargar();
+      if (!items.some((x) => x.id === d.id)) { toast("Ese comunicado ya no está en la web. La copia sigue en «Sin guardar».", "error"); return false; }
+    }
+    cambiarFormulario(d.id || "nuevo");
+    CASILLAS_COPIA.forEach((id) => { if ($(id)) $(id).checked = !!d.casillas[id]; });
+    CAMPOS_COPIA.forEach((id) => { if ($(id)) $(id).value = d.campos[id] || ""; });
+    // Refresca contadores, vista previa y programación sin perder las casillas de aviso.
+    ["cmoTitulo", "cmoResumen", "cmoContenido", "cmoProgFecha"].forEach((id) => $(id).dispatchEvent(new Event("input", { bubbles: true })));
+    ["cmoPush", "cmoCorreo"].forEach((id) => { $(id).checked = !!d.casillas[id] && !$("cmoAvisos").hidden; });
+    sesion.adoptar(copia);
+    toast("Comunicado recuperado. Aún no está guardado en la web.", "exito");
+    return true;
+  }
+  // Abre, cambia o cierra el formulario; antes guarda copia de lo que hubiera a medias.
+  function cambiarFormulario(nuevo) {
+    conservarAntesDeCambiar(sesion);
+    editando = nuevo;
+    pintarFormulario();
+  }
+
   function pintarFormulario() {
+    pintarFormularioSinCopia();
+    sesion.empezar();
+  }
+  function pintarFormularioSinCopia() {
     const cont = $("cmoForm");
     if (editando === null) { cont.innerHTML = ""; cont.hidden = true; return; }
     const nuevo = editando === "nuevo";
@@ -372,10 +418,13 @@
     }
     const btn = document.querySelector('#cmoForm [data-act="guardar"]');
     btn.disabled = true;
+    sesion.guardar();
+    const enviado = sesion.nucleo();
     try {
       if (editando === "nuevo") await apiFetch("/api/comunicados", { method: "POST", body: JSON.stringify(cuerpo) });
       else await apiFetch("/api/comunicados/" + encodeURIComponent(editando), { method: "PUT", body: JSON.stringify(cuerpo) });
       toast(cuerpo.publicado ? "Comunicado publicado" : programar ? "Comunicado programado para el " + cuandoProgramado(cuerpo.programado_para) : "Guardado como borrador", "exito");
+      sesion.confirmado(enviado);
       editando = null; pintarFormulario(); await cargar();
     } catch (e) {
       toast(e.message || "No se pudo guardar", "error");
@@ -576,6 +625,8 @@
   function iniciar() {
     const panel = $("panel-comunicados");
     if (!panel) return;
+    EOFBorradores.registrarTipo("comunicado", { nombre: "Comunicado", restaurar: restaurarCopia });
+    EOFBorradores.montarAviso($("cmoForm"), ["comunicado"]);
     panel.addEventListener("click", (ev) => {
       const f = ev.target.closest("[data-filtro]");
       if (f) { filtro = f.dataset.filtro; pintarLista(); return; }
@@ -585,8 +636,8 @@
       if (!b) return;
       const fila = b.closest("[data-id]");
       const act = b.dataset.act;
-      if (act === "nuevo") { editando = "nuevo"; pintarFormulario(); }
-      else if (act === "editar" && fila) { editando = fila.dataset.id; pintarFormulario(); }
+      if (act === "nuevo") cambiarFormulario("nuevo");
+      else if (act === "editar" && fila) cambiarFormulario(fila.dataset.id);
       else if (act === "alternar" && fila) alternar(fila.dataset.id);
       else if (act === "desprogramar" && fila) desprogramar(fila.dataset.id);
       else if (act === "borrar" && fila) borrar(fila.dataset.id);
@@ -596,7 +647,7 @@
       else if (act === "cursiva") formatear("*");
       else if (act === "lista") convertirEnLista();
       else if (act === "guardar") guardar();
-      else if (act === "cancelar") { editando = null; pintarFormulario(); }
+      else if (act === "cancelar") cambiarFormulario(null);
       else if (act === "reintentar") cargar();
     });
     panel.addEventListener("input", (ev) => {

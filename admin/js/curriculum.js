@@ -97,8 +97,22 @@
     try { return htmlHoja(); } finally { cv.eofHasta = previo; }
   }
   let subidaT = null, ultimaSubida = "";
+  // true = no se ha podido leer la copia de la cuenta. Mientras tanto NO se sube nada: en un ordenador nuevo, el
+  // currículum vacío borraba el bueno en cuanto fallaba esa lectura.
+  let copiaSinLeer = false;
+  async function leerCopiaCuenta() {
+    const r = await apiFetch("/api/me/curriculum");
+    if (!r || !("curriculum" in r)) throw new Error("respuesta incompleta");
+    copiaSinLeer = false;
+    return r.curriculum;
+  }
   async function subirServidor() {
     if (!iniciado) return;
+    if (copiaSinLeer) {
+      try {
+        if (await leerCopiaCuenta()) { copiaSinLeer = true; setEstado("Tienes un currículum guardado en tu cuenta. Recarga la página para verlo: hasta entonces no se sustituye."); return; }
+      } catch { copiaSinLeer = true; return; }
+    }
     let cuerpo;
     try { cuerpo = JSON.stringify({ curriculum: cv, html: htmlHojaParaServidor() }); } catch { return; }
     if (cuerpo === ultimaSubida) return;
@@ -597,9 +611,9 @@
       // Sin borrador en este navegador (otro dispositivo, datos borrados): se recupera la copia de la cuenta.
       if (!habiaLocal) {
         try {
-          const r = await apiFetch("/api/me/curriculum");
-          if (r && r.curriculum) { cv = migrar(r.curriculum); setEstado("Recuperado de tu cuenta"); }
-        } catch { /* sin copia o sin conexión: se empieza de cero */ }
+          const copia = await leerCopiaCuenta();
+          if (copia) { cv = migrar(copia); setEstado("Recuperado de tu cuenta"); }
+        } catch { copiaSinLeer = true; }
       }
       montar();
       try { datos = await apiFetch("/api/me/estadisticas"); pintarPreview(); } catch { /* sin cifras: el currículum sigue funcionando */ }
