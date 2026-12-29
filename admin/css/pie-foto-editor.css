@@ -12,4 +12,3 @@
 /* Sin foto todavía, no hay nada que describir */
 #imagenesLista .fila-imagen:has(.preview-imagen-fila[hidden]) .fila-imagen-pie{display:none;}
 /* Noticias rápidas */
-#formNoticiaRapida .nr-pie-input{width:100%;min-height:64px;resize:vertical;}

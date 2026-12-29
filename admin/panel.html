@@ -51,7 +51,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/aviso-inactividad.css?v=205f002e">
 <link rel="stylesheet" href="/admin/css/bloqueo-edicion-noticias.css?v=72b09006">
 <link rel="stylesheet" href="/admin/css/borradores-seguros.css?v=ac76cbca">
-<link rel="stylesheet" href="/admin/css/pie-foto-editor.css?v=c359018f">
+<link rel="stylesheet" href="/admin/css/pie-foto-editor.css?v=9f88a80b">
 <link rel="stylesheet" href="/css/visor-media.css?v=db0d997d">
 <link rel="stylesheet" href="/admin/css/apellidos-obligatorios.css?v=9bd9fca5">
 <!-- Selector de foco único del panel (ver js/foco-selector.js). -->
@@ -91,7 +91,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/selector-fecha-modal.css?v=aca1d060">
 <link rel="stylesheet" href="/admin/css/ajustes-cuenta-mejoras.css?v=f30318c6">
 <link rel="stylesheet" href="/admin/css/usuarios-etiquetas-mejoras.css?v=5139f4bd">
-<link rel="stylesheet" href="/admin/css/noticias-rapidas-mejoras.css?v=f1c3e2d3">
+<link rel="stylesheet" href="/admin/css/noticias-rapidas-mejoras.css?v=42036f5a">
 <link rel="stylesheet" href="/admin/css/usuarios-unificado.css?v=e4bf156d">
 <link rel="stylesheet" href="/admin/css/colaboradores-coherencia.css?v=728bc5b7">
 <link rel="stylesheet" href="/admin/css/colaboradores-sistema.css?v=fce9eead">
@@ -719,84 +719,97 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
          (cargaNoticiasRapidas / guardarNoticiaRapida). Un fotógrafo no ve
          esta pestaña porque no ve "Noticias". -->
     <div class="subpanel" id="subpanel-noticiasRapidas">
-      <div class="nr-hero-admin">
-        <span class="nr-hero-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2 4.5 13.4c-.4.5 0 1.2.6 1.2H10l-1.2 7.2c-.1.7.8 1.1 1.2.5l8.7-11.4c.4-.5 0-1.2-.6-1.2H14l1.2-7.2c.1-.7-.8-1.1-1.2-.5Z"/></svg></span>
-        <div class="nr-hero-txt">
-          <h3>Noticias rápidas</h3>
-          <p>Una foto, un titular y un subtitular. Se publican al instante en la portada.</p>
+      <header class="rap-cab">
+        <h3>Noticias rápidas</h3>
+        <div class="rap-tabs" role="tablist" aria-label="Noticias rápidas">
+          <button type="button" role="tab" data-nr-tab="redactar" aria-selected="true">Escribir</button>
+          <button type="button" role="tab" data-nr-tab="publicadas" aria-selected="false">Publicadas <span class="rap-num" id="nrTabBadge" hidden></span></button>
         </div>
-        <div class="nr-hero-stats" aria-label="Resumen">
-          <div><b id="nrStatTotal">–</b><span>publicadas</span></div>
-          <div><b id="nrStatHoy">–</b><span>hoy</span></div>
-          <div><b id="nrStatMias">–</b><span>tuyas</span></div>
-        </div>
-      </div>
+      </header>
 
-      <div class="nr-tabs" role="tablist" aria-label="Noticias rápidas">
-        <button type="button" role="tab" data-nr-tab="redactar" aria-selected="true">✍️ Redactar</button>
-        <button type="button" role="tab" data-nr-tab="publicadas" aria-selected="false">📋 Publicadas <span class="nr-tab-badge" id="nrTabBadge" hidden></span></button>
-      </div>
+      <section class="rap-pane" data-nr-pane="redactar" role="tabpanel">
+        <!-- Tras publicar: qué hacer ahora (lo rellena nrMostrarHecho) -->
+        <div class="rap-hecho" id="nrHecho" role="status" hidden></div>
 
-      <section class="nr-pane" data-nr-pane="redactar" role="tabpanel">
-        <div class="nr-editor">
-        <div class="form-card nr-form-card" id="nrFormCard">
-          <h4 class="titulo-subseccion" style="margin-top:0;" id="nrFormTitulo">Nueva noticia rápida</h4>
-          <div class="nr-aviso-edicion" role="status">✏️ Estás editando una noticia ya publicada. Los cambios se verán en la web al guardar.</div>
-          <p class="ayuda-editor" style="margin:0 0 14px;">Una noticia rápida lleva una foto (con su pie, si quieres), un titular y un subtitular. Se publica en cuanto la guardas.</p>
-          <form id="formNoticiaRapida">
-            <input type="hidden" id="nrId">
-            <input type="hidden" id="nrImagenUrl">
-            <input type="hidden" id="nrImagenFoco" value="50% 50%">
-            <label>Foto *</label>
-            <div class="nr-foto-fila" id="nrDropzone">
-              <div class="nr-foto-preview" id="nrFotoPreview" tabindex="0" role="button" aria-label="Elegir o arrastrar una foto"><span>Sin foto</span></div>
-              <div class="nr-foto-acciones">
-                <button type="button" class="btn-secundari" id="btnNrSubirFoto">📷 Subir foto</button>
-                <button type="button" class="btn-foco" id="btnNrFoco" hidden title="Elegir qué parte de la foto no se debe recortar nunca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span class="btn-foco-texto">Foco</span></button>
-                <input type="file" id="nrFotoArchivo" accept="image/*" hidden>
-                <p class="nr-foto-ayuda">Arrastra una imagen aquí o púlsala. Mejor en horizontal (16:10).</p>
-                <p class="ayuda-editor" id="nrFotoEstado" aria-live="polite"></p>
+        <!-- Se escribe directamente sobre la noticia: misma letra y mismo orden que en la web -->
+        <form id="formNoticiaRapida" class="rap-editor" novalidate>
+          <input type="hidden" id="nrId">
+          <input type="hidden" id="nrImagenUrl">
+          <input type="hidden" id="nrImagenFoco" value="50% 50%">
+
+          <div class="rap-hoja" id="nrFormCard">
+            <p class="rap-editando" role="status"><span id="nrFormTitulo">Editas una noticia ya publicada.</span> Los cambios se ven en la web al guardar.</p>
+
+            <div class="rap-foto" id="nrDropzone">
+              <div class="rap-foto-marco" id="nrFotoPreview" tabindex="0" role="button" aria-label="Elegir una foto" aria-describedby="nrFotoEstado"></div>
+              <div class="rap-foto-vacia" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg><b>Pon la foto</b><span>Arrástrala, pégala o pulsa aquí. Mejor en horizontal.</span></div>
+              <div class="rap-foto-botones">
+                <button type="button" id="btnNrSubirFoto">Cambiar foto</button>
+                <button type="button" id="btnNrFoco" hidden title="Elegir qué parte de la foto no se debe recortar nunca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span class="btn-foco-texto">Foco</span></button>
+              </div>
+              <input type="file" id="nrFotoArchivo" accept="image/*" hidden>
+            </div>
+            <p class="rap-estado" id="nrFotoEstado" aria-live="polite"></p>
+
+            <div class="rap-campo rap-campo--pie">
+              <label for="nrPie">Pie de foto, opcional</label><span class="rap-cuenta" id="nrContPie"></span>
+              <textarea id="nrPie" lang="es" spellcheck="true" rows="1" maxlength="300" placeholder="Quién sale, dónde y qué está pasando"></textarea>
+            </div>
+            <div class="rap-campo rap-campo--titular">
+              <label for="nrTitulo">Titular</label><span class="rap-cuenta" id="nrContTitulo"></span>
+              <textarea id="nrTitulo" lang="es" spellcheck="true" rows="1" maxlength="150" placeholder="Qué ha pasado, en una frase" enterkeyhint="next"></textarea>
+              <p class="rap-parecida" id="nrParecida" role="status" hidden></p>
+            </div>
+            <div class="rap-campo rap-campo--sub">
+              <label for="nrSubtitulo">Subtitular</label><span class="rap-cuenta" id="nrContSubtitulo"></span>
+              <textarea id="nrSubtitulo" lang="es" spellcheck="true" rows="1" maxlength="250" placeholder="El dato que completa el titular: cuándo, cuánto, qué viene ahora"></textarea>
+            </div>
+          </div>
+
+          <aside class="rap-lado" aria-label="Cómo queda en la web">
+            <div class="rap-lado-cab">
+              <h4>Así queda</h4>
+              <div class="rap-seg" role="group" aria-label="Dónde se ve">
+                <button type="button" data-rap-ver="portada" aria-pressed="true">Portada</button>
+                <button type="button" data-rap-ver="lista" aria-pressed="false">Lista</button>
+                <button type="button" data-rap-ver="abierta" aria-pressed="false">Abierta</button>
               </div>
             </div>
-            <label for="nrPie">Pie de foto <span class="nr-contador" id="nrContPie"></span></label>
-            <textarea id="nrPie" class="nr-pie-input" lang="es" spellcheck="true" rows="2" maxlength="300" placeholder="Quién sale, dónde y qué está pasando (opcional)"></textarea>
-            <label for="nrTitulo">Titular * <span class="nr-contador" id="nrContTitulo"></span></label>
-            <input type="text" id="nrTitulo" lang="es" spellcheck="true" maxlength="150" required autocomplete="off">
-            <label for="nrSubtitulo">Subtitular * <span class="nr-contador" id="nrContSubtitulo"></span></label>
-            <input type="text" id="nrSubtitulo" lang="es" spellcheck="true" maxlength="250" required autocomplete="off">
-            <div class="barra-acciones-form">
-              <button type="submit" class="btn-primari" id="btnGuardarNoticiaRapida">Publicar noticia rápida</button>
-              <button type="button" class="btn-secundari" id="btnCancelarNoticiaRapida" style="display:none;">Cancelar edición</button>
-            </div>
-            <p id="nrMsgOk" style="display:none;" role="status">✅ Guardado correctamente.</p>
-          </form>
-        </div>
+            <article class="rap-pv" id="nrPv" data-ver="portada">
+              <div class="rap-pv-foto" id="nrPvMedia"></div>
+              <div class="rap-pv-txt">
+                <time>Ahora mismo</time>
+                <p class="rap-pv-pie" id="nrPvPie"></p>
+                <h5 id="nrPvTitulo"></h5>
+                <p id="nrPvSub"></p>
+                <div class="rap-pv-firma"><span class="rap-avatar" id="nrPvAvatar">·</span><span id="nrPvAutor">Redacción</span></div>
+              </div>
+            </article>
 
-        <aside class="nr-preview" aria-label="Vista previa en portada">
-          <span class="nr-preview-etiqueta">Vista previa en portada</span>
-          <article class="nr-pv-card">
-            <div class="nr-pv-media nr-pv-sinfoto" id="nrPvMedia"><span class="nr-pv-chip"><i></i>Ahora mismo</span></div>
-            <div class="nr-pv-cuerpo">
-              <h5 id="nrPvTitulo" class="nr-pv-vacio">Tu titular aparecerá aquí</h5>
-              <p id="nrPvSub" class="nr-pv-vacio">El subtitular explica la noticia en una frase.</p>
-              <div class="nr-pv-meta"><span class="nr-pv-avatar" id="nrPvAvatar">·</span><span id="nrPvAutor">Redacción</span></div>
+            <div class="rap-publicar barra-acciones-form">
+              <p class="rap-falta" id="nrFalta" aria-live="polite"></p>
+              <button type="submit" class="btn-primari" id="btnGuardarNoticiaRapida">Publicar</button>
+              <button type="button" class="btn-secundari" id="btnCancelarNoticiaRapida" style="display:none;">Cancelar edición</button>
+              <p class="rap-atajo">Sale en la web al momento. También con <kbd>Ctrl</kbd> <kbd>Intro</kbd></p>
             </div>
-          </article>
-          <p class="nr-preview-nota">Así se verá la tarjeta en la web. Se actualiza mientras escribes.</p>
-        </aside>
-      </div>
+          </aside>
+        </form>
       </section>
 
-      <section class="nr-pane" data-nr-pane="publicadas" role="tabpanel" hidden>
-        <div class="nr-toolbar" id="nrToolbar" hidden>
-          <span class="nr-lista-total" id="nrTotal" hidden></span>
-        <label class="nr-buscar"><span class="nr-buscar-icono" aria-hidden="true">🔍</span><input type="search" id="nrBuscar" placeholder="Buscar por titular, subtitular o autor…" autocomplete="off" aria-label="Buscar noticias rápidas"></label>
-        <div class="nr-vistas" role="group" aria-label="Tipo de vista">
-          <button type="button" data-nr-vista="lista" aria-pressed="true" title="Vista de lista">☰ Lista</button>
-          <button type="button" data-nr-vista="grid" aria-pressed="false" title="Vista de cuadrícula">▦ Cuadrícula</button>
+      <section class="rap-pane" data-nr-pane="publicadas" role="tabpanel" hidden>
+        <div class="rap-barra" id="nrToolbar" hidden>
+          <input type="search" id="nrBuscar" placeholder="Buscar por titular, subtitular o autor" autocomplete="off" aria-label="Buscar noticias rápidas">
+          <div class="rap-seg" role="group" aria-label="Cuáles se ven">
+            <button type="button" data-rap-filtro="todas" aria-pressed="true">Todas</button>
+            <button type="button" data-rap-filtro="mias" aria-pressed="false">Mías</button>
+          </div>
+          <div class="rap-seg" role="group" aria-label="Tipo de vista">
+            <button type="button" data-nr-vista="lista" aria-pressed="true">Lista</button>
+            <button type="button" data-nr-vista="grid" aria-pressed="false">Cuadrícula</button>
+          </div>
+          <span class="rap-total" id="nrTotal" aria-live="polite" hidden></span>
         </div>
-      </div>
-        <div id="listaNoticiasRapidas" data-vista="lista"><p class="solicitudes-vacio">Cargando...</p></div>
+        <div id="listaNoticiasRapidas" data-vista="lista"></div>
       </section>
     </div>
   </div>
@@ -4225,7 +4238,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/historial-versiones.js?v=4a823126"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
 <script src="/admin/js/borradores-seguros.js?v=ac3fb9f7"></script>
-<script src="/admin/js/admin.js?v=a0294408"></script>
+<script src="/admin/js/admin.js?v=6d30065c"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>

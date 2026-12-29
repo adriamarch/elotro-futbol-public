@@ -28460,6 +28460,8 @@ function eofIrASeccion(ir, params) {
 const NR_TITULO_MAX = 150;
 const NR_SUBTITULO_MAX = 250;
 let NR_LISTA = [];
+var NR_TURNO_FOTO = 0; // identifica para qué noticia es la foto que se está subiendo
+var NR_FILTRO = "todas";
 
 function nrFormatearFecha(iso) {
   if (!iso) return "";
@@ -28482,7 +28484,10 @@ function nrFocoActual() {
 function nrPintarFoto(url) {
   const cont = document.getElementById("nrFotoPreview");
   if (!cont) return;
-  cont.innerHTML = url ? `<img src="${escapeHtml(url)}" alt="" style="object-position:${nrFocoActual()}">` : "<span>Sin foto</span>";
+  cont.innerHTML = url ? `<img src="${escapeHtml(url)}" alt="" style="object-position:${nrFocoActual()}">` : "";
+  cont.setAttribute("aria-label", url ? "Cambiar la foto" : "Elegir una foto");
+  document.getElementById("nrDropzone").classList.toggle("con-foto", !!url);
+  if (url) nrMarcarFalta("nrDropzone", false);
   nrPintarFoco();
   nrActualizarPreview();
 }
@@ -28521,6 +28526,7 @@ function nrActualizarContadores() {
   const pie = document.getElementById("nrPie");
   const cp = document.getElementById("nrContPie");
   if (pie && cp) nrPintarContador(cp, pie.value.length, PIE_FOTO_MAX);
+  nrAjustarAlturas();
   nrActualizarPreview();
 }
 
@@ -28531,39 +28537,128 @@ function nrActualizarPreview() {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = texto || vacio;
-    el.classList.toggle("nr-pv-vacio", !texto);
+    el.classList.toggle("vacio", !texto);
   };
-  poner("nrPvTitulo", val("nrTitulo"), "Tu titular aparecerá aquí");
-  poner("nrPvSub", val("nrSubtitulo"), "El subtitular explica la noticia en una frase.");
+  poner("nrPvTitulo", val("nrTitulo"), "Titular");
+  poner("nrPvSub", val("nrSubtitulo"), "Subtitular");
+  poner("nrPvPie", val("nrPie"), "");
   const url = val("nrImagenUrl");
   const media = document.getElementById("nrPvMedia");
   if (media) {
     media.style.backgroundImage = url ? `url("${url.replace(/"/g, "%22")}")` : "";
     media.style.backgroundPosition = nrFocoActual();
-    media.classList.toggle("nr-pv-sinfoto", !url);
   }
   // Si se edita una noticia ya publicada, el autor es el original; si no, tú.
   const idEdit = val("nrId");
   const orig = idEdit ? NR_LISTA.find((x) => Number(x.id) === Number(idEdit)) : null;
+  const hora = document.querySelector("#nrPv time");
+  if (hora) { const h = orig && orig.created_at ? nrHace(orig.created_at) : "ahora mismo"; hora.textContent = h.charAt(0).toUpperCase() + h.slice(1); }
   const yo = (typeof USER !== "undefined" && USER) || {};
   const nombre = String(orig ? (orig.autor_nombre || "Redacción") : (yo.nombre || yo.name || yo.email || "Redacción"));
   const avatarUrl = orig ? (orig.autor_avatar_url || "") : (yo.avatar_url || "");
   poner("nrPvAutor", nombre, "Redacción");
   const av = document.getElementById("nrPvAvatar");
   if (av) av.innerHTML = nrAvatarInner(avatarUrl, nombre);
+  nrPintarFalta();
+  nrAvisarParecida();
+}
+
+// ---- Qué falta para poder publicar ----
+const NR_OBLIGATORIOS = [["nrImagenUrl", "nrDropzone", "la foto"], ["nrTitulo", "nrTitulo", "el titular"], ["nrSubtitulo", "nrSubtitulo", "el subtitular"]];
+function nrFaltan() { return NR_OBLIGATORIOS.filter(([id]) => !(document.getElementById(id) || {}).value?.trim()); }
+function nrPintarFalta() {
+  const el = document.getElementById("nrFalta");
+  if (!el) return;
+  const f = nrFaltan().map((x) => x[2]);
+  el.classList.toggle("lista", !f.length);
+  el.textContent = !f.length ? (document.getElementById("nrId").value ? "" : "Lista para publicar.") : `Falta${f.length > 1 ? "n" : ""} ${f.length > 1 ? f.slice(0, -1).join(", ") + " y " + f[f.length - 1] : f[0]}.`;
+}
+function nrMarcarFalta(id, falta) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const caja = el.closest(".rap-campo") || el;
+  caja.classList.toggle("falta", falta);
+  if (el.matches("textarea")) { if (falta) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid"); }
+}
+
+// ---- ¿Ya la ha dado alguien? ----
+// Con una última hora es fácil que dos personas la escriban a la vez. Se compara con las de las últimas 48 h por las
+// palabras que importan (nombres, clubes, verbos), no por el texto exacto.
+function nrPalabras(t) { return new Set(nrNormalizar(t).split(/[^a-z0-9]+/).filter((p) => p.length > 3)); }
+function nrBuscarParecida(titulo) {
+  const mias = nrPalabras(titulo);
+  if (mias.size < 3) return null;
+  const idEdit = document.getElementById("nrId").value;
+  const desde = Date.now() - 48 * 3600 * 1000;
+  return NR_LISTA.find((n) => {
+    if (String(n.id) === idEdit) return false;
+    const d = nrFecha(n.created_at);
+    if (!d || d.getTime() < desde) return false;
+    const suyas = nrPalabras(n.titulo);
+    let comunes = 0;
+    mias.forEach((p) => { if (suyas.has(p)) comunes++; });
+    return comunes >= 3 && comunes / Math.min(mias.size, suyas.size) >= 0.6;
+  }) || null;
+}
+function nrAvisarParecida() {
+  const el = document.getElementById("nrParecida");
+  if (!el) return;
+  const n = nrBuscarParecida(document.getElementById("nrTitulo").value);
+  el.hidden = !n;
+  if (!n) { el.textContent = ""; return; }
+  const firma = String(n.id);
+  if (el.dataset.id === firma && el.textContent) return; // no se repite al lector de pantalla con cada tecla
+  el.dataset.id = firma;
+  const quien = Number(n.autor_id) === Number(USER.id) ? "Ya publicaste" : `${n.autor_nombre || "La redacción"} ya publicó`;
+  el.textContent = `${quien} algo parecido ${nrHace(n.created_at)}: `;
+  const a = document.createElement("a");
+  a.href = nrEnlace(n.id); a.target = "_blank"; a.rel = "noopener"; a.textContent = n.titulo;
+  el.appendChild(a);
+}
+
+function nrFecha(iso) {
+  const d = new Date(String(iso || "").replace(" ", "T") + (/Z$|[+-]\d\d:\d\d$/.test(String(iso || "")) ? "" : "Z"));
+  return isNaN(d.getTime()) ? null : d;
+}
+function nrHace(iso) {
+  const d = nrFecha(iso);
+  if (!d) return "";
+  const m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  if (m < 1) return "ahora mismo";
+  if (m < 60) return `hace ${m} min`;
+  if (m < 24 * 60) return `hace ${Math.round(m / 60)} h`;
+  return "el " + d.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+}
+function nrEnlace(id) { return `${location.origin}/noticias-rapidas?nr=${id}#nr-${id}`; }
+async function nrCopiarEnlace(id, boton) {
+  try { await navigator.clipboard.writeText(nrEnlace(id)); }
+  catch { EOF.preguntar("Copia el enlace:", nrEnlace(id), { soloLectura: true }); return; }
+  if (!boton) return;
+  const antes = boton.textContent;
+  boton.textContent = "Copiado";
+  setTimeout(() => { boton.textContent = antes; }, 1800);
+}
+
+// Los campos crecen con el texto (el titular se escribe a tamaño real y puede ocupar varias líneas).
+function nrAjustarAlturas() {
+  ["nrPie", "nrTitulo", "nrSubtitulo"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.offsetParent === null) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  });
 }
 
 function nrPintarContador(el, largo, max) {
-  el.textContent = `${largo}/${max}`;
-  el.classList.toggle("cerca", largo >= max * 0.85 && largo < max);
+  // Solo aparece cuando ayuda: a partir de la mitad del límite.
+  el.textContent = largo >= max * 0.5 ? `${largo} de ${max}` : "";
   el.classList.toggle("lleno", largo >= max);
 }
 
 function nrMarcarEdicion(id) {
-  const card = document.getElementById("nrFormCard");
-  if (card) card.classList.toggle("nr-editando", !!id);
-  document.querySelectorAll("#listaNoticiasRapidas .nr-item").forEach((el) => {
-    el.classList.toggle("nr-item--editando", !!id && el.dataset.nrId === String(id));
+  document.getElementById("nrFormCard")?.classList.toggle("editando", !!id);
+  document.querySelectorAll("#listaNoticiasRapidas .rap-item").forEach((el) => {
+    el.classList.toggle("editando", !!id && el.dataset.nrId === String(id));
   });
 }
 
@@ -28580,12 +28675,13 @@ function nrAvatarInner(url, nombre) {
 }
 
 function nrAvatarHTML(url, nombre) {
-  return `<span class="nr-avatar-mini" title="${escapeHtml(nombre || "")}">${nrAvatarInner(url, nombre)}</span>`;
+  return `<span class="rap-avatar" aria-hidden="true">${nrAvatarInner(url, nombre)}</span>`;
 }
 
 function nrIrTab(nombre) {
   document.querySelectorAll("[data-nr-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.nrTab === nombre)));
   document.querySelectorAll("[data-nr-pane]").forEach((p) => { p.hidden = p.dataset.nrPane !== nombre; });
+  if (nombre === "redactar") nrAjustarAlturas(); // ocultos no se pueden medir
 }
 
 const SESION_RAPIDA = EOFBorradores.crearSesion("rapida", {
@@ -28612,7 +28708,7 @@ EOFBorradores.registrarTipo("rapida", {
     poner("nrId", d.id); poner("nrTitulo", d.titulo); poner("nrSubtitulo", d.subtitulo);
     poner("nrImagenUrl", d.imagen); poner("nrImagenFoco", d.foco || "50% 50%"); poner("nrPie", d.pie);
     if (d.id) {
-      document.getElementById("nrFormTitulo").textContent = "Editar noticia rápida";
+      document.getElementById("nrFormTitulo").textContent = "Editas una noticia ya publicada.";
       document.getElementById("btnGuardarNoticiaRapida").textContent = "Guardar cambios";
       document.getElementById("btnCancelarNoticiaRapida").style.display = "";
       nrMarcarEdicion(d.id);
@@ -28627,6 +28723,8 @@ EOFBorradores.registrarTipo("rapida", {
 
 function nrResetFormulario() {
   conservarAntesDeCambiar(SESION_RAPIDA);
+  NR_TURNO_FOTO++; // una foto que aún se esté subiendo era de la noticia anterior
+  document.getElementById("nrDropzone").classList.remove("subiendo");
   document.getElementById("nrId").value = "";
   document.getElementById("nrImagenUrl").value = "";
   document.getElementById("nrImagenFoco").value = "50% 50%";
@@ -28635,8 +28733,9 @@ function nrResetFormulario() {
   document.getElementById("nrSubtitulo").value = "";
   document.getElementById("nrPie").value = "";
   document.getElementById("nrFotoEstado").textContent = "";
-  document.getElementById("nrFormTitulo").textContent = "Nueva noticia rápida";
-  document.getElementById("btnGuardarNoticiaRapida").textContent = "Publicar noticia rápida";
+  document.getElementById("nrFotoEstado").classList.remove("mal");
+  NR_OBLIGATORIOS.forEach((x) => nrMarcarFalta(x[1], false));
+  document.getElementById("btnGuardarNoticiaRapida").textContent = "Publicar";
   document.getElementById("btnCancelarNoticiaRapida").style.display = "none";
   nrPintarFoto("");
   nrActualizarContadores();
@@ -28646,23 +28745,54 @@ function nrResetFormulario() {
 
 function nrItemHTML(n) {
   const puede = nrPuedeEditar(n);
-  const acciones = puede
-    ? `<div class="nr-item-acciones">
-         <button type="button" class="btn-secundari nr-btn-editar" data-nr-editar="${n.id}">✏️ Editar</button>
-         <button type="button" class="btn-secundari nr-btn-borrar" data-nr-borrar="${n.id}">🗑️ Borrar</button>
-       </div>`
-    : "";
-  const d = n.created_at ? new Date(String(n.created_at).replace(" ", "T") + "Z") : null;
-  const esNueva = d && !isNaN(d.getTime()) && Date.now() - d.getTime() < 3 * 3600 * 1000;
-  return `<div class="nr-item" data-nr-id="${n.id}">
-    <img class="nr-item-foto" src="${escapeHtml(n.imagen_url)}" alt="" loading="lazy" style="object-position:${EOF_FOCO.texto(n.imagen_foco)}">
-    <div class="nr-item-texto">
-      <strong>${escapeHtml(n.titulo)}</strong>
-      <span>${escapeHtml(n.subtitulo)}</span>
-      <small>${esNueva ? '<span class="nr-item-nueva">Nueva</span>' : ""}${nrAvatarHTML(n.autor_avatar_url, n.autor_nombre)}<span>${escapeHtml(n.autor_nombre || "")} · ${escapeHtml(nrFormatearFecha(n.created_at))}</span></small>
+  const d = nrFecha(n.created_at);
+  const hora = d ? d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "";
+  const reciente = d && Date.now() - d.getTime() < 3 * 3600 * 1000;
+  return `<article class="rap-item" data-nr-id="${n.id}">
+    <img class="rap-item-foto" src="${escapeHtml(n.imagen_url)}" alt="" loading="lazy" style="object-position:${EOF_FOCO.texto(n.imagen_foco)}">
+    <div class="rap-item-txt">
+      <h5>${escapeHtml(n.titulo)}</h5>
+      <p>${escapeHtml(n.subtitulo)}</p>
+      <div class="rap-item-firma">${nrAvatarHTML(n.autor_avatar_url, n.autor_nombre)}<span>${escapeHtml(n.autor_nombre || "Redacción")}</span><time title="${escapeHtml(nrFormatearFecha(n.created_at))}"${reciente ? ' class="reciente"' : ""}>${escapeHtml(reciente ? nrHace(n.created_at) : hora)}</time></div>
     </div>
-    ${acciones}
-  </div>`;
+    <div class="rap-item-acc">
+      <a href="${escapeHtml(nrEnlace(n.id))}" target="_blank" rel="noopener">Ver</a>
+      <button type="button" data-nr-copiar="${n.id}">Copiar enlace</button>
+      ${puede ? `<button type="button" data-nr-editar="${n.id}">Editar</button><button type="button" class="peligro" data-nr-borrar="${n.id}">Borrar</button>` : ""}
+    </div>
+  </article>`;
+}
+
+// «Hoy», «Ayer» o la fecha: el listado se lee por días.
+function nrDiaDe(iso) {
+  const d = nrFecha(iso);
+  if (!d) return "Sin fecha";
+  const dia = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((dia(new Date()) - dia(d)) / 86400000);
+  if (n <= 0) return "Hoy";
+  if (n === 1) return "Ayer";
+  const t = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// ---- Tras publicar ----
+function nrMostrarHecho(n) {
+  const el = document.getElementById("nrHecho");
+  el.innerHTML = `<div class="rap-hecho-foto" style="background-image:url('${escapeHtml(String(n.imagen_url).replace(/'/g, "%27"))}');background-position:${EOF_FOCO.texto(n.imagen_foco)}"></div>
+    <div class="rap-hecho-txt"><b>Publicada. Ya está en la web.</b><h5>${escapeHtml(n.titulo)}</h5>
+      <div class="rap-hecho-acc">
+        <button type="button" class="btn-primari" data-rap-otra>Escribir otra</button>
+        <button type="button" class="btn-secundari" data-nr-copiar="${n.id}">Copiar enlace</button>
+        <a class="btn-secundari" href="${escapeHtml(nrEnlace(n.id))}" target="_blank" rel="noopener">Ver en la web</a>
+      </div></div>`;
+  el.hidden = false;
+  document.getElementById("formNoticiaRapida").hidden = true;
+  el.scrollIntoView({ block: "center" });
+  el.querySelector("[data-rap-otra]").focus({ preventScroll: true });
+}
+function nrOcultarHecho() {
+  document.getElementById("nrHecho").hidden = true;
+  document.getElementById("formNoticiaRapida").hidden = false;
 }
 
 function nrNormalizar(t) {
@@ -28674,23 +28804,24 @@ function nrRenderLista() {
   if (!cont) return;
   const input = document.getElementById("nrBuscar");
   const q = nrNormalizar(input ? input.value.trim() : "");
-  const lista = q
-    ? NR_LISTA.filter((n) => nrNormalizar(`${n.titulo} ${n.subtitulo} ${n.autor_nombre || ""}`).includes(q))
-    : NR_LISTA;
-  cont.innerHTML = lista.length
-    ? lista.map(nrItemHTML).join("")
-    : `<p class="solicitudes-vacio">${NR_LISTA.length ? "Ninguna noticia coincide con la búsqueda." : "Todavía no hay ninguna noticia rápida."}</p>`;
+  const lista = NR_LISTA.filter((n) => (NR_FILTRO !== "mias" || Number(n.autor_id) === Number(USER.id))
+    && (!q || nrNormalizar(`${n.titulo} ${n.subtitulo} ${n.autor_nombre || ""}`).includes(q)));
+  if (lista.length) {
+    const dias = [];
+    lista.forEach((n) => {
+      const dia = nrDiaDe(n.created_at);
+      if (!dias.length || dias[dias.length - 1].dia !== dia) dias.push({ dia, items: [] });
+      dias[dias.length - 1].items.push(n);
+    });
+    cont.innerHTML = dias.map((g) => `<section class="rap-dia"><h4>${escapeHtml(g.dia)}</h4><div class="rap-items">${g.items.map(nrItemHTML).join("")}</div></section>`).join("");
+  } else {
+    cont.innerHTML = `<div class="rap-vacio"><p>${!NR_LISTA.length ? "Todavía no hay ninguna noticia rápida." : q ? "Ninguna coincide con la búsqueda." : "Aún no has publicado ninguna."}</p>${q ? "" : '<button type="button" class="btn-primari" data-rap-otra>Escribir una</button>'}</div>`;
+  }
   const total = document.getElementById("nrTotal");
   if (total) {
-    total.textContent = q ? `${lista.length} de ${NR_LISTA.length}` : String(NR_LISTA.length);
-    total.hidden = !NR_LISTA.length;
+    total.hidden = lista.length === NR_LISTA.length;
+    total.textContent = `${lista.length} de ${NR_LISTA.length}`;
   }
-  const hoyStr = new Date().toDateString();
-  const esHoy = (n) => { const d = new Date(String(n.created_at || "").replace(" ", "T") + "Z"); return !isNaN(d.getTime()) && d.toDateString() === hoyStr; };
-  const ponerTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  ponerTxt("nrStatTotal", NR_LISTA.length);
-  ponerTxt("nrStatHoy", NR_LISTA.filter(esHoy).length);
-  ponerTxt("nrStatMias", (typeof USER !== "undefined" && USER) ? NR_LISTA.filter((n) => Number(n.autor_id) === Number(USER.id)).length : 0);
   const badge = document.getElementById("nrTabBadge");
   if (badge) { badge.textContent = NR_LISTA.length; badge.hidden = !NR_LISTA.length; }
   const barra = document.getElementById("nrToolbar");
@@ -28702,13 +28833,17 @@ function nrRenderLista() {
 async function cargaNoticiasRapidas() {
   const cont = document.getElementById("listaNoticiasRapidas");
   if (!cont) return;
-  cont.innerHTML = Array.from({ length: 3 }, () => `<div class="nr-item nr-item--esqueleto" aria-hidden="true"><div class="nr-item-foto"></div><div class="nr-item-texto"><strong></strong><span></span></div></div>`).join("");
+  nrAjustarAlturas();
+  // Si ya hay lista en pantalla se deja mientras se actualiza (sin parpadeo).
+  if (!NR_LISTA.length) cont.innerHTML = `<div class="rap-items" aria-hidden="true">${'<div class="rap-item rap-item--carga"><div class="rap-item-foto"></div><div class="rap-item-txt"><i></i><i></i></div></div>'.repeat(3)}</div>`;
   try {
-    const { noticias_rapidas = [] } = await apiFetch("/api/admin/noticias-rapidas");
+    const { noticias_rapidas } = await apiFetch("/api/admin/noticias-rapidas");
+    if (!Array.isArray(noticias_rapidas)) throw new Error("respuesta incompleta");
     NR_LISTA = noticias_rapidas;
     nrRenderLista();
   } catch (err) {
-    cont.innerHTML = `<p class="solicitudes-vacio">No se han podido cargar las noticias rápidas.</p>`;
+    if (NR_LISTA.length) { EOF.toast("No se ha podido actualizar la lista de noticias rápidas.", "error"); return; }
+    cont.innerHTML = `<div class="rap-vacio"><p>No se han podido cargar las noticias rápidas.</p><button type="button" class="btn-secundari" data-rap-reintentar>Volver a intentarlo</button></div>`;
   }
 }
 
@@ -28716,6 +28851,9 @@ function nrEditar(id) {
   const n = NR_LISTA.find((x) => Number(x.id) === Number(id));
   if (!n) return;
   conservarAntesDeCambiar(SESION_RAPIDA);
+  NR_TURNO_FOTO++;
+  document.getElementById("nrDropzone").classList.remove("subiendo");
+  nrOcultarHecho();
   nrIrTab("redactar");
   document.getElementById("nrId").value = n.id;
   document.getElementById("nrImagenUrl").value = n.imagen_url;
@@ -28723,7 +28861,7 @@ function nrEditar(id) {
   document.getElementById("nrTitulo").value = n.titulo;
   document.getElementById("nrSubtitulo").value = n.subtitulo;
   document.getElementById("nrPie").value = n.pie || "";
-  document.getElementById("nrFormTitulo").textContent = "Editar noticia rápida";
+  document.getElementById("nrFormTitulo").textContent = "Editas una noticia ya publicada.";
   document.getElementById("btnGuardarNoticiaRapida").textContent = "Guardar cambios";
   document.getElementById("btnCancelarNoticiaRapida").style.display = "";
   nrPintarFoto(n.imagen_url);
@@ -28745,15 +28883,11 @@ function nrConfirmarRevision(body, editando) {
     raiz.innerHTML = `
       <div class="nr-rev-fondo" data-nr-rev-cerrar></div>
       <div class="nr-rev-caja" role="dialog" aria-modal="true" aria-labelledby="nrRevTitulo" tabindex="-1">
-        <div class="nr-rev-sello" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        </div>
-        <h3 class="nr-rev-titulo" id="nrRevTitulo">Un último repaso antes de enviar</h3>
-        <p class="nr-rev-sub">Una buena noticia rápida no se publica con faltas. Léela una vez más, con calma, como la leería un lector.</p>
+        <h3 class="nr-rev-titulo" id="nrRevTitulo">Léela una vez más</h3>
         <div class="nr-rev-papel">
-          <span class="nr-rev-lapiz" aria-hidden="true">✎</span>
           <strong class="nr-rev-papel-titulo">${escapeHtml(body.titulo)}</strong>
           <span class="nr-rev-papel-sub">${escapeHtml(body.subtitulo)}</span>
+          ${body.pie ? `<span class="nr-rev-papel-pie">Pie de foto: ${escapeHtml(body.pie)}</span>` : ""}
         </div>
         <ul class="nr-rev-lista">
           <li><label><input type="checkbox" class="nr-rev-check"><span class="nr-rev-marca" aria-hidden="true"></span><span>He corregido <b>faltas de ortografía</b> y <b>tildes</b>.</span></label></li>
@@ -28804,10 +28938,17 @@ function nrConfirmarRevision(body, editando) {
 
 async function guardarNoticiaRapida(ev) {
   ev.preventDefault();
-  const okEl = document.getElementById("nrMsgOk");
-  okEl.style.display = "none";
-  if (SUBIDAS_IMAGEN_EN_CURSO > 0) {
-    alert("La foto todavía se está subiendo. Espera un momento y vuelve a pulsar.");
+  const estadoFoto = document.getElementById("nrFotoEstado");
+  if (document.getElementById("nrDropzone").classList.contains("subiendo")) {
+    estadoFoto.textContent = "La foto todavía se está subiendo. Espera un momento y vuelve a pulsar.";
+    return;
+  }
+  const faltan = nrFaltan();
+  NR_OBLIGATORIOS.forEach((x) => nrMarcarFalta(x[1], faltan.includes(x)));
+  if (faltan.length) {
+    const el = document.getElementById(faltan[0][1] === "nrDropzone" ? "nrFotoPreview" : faltan[0][1]);
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.focus({ preventScroll: true });
     return;
   }
   const id = document.getElementById("nrId").value;
@@ -28818,9 +28959,6 @@ async function guardarNoticiaRapida(ev) {
     imagen_foco: nrFocoActual(),
     pie: leerPieFoto(document.getElementById("nrPie")),
   };
-  if (!body.imagen_url) { alert("Falta la foto."); return; }
-  if (!body.titulo) { alert("Falta el titular."); return; }
-  if (!body.subtitulo) { alert("Falta el subtitular."); return; }
 
   // Último repaso antes de enviar: el redactor confirma que ha corregido
   // las faltas. Si cierra el aviso, no se publica nada.
@@ -28829,21 +28967,23 @@ async function guardarNoticiaRapida(ev) {
   const btn = document.getElementById("btnGuardarNoticiaRapida");
   btn.disabled = true;
   SESION_RAPIDA.guardar();
+  let creada = null;
   const enviado = SESION_RAPIDA.nucleo();
   try {
     if (id) {
       await apiFetch(`/api/admin/noticias-rapidas/${id}`, { method: "PUT", body: JSON.stringify(body) });
     } else {
-      await apiFetch("/api/admin/noticias-rapidas", { method: "POST", body: JSON.stringify(body) });
+      const r = await apiFetch("/api/admin/noticias-rapidas", { method: "POST", body: JSON.stringify(body) });
+      creada = r && r.noticia_rapida;
     }
     SESION_RAPIDA.confirmado(enviado);
     nrResetFormulario();
-    if (id) nrIrTab("publicadas");
-    okEl.style.display = "block";
-    setTimeout(() => { okEl.style.display = "none"; }, 3000);
+    if (id) { nrIrTab("publicadas"); EOF.toast("Cambios guardados. Ya se ven en la web.", "exito"); }
+    else if (creada && creada.id) nrMostrarHecho(creada);
+    else EOF.toast("Publicada. Ya está en la web.", "exito");
     cargaNoticiasRapidas();
   } catch (err) {
-    alert("No se ha podido guardar: " + err.message);
+    EOF.toast(`No se ha ${id ? "guardado" : "publicado"}: ${String(err.message).replace(/[.\s]*$/, ".")} Lo que has escrito sigue aquí.`, "error", 9000);
   } finally {
     btn.disabled = false;
   }
@@ -28865,26 +29005,41 @@ async function guardarNoticiaRapida(ev) {
   const zona = document.getElementById("nrDropzone");
   const estado = document.getElementById("nrFotoEstado");
 
+  const decir = (texto, mal) => { estado.textContent = texto; estado.classList.toggle("mal", !!mal); };
   async function subirArchivo(file) {
     if (!file) return;
-    if (!/^image\//.test(file.type)) { estado.textContent = "Ese archivo no es una imagen."; return; }
+    if (!/^image\//.test(file.type) && !/\.(heic|heif|avif)$/i.test(file.name || "")) { decir("Ese archivo no es una imagen.", true); return; }
+    const turno = ++NR_TURNO_FOTO;
+    const vigente = () => turno === NR_TURNO_FOTO;
+    const anterior = document.getElementById("nrImagenUrl").value;
+    // Se ve al instante, mientras sube.
+    const local = URL.createObjectURL(file);
+    preview.innerHTML = "";
+    const img = new Image();
+    img.alt = "";
+    img.onerror = () => img.remove(); // formatos que el navegador no pinta (HEIC): se espera a la subida
+    img.src = local;
+    preview.appendChild(img);
+    zona.classList.add("con-foto", "subiendo");
     btnSubir.disabled = true;
-    preview.classList.add("nr-subiendo");
-    estado.textContent = "Subiendo foto...";
+    decir("Subiendo la foto…");
     try {
       const url = await subirImagenSuelta(file, { calidad: true });
+      if (!vigente()) return; // se ha cambiado de noticia o de foto mientras subía
       document.getElementById("nrImagenUrl").value = url;
       document.getElementById("nrImagenFoco").value = "50% 50%";
       nrPintarFoto(url);
       if (selectorFocoNr) selectorFocoNr.exigirSiNueva();
-      estado.textContent = "Foto subida ✓";
-      setTimeout(() => { if (estado.textContent === "Foto subida ✓") estado.textContent = ""; }, 2500);
+      decir("");
+      SESION_RAPIDA.guardar();
     } catch (err) {
-      estado.textContent = err && err.esCalidad ? "⚠️ " + err.message : "No se ha podido subir la foto: " + err.message;
-      if (err && err.esCalidad && window.EOF && EOF.toast) EOF.toast(err.message, "error", 9000);
+      if (!vigente()) return;
+      nrPintarFoto(anterior);
+      decir(err && err.esCalidad ? err.message : `No se ha podido subir la foto: ${err.message}`, true);
     } finally {
+      URL.revokeObjectURL(local);
+      if (vigente()) zona.classList.remove("subiendo");
       btnSubir.disabled = false;
-      preview.classList.remove("nr-subiendo");
       inputArchivo.value = "";
     }
   }
@@ -28914,12 +29069,53 @@ async function guardarNoticiaRapida(ev) {
   });
   inputArchivo.addEventListener("change", () => subirArchivo(inputArchivo.files && inputArchivo.files[0]));
   ["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (ev) => {
-    ev.preventDefault(); ev.stopPropagation(); zona.classList.add("nr-arrastrando");
+    ev.preventDefault(); ev.stopPropagation(); zona.classList.add("arrastrando");
   }));
   ["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (ev) => {
-    ev.preventDefault(); ev.stopPropagation(); zona.classList.remove("nr-arrastrando");
+    ev.preventDefault(); ev.stopPropagation(); zona.classList.remove("arrastrando");
     if (t === "drop") subirArchivo(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]);
   }));
+
+  const seccion = document.getElementById("subpanel-noticiasRapidas");
+  const escribiendo = () => form.offsetParent !== null;
+  // Pegar una imagen (captura, foto copiada de la web) con Ctrl+V en cualquier punto del editor.
+  document.addEventListener("paste", (ev) => {
+    if (!escribiendo() || document.querySelector("dialog[open], .modal-overlay.abierto, .fsel-overlay, .nr-rev")) return;
+    const imagen = [...((ev.clipboardData && ev.clipboardData.files) || [])].find((f) => /^image\//.test(f.type));
+    if (!imagen) return;
+    ev.preventDefault();
+    subirArchivo(imagen);
+  });
+  // Titular y subtitular van en una sola línea lógica: Intro pasa al siguiente campo y Ctrl+Intro publica.
+  form.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || ev.isComposing || !ev.target.matches("textarea")) return;
+    ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey) { form.requestSubmit(); return; }
+    const sig = { nrPie: "nrTitulo", nrTitulo: "nrSubtitulo", nrSubtitulo: "btnGuardarNoticiaRapida" }[ev.target.id];
+    if (sig) document.getElementById(sig).focus();
+  });
+  form.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (!el.matches("textarea")) return;
+    if (/[\r\n]/.test(el.value)) { const pos = el.selectionStart; el.value = el.value.replace(/\s*[\r\n]+\s*/g, " "); el.setSelectionRange(pos, pos); nrActualizarContadores(); }
+    if (el.value.trim()) nrMarcarFalta(el.id, false);
+  });
+  seccion.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.rapVer) {
+      document.getElementById("nrPv").dataset.ver = b.dataset.rapVer;
+      seccion.querySelectorAll("[data-rap-ver]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    } else if (b.dataset.rapFiltro) {
+      NR_FILTRO = b.dataset.rapFiltro;
+      seccion.querySelectorAll("[data-rap-filtro]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      nrRenderLista();
+    } else if (b.dataset.nrCopiar) nrCopiarEnlace(b.dataset.nrCopiar, b);
+    else if ("rapReintentar" in b.dataset) cargaNoticiasRapidas();
+    else if ("rapOtra" in b.dataset) { nrOcultarHecho(); nrIrTab("redactar"); document.getElementById("nrTitulo").focus(); }
+  });
+  window.addEventListener("resize", nrAjustarAlturas);
+  document.fonts?.ready.then(nrAjustarAlturas);
 
   // Buscador y tipo de vista de la lista
   const buscar = document.getElementById("nrBuscar");
