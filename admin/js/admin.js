@@ -2515,8 +2515,8 @@ function campoPieFotoHTML(pie, credito) {
   const texto = String(pie || "");
   return `
     <div class="foto-textos">
-      <label class="fila-imagen-pie">
-        <span class="fila-imagen-pie-rotulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2.5" width="18" height="13" rx="2"/><path d="m3.5 13 5-4.5 4 3.5 3-2.5 5 4M3 19h18M3 22h10"/></svg>Pie de foto<span class="fila-imagen-pie-cuenta">${texto ? `${texto.length}/${PIE_FOTO_MAX}` : ""}</span></span>
+      <label class="fila-imagen-pie" style="--lleno:${texto.length / PIE_FOTO_MAX}">
+        <span class="fila-imagen-pie-rotulo">Pie de foto<span class="fila-imagen-pie-cuenta">${texto ? `${texto.length} de ${PIE_FOTO_MAX}` : ""}</span></span>
         <textarea class="imagen-pie-input" lang="es" spellcheck="true" rows="2" maxlength="${PIE_FOTO_MAX}" placeholder="Quién sale, dónde y qué está pasando">${escapeHtml(texto)}</textarea>
       </label>
       <label class="fila-imagen-credito" title="Autor de la foto">
@@ -2530,7 +2530,9 @@ function leerPieFoto(campo) { return campo ? campo.value.replace(/\s+/g, " ").tr
 document.addEventListener("input", (e) => {
   if (!e.target.matches || !e.target.matches(".imagen-pie-input")) return;
   const largo = e.target.value.length;
-  e.target.closest(".fila-imagen-pie").querySelector(".fila-imagen-pie-cuenta").textContent = largo ? `${largo}/${PIE_FOTO_MAX}` : "";
+  const caja = e.target.closest(".fila-imagen-pie");
+  caja.querySelector(".fila-imagen-pie-cuenta").textContent = largo ? `${largo} de ${PIE_FOTO_MAX}` : "";
+  caja.style.setProperty("--lleno", largo / PIE_FOTO_MAX);
 });
 
 function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", foco = "50% 50%", trasParrafo = 1, credito = "", pie = "") {
@@ -2542,8 +2544,9 @@ function crearFilaImagen(valor = "", esPortada = false, posicion = "galeria", fo
   fila.innerHTML = `
     <div class="imagen-preview-wrap">
       <label class="radio-portada" title="Usar esta foto como portada (tarjetas, hero y foto principal de la noticia)">
-        <input type="radio" name="portadaImagen" ${esPortada ? "checked" : ""}>
-        <span>Portada</span>
+        <input type="radio" name="portadaImagen" aria-label="Foto de portada" ${esPortada ? "checked" : ""}>
+        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.75 5.7 6.250.85-4.550 4.350 1.120 6.2L12 17.1 6.430 20.1l1.120-6.2L3 9.550l6.250-.85z"/></svg>
+        <span class="portada-si" aria-hidden="true">Portada</span><span class="portada-no" aria-hidden="true">Usar de portada</span>
       </label>
       <img class="preview-imagen-fila" alt="" loading="lazy" ${valor ? `src="${escapeHtml(valor)}"` : "hidden"}>
       <input type="url" class="imagen-url-input" value="${valor ? escapeHtml(valor) : ""}" hidden>
@@ -4144,7 +4147,7 @@ function pintarEstadoCopiaNoticia(texto, mal) {
 const SESION_NOTICIA = EOFBorradores.crearSesion("noticia", {
   formulario: formArticle,
   leer: leerFormularioNoticia,
-  titulo: (d) => d.titulo || textoPlanoDeHtml(d.contenido).slice(0, 70),
+  titulo: tituloCopiaNoticia,
   texto: (d) => [d.titulo, d.subtitulo, textoPlanoDeHtml(d.contenido),
     ...Object.values(d.traducciones || {}).map((t) => [t.titulo, t.subtitulo, textoPlanoDeHtml(t.contenido)].join(" "))].join(" ").trim(),
   articleId: (d) => d.articleId,
@@ -4162,6 +4165,18 @@ const SESION_NOTICIA = EOFBorradores.crearSesion("noticia", {
 
 function textoPlanoDeHtml(html) {
   return new DOMParser().parseFromString(String(html || "").replace(/<\/(p|h\d|li|blockquote)>/gi, " $&"), "text/html").body.textContent.replace(/\s+/g, " ").trim();
+}
+
+// Texto escrito por la persona: sin los párrafos de la plantilla que siguen tal cual.
+function textoPropioDeHtml(html) {
+  const bloques = (h) => [...new DOMParser().parseFromString(String(h || ""), "text/html").body.childNodes].map((n) => n.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const dePlantilla = new Set(Object.values(PLANTILLAS_POR_TIPO).flatMap(bloques));
+  return bloques(html).filter((b) => !dePlantilla.has(b)).join(" ");
+}
+function tituloCopiaNoticia(d) {
+  if (d.titulo) return d.titulo;
+  const t = d.subtitulo || textoPropioDeHtml(d.contenido);
+  return t.length > 70 ? t.slice(0, 70).replace(/\s+\S*$/, "") + "…" : t;
 }
 
 // El formulario acaba de abrirse o vaciarse: lo que hay ahora es el punto de partida.
@@ -4304,22 +4319,51 @@ function comprobarBorradoresAlEntrar() {
   const enlace = new URLSearchParams(location.search);
   if (!enlace.get("ir") && !enlace.get("ajustes") && !enlace.get("minuto_a_minuto")) {
     const id = EOFBorradores.recogerVuelta();
-    if (id) { EOFBorradores.recuperar(id); return; }
+    if (id) { EOFBorradores.recuperar(id).then((ok) => { if (!ok) avisarSinGuardar(true); }); return; }
   }
-  let luego = [];
+  avisarSinGuardar(false);
+}
+
+// Aviso «Dejaste esto sin guardar». Solo se calla lo que la persona ha apartado pulsando «Ahora no», y nunca del todo:
+//   - vuelve a salir al iniciar sesión otra vez, o si esa copia ha cambiado desde entonces;
+//   - si es de las últimas 48 h, vuelve a salir a los 30 minutos;
+//   - cerrar la ventana sin querer (Escape, clic fuera, recarga, cuelgue) no cuenta como respuesta;
+//   - si al recuperar algo falla, sale otra vez en el momento.
+const AVISO_RECIENTE_MS = 48 * 3600 * 1000;
+const AVISO_SILENCIO_MS = 30 * 60 * 1000;
+async function avisarSinGuardar(haFallado) {
+  await EOFBorradores.olvidarPestanasCerradas();
+  let luego = {};
   // «Ahora no» vale mientras dure esta sesión: al volver a entrar con la cuenta se avisa otra vez.
   let sesion = "";
   try { sesion = String(localStorage.getItem("eof_token") || "").slice(-24); } catch {}
-  try { const g = JSON.parse(sessionStorage.getItem(CLAVE_BORRADORES_LUEGO) || "null"); if (g && g.sesion === sesion) luego = g.ids; } catch {}
+  try { const g = JSON.parse(sessionStorage.getItem(CLAVE_BORRADORES_LUEGO) || "null"); if (g && g.sesion === sesion && g.vistos) luego = g.vistos; } catch {}
+  const callar = (registros) => {
+    registros.forEach((r) => { luego[r.id] = Date.now(); });
+    try { sessionStorage.setItem(CLAVE_BORRADORES_LUEGO, JSON.stringify({ sesion, vistos: luego })); } catch {}
+  };
+  const callada = (r, escrita) => {
+    const visto = Number(luego[r.id]) || 0;
+    if (!visto || escrita > visto) return false;
+    return Date.now() - escrita > AVISO_RECIENTE_MS || Date.now() - visto < AVISO_SILENCIO_MS;
+  };
   const hace7dias = Date.now() - 7 * 24 * 3600 * 1000;
-  const lista = EOFBorradores.pendientes().filter((r) => !r.nota && r.tipo !== "texto" && !luego.includes(r.id)
-    && new Date(r.guardado_en).getTime() > hace7dias && !EOFBorradores.abiertoEnOtraPestana(r.id));
-  if (!lista.length) return;
-  EOFBorradores.preguntarAlEntrar(lista).then((id) => {
-    if (id) { EOFBorradores.recuperar(id); return; }
-    try { sessionStorage.setItem(CLAVE_BORRADORES_LUEGO, JSON.stringify({ sesion, ids: luego.concat(lista.map((r) => r.id)) })); } catch {}
-    EOF.toast("No se ha borrado nada. Lo tienes en el Resumen, en «sin guardar».", "info", 6000);
+  const lista = EOFBorradores.pendientes().filter((r) => {
+    const escrita = new Date(r.guardado_en).getTime();
+    // Los textos sueltos (actas, notas...) solo avisan si son recientes; luego quedan en el Resumen.
+    if (r.nota || escrita < (r.tipo === "texto" ? Date.now() - AVISO_RECIENTE_MS : hace7dias)) return false;
+    return !callada(r, escrita) && !EOFBorradores.abiertoEnOtraPestana(r.id);
   });
+  if (!lista.length) return;
+  const resp = await EOFBorradores.preguntarAlEntrar(lista, haFallado);
+  if (resp.id) {
+    const ok = await EOFBorradores.recuperar(resp.id);
+    if (ok) callar(lista.filter((r) => r.id === resp.id && r.tipo === "texto")); // ya lo ha visto y copiado
+    else if (!haFallado) setTimeout(() => avisarSinGuardar(true), 1200);
+    return;
+  }
+  if (resp.ahoraNo) callar(lista);
+  EOF.toast("No se ha borrado nada. Lo tienes en el Resumen, en «sin guardar».", "info", 6000);
 }
 
 // Vuelve a poner una copia en el formulario. Devuelve true si se ha podido. Pase lo que pase, la copia no se borra.
@@ -4416,7 +4460,8 @@ async function restaurarNoticia(copia) {
 }
 EOFBorradores.registrarTipo("noticia", {
   nombre: "Noticia", restaurar: restaurarNoticia,
-  muestra: (d) => ({ foto: d.imagenPortada || "", texto: d.subtitulo || textoPlanoDeHtml(d.contenido) }),
+  titulo: tituloCopiaNoticia,
+  muestra: (d) => ({ foto: d.imagenPortada || "", texto: d.titulo ? (d.subtitulo || textoPropioDeHtml(d.contenido)) : "" }),
 });
 EOFBorradores.montarAviso(document.getElementById("subtabsNoticias"), ["noticia", "rapida"]);
 // En Inicio se ve todo lo que haya sin guardar, sea de lo que sea.

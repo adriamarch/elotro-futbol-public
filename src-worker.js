@@ -4751,12 +4751,38 @@ function sinEstadisticasBloqueadas(env, origen) {
   };
 }
 
+// Mientras se publica una versión nueva, un servidor puede dar ya la página nueva y todavía el CSS o JS viejo. Como se
+// piden con ?v=<huella>, el navegador guardaba ese archivo viejo un día entero con el nombre del nuevo y la página se
+// veía descolocada. Aquí se comprueba que el contenido es el de su huella (la de versionar-assets.mjs): si no lo es,
+// se sirve igual, pero el navegador no puede quedárselo sin volver a preguntar.
+async function noGuardarSiNoEsSuVersion(request, respuesta) {
+  try {
+    if (request.method !== "GET" || respuesta.status !== 200) return respuesta;
+    const url = new URL(request.url);
+    const v = url.searchParams.get("v");
+    if (!/^[0-9a-f]{8}$/.test(v || "") || !/^\/(admin\/)?(css|js)\/.+\.(css|js)$/.test(url.pathname) || url.pathname === "/admin/js/admin.js") return respuesta;
+    const cuerpo = await respuesta.clone().arrayBuffer();
+    const huella = async (datos) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", datos)).slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    let bien = (await huella(cuerpo)) === v;
+    if (!bien) { // en Windows, Git puede haber cambiado los finales de línea
+      const bytes = new Uint8Array(cuerpo);
+      if (bytes.includes(13)) bien = (await huella(bytes.filter((b, i) => !(b === 13 && bytes[i + 1] === 10)))) === v;
+    }
+    const salida = new Response(cuerpo, respuesta);
+    if (!bien) salida.headers.set("Cache-Control", "no-cache, must-revalidate");
+    return salida;
+  } catch {
+    return respuesta;
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     env = sinEstadisticasBloqueadas(env, new URL(request.url).origin);
     let respuesta = await manejadorPrincipal.fetch(request, env, ctx);
     respuesta = aplicarCSPSinAnuncios(respuesta, new URL(request.url), request.method);
     respuesta = permitirMarcoMismoOrigen(respuesta, new URL(request.url), request.method);
+    respuesta = await noGuardarSiNoEsSuVersion(request, respuesta);
     try {
       if (respuesta.status === 101 || respuesta.headers.has("X-Robots-Tag")) return respuesta;
       const urlPedida = new URL(request.url);
