@@ -2933,10 +2933,10 @@ const COMUNICADO_RAIZ_CARGANDO = /(<div id="cmRoot"[^>]*>)[\s\S]*?(<\/div>\s*<\/
 // Ya no se reutiliza la imagen genérica del sitio: así el enlace de un comunicado se reconoce
 // a simple vista en X, WhatsApp, Telegram, Facebook, etc.
 const COMUNICADO_IMG_OG = {
-  comunicado: "img/og-comunicado-comunicado.png",
-  aviso: "img/og-comunicado-aviso.png",
-  rectificacion: "img/og-comunicado-rectificacion.png",
-  novedad: "img/og-comunicado-novedad.png",
+  comunicado: "img/og-comunicado-comunicado.png?v=c85869d8",
+  aviso: "img/og-comunicado-aviso.png?v=5766c91d",
+  rectificacion: "img/og-comunicado-rectificacion.png?v=2acfb75b",
+  novedad: "img/og-comunicado-novedad.png?v=78611ac0",
 };
 // comunicados.html lleva ya metaetiquetas sociales de respaldo (para rastreadores que no estén en
 // la lista de bots): al inyectar las reales se quitan todas para no duplicar ninguna.
@@ -3630,7 +3630,7 @@ const FORMULARIO_PREVIEW_FIJO = {
   "formulario-de-incorporacion-elotrofutbol": {
     titulo: "Formulario de incorporación | ElOtroFútbol",
     descripcion: "Cuéntanos tu perfil y tu experiencia para unirte como redactor o fotógrafo a ElOtroFútbol.",
-    imagen: "/img/og-incorporacion.jpg?v=dbe8e1c1",
+    imagen: "/img/og-incorporacion.jpg?v=d6010e9e",
     imagenAlt: "ElOtroFútbol: formulario de incorporación",
     imagenTipo: "image/jpeg", ancho: 1200, alto: 630,
   },
