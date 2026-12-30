@@ -34,7 +34,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/css/style.css?v=a939245a">
 <link rel="stylesheet" href="/css/casillas.css?v=97e0c57f">
 <!-- Sistema de foco de imagen (mismo CSS que la web pública, ver js/foco.js). -->
-<link rel="stylesheet" href="/css/foco.css?v=c8652610">
+<link rel="stylesheet" href="/css/foco.css?v=4b0f5150">
 <!-- CSS específico del panel de administración: tablas, formularios,
      media, y el overlay del panel de Minuto a Minuto (.mam-*). Antes no
      estaba enlazado aquí, así que ese overlay se activaba (la clase
@@ -69,7 +69,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/feedback-revision.css?v=7d2d26d0">
 <link rel="stylesheet" href="/admin/css/copiar-campos-grok.css?v=124ac43e">
 <link rel="stylesheet" href="/admin/css/historial-versiones.css?v=e91ac402">
-<link rel="stylesheet" href="/admin/css/papelera.css?v=74a12dd9">
+<link rel="stylesheet" href="/admin/css/papelera.css?v=b54b69a5">
 <link rel="stylesheet" href="/admin/css/funcionalidades.css?v=777127ac">
 <link rel="stylesheet" href="/admin/css/luto-panel.css?v=225221ab">
 <link rel="stylesheet" href="/admin/css/decoraciones.css?v=640cb7b2">
@@ -121,7 +121,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/gestionar-colaborador.css?v=7043710f">
 <link rel="stylesheet" href="/admin/css/progreso-pro.css?v=f8d693cf">
 <link rel="stylesheet" href="/admin/css/inicio-resumen.css?v=e6857f67">
-<link rel="stylesheet" href="/admin/css/curriculum.css?v=7cb4d06c">
+<link rel="stylesheet" href="/admin/css/curriculum.css?v=7237cc4f">
 <link rel="stylesheet" href="/admin/css/mis-acreditaciones.css?v=1508fb97">
 <link rel="stylesheet" href="/admin/css/calendario-acreditaciones.css?v=ddd9ce44">
 <link rel="stylesheet" href="/admin/css/marcos-enlaces.css?v=234629ff">
@@ -2885,6 +2885,15 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
       <button type="button" data-filtro="articulo" aria-pressed="false">Noticias <span class="pap-n">0</span></button>
       <button type="button" data-filtro="media" aria-pressed="false">Archivos <span class="pap-n">0</span></button>
     </div>
+    <div class="pap-barra" id="papBarra" hidden>
+      <label class="pap-todo"><input type="checkbox" id="papTodo"><span id="papCuenta" aria-live="polite">Seleccionar todo</span></label>
+      <div class="pap-barra-acc" id="papAccLote" hidden>
+        <button type="button" class="pap-btn pap-quitar" id="papLoteQuitar">Quitar selección</button>
+        <button type="button" class="pap-btn pap-restaurar" id="papLoteRestaurar">Restaurar</button>
+        <button type="button" class="pap-btn pap-borrar" id="papLoteBorrar" hidden>Borrar</button>
+      </div>
+      <button type="button" class="pap-btn pap-borrar" id="papVaciar" hidden>Vaciar papelera</button>
+    </div>
     <ul class="pap-lista" id="papLista"></ul>
   </div>
 
@@ -4280,7 +4289,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/podcast-admin.js?v=87c36795"></script>
 <script src="/admin/js/comunicados-admin.js?v=c2458e9c"></script>
 <script src="/admin/js/feedback-revision.js?v=1a3733d1"></script>
-<script src="/admin/js/papelera.js?v=36bf5a6b"></script>
+<script src="/admin/js/papelera.js?v=f4f552b0"></script>
 <script src="/admin/js/calendario-contenido.js?v=390df9f4"></script>
 <script src="/admin/js/organigrama.js?v=7d3317f7"></script>
 <script src="/admin/js/grupos-trabajo.js?v=113e26a6"></script>

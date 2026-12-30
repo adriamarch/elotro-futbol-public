@@ -463,3 +463,5 @@
 .cv-t-minimal .cv-rec { padding-left: 44px; padding-right: 44px; }
 .cv-hoja .cv-rec-cab h2::before, .cv-hoja .cv-rec-cab h2::after { content: none; display: none; }
 .cv-hoja .cv-rec-cab h2 { padding: 0; border: 0; background: none; }
+
+.cv-foto{grid-template:minmax(0,1fr)/minmax(0,1fr)}
