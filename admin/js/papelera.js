@@ -5,7 +5,7 @@
 //   GET    /api/papelera                -> { items, dias, es_admin }  (admin: todo; el resto: lo que borró)
 //   POST   /api/papelera/:id/restaurar  -> noticia vuelve como BORRADOR; archivo, a la mediateca
 //   DELETE /api/papelera/:id            -> borrado definitivo (solo admin)
-//   POST   /api/papelera/lote           -> { accion, ids } varios a la vez (de 20 en 20)
+//   POST   /api/papelera/lote           -> { accion, ids } varios a la vez (borrar de 40 en 40, restaurar de 20 en 20)
 // Depende de globales de admin.js: apiFetch(path, options), window.EOF.toast / EOF.confirmar.
 (function () {
   "use strict";
@@ -27,6 +27,7 @@
   let elegidos = new Set();
   let ultimo = null;        // última casilla pulsada, para elegir un tramo con Mayús
   let enLote = false;
+  let filas = [];           // tarjetas pintadas: { id, li, casilla, si }
 
   // SQLite guarda "YYYY-MM-DD HH:MM:SS" en UTC; purgar_despues ya viene en ISO.
   const aFecha = (s) => new Date(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : String(s).replace(" ", "T") + "Z");
@@ -55,7 +56,7 @@
     const quien = it.eliminado_por_nombre ? " por " + esc(it.eliminado_por_nombre) : "";
     const bloqueado = enLote || ocupado.has(it.id) ? " disabled" : "";
     const marcado = elegidos.has(it.id);
-    return '<li class="pap-item' + (marcado ? " pap-elegido" : "") + '" data-id="' + it.id + '">' +
+    return '<li class="pap-item' + (marcado ? " pap-elegido" : "") + (q.urgente ? " pap-cerca" : "") + '" data-id="' + it.id + '">' +
       '<label class="pap-casilla"><input type="checkbox"' + (marcado ? " checked" : "") + (enLote ? " disabled" : "") + ' aria-label="Seleccionar ' + esc(it.titulo || "sin título") + '"></label>' +
       '<div class="pap-mini">' + mini + "</div>" +
       '<div class="pap-cuerpo">' +
@@ -84,6 +85,10 @@
       ? visibles.map(tarjeta).join("")
       : '<li class="pap-vacio">' + svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5h6V7"/>') +
         "<p>" + (items.length ? "No hay nada de este tipo en la papelera." : "La papelera está vacía.") + "</p></li>";
+    filas = [].map.call(lista.querySelectorAll(".pap-item"), (li) => {
+      const casilla = li.querySelector(".pap-casilla input");
+      return { id: Number(li.dataset.id), li: li, casilla: casilla, si: casilla.checked };
+    });
     pintarSeleccion();
   }
 
@@ -94,14 +99,16 @@
   // Solo toca marcas, contador y botones: no vuelve a pintar la lista.
   function pintarSeleccion() {
     const vista = enVista(), n = elegidos.size;
-    document.querySelectorAll("#papLista .pap-item").forEach((li) => {
-      const si = elegidos.has(Number(li.dataset.id));
-      li.classList.toggle("pap-elegido", si);
-      const c = li.querySelector(".pap-casilla input");
-      if (c) c.checked = si;
+    // Se compara con lo ya pintado: solo se toca la tarjeta que cambia.
+    filas.forEach((f) => {
+      const si = elegidos.has(f.id);
+      if (f.si === si) return;
+      f.si = si;
+      f.li.classList.toggle("pap-elegido", si);
+      f.casilla.checked = si;
     });
     const barra = $("papBarra");
-    if (barra) barra.hidden = !vista.length;
+    if (barra) { barra.hidden = !vista.length; barra.classList.toggle("pap-con-seleccion", n > 0); }
     const todo = $("papTodo");
     if (todo) {
       const enSel = vista.filter((i) => elegidos.has(i.id)).length;
@@ -127,12 +134,13 @@
     if (enLote || !ids.length) return;
     enLote = true;
     let hechos = 0, recientes = 0, ventana = 0;
+    const tanda = accion === "borrar" ? 40 : 20;
     const fallos = [], tipos = new Set(), cuenta = $("papCuenta");
     pintar();
     try {
-      for (let i = 0; i < ids.length; i += 20) {
-        if (cuenta) cuenta.textContent = (accion === "borrar" ? "Borrando " : "Restaurando ") + Math.min(i + 20, ids.length) + " de " + ids.length + "…";
-        const r = await apiFetch("/api/papelera/lote", { method: "POST", body: JSON.stringify({ accion: accion, ids: ids.slice(i, i + 20) }) });
+      for (let i = 0; i < ids.length; i += tanda) {
+        if (cuenta) cuenta.textContent = (accion === "borrar" ? "Borrando " : "Restaurando ") + Math.min(i + tanda, ids.length) + " de " + ids.length + "…";
+        const r = await apiFetch("/api/papelera/lote", { method: "POST", body: JSON.stringify({ accion: accion, ids: ids.slice(i, i + tanda) }) });
         const fuera = new Set(r.hechos || []);
         items.forEach((x) => { if (fuera.has(x.id)) tipos.add(x.tipo); });
         items = items.filter((x) => !fuera.has(x.id));
@@ -224,12 +232,20 @@
     const f = e.target.closest("#papFiltros button");
     // Al cambiar de filtro se suelta la selección: nada fuera de la vista se borra sin querer.
     if (f) { if (enLote) return; filtro = f.dataset.filtro; elegidos.clear(); ultimo = null; pintar(); return; }
-    const casilla = e.target.closest("#papLista .pap-casilla input");
+    let casilla = e.target.closest("#papLista .pap-casilla input");
+    // Pulsar la foto o el título también selecciona.
+    const tarj = !casilla && !enLote && e.target.closest("#papLista :is(.pap-mini,.pap-cuerpo)");
+    if (tarj) {
+      if (String(window.getSelection())) return; // estaba copiando texto
+      casilla = tarj.closest(".pap-item").querySelector(".pap-casilla input");
+      casilla.checked = !casilla.checked;
+    }
     if (casilla) {
       const id = Number(casilla.closest(".pap-item").dataset.id), vista = enVista().map((i) => i.id);
       const a = vista.indexOf(ultimo), z = vista.indexOf(id);
       const tramo = e.shiftKey && a >= 0 ? vista.slice(Math.min(a, z), Math.max(a, z) + 1) : [id];
       tramo.forEach((x) => { if (casilla.checked) elegidos.add(x); else elegidos.delete(x); });
+      filas.forEach((x) => { if (x.id === id) x.si = null; }); // el navegador ya la ha marcado: que se repase
       ultimo = id;
       pintarSeleccion();
       return;
