@@ -8,7 +8,7 @@
   "use strict";
   var NOMBRES = { es: "Castellano", eu: "Euskara", ca: "Català", gl: "Galego", en: "English" };
   var ORDEN = ["es", "eu", "ca", "gl", "en"];
-  var ARCHIVOS = { ca: "/js/idioma-ca.js?v=36cbb02c", gl: "/js/idioma-gl.js?v=8dae8a36", eu: "/js/idioma-eu.js?v=ecd49dc2", en: "/js/idioma-en.js?v=2d9b15fe" };
+  var ARCHIVOS = { ca: "/js/idioma-ca.js?v=3d50d5e6", gl: "/js/idioma-gl.js?v=42e2fc46", eu: "/js/idioma-eu.js?v=3143e887", en: "/js/idioma-en.js?v=9fbfa09a" };
   var raiz = document.documentElement;
 
   function valido(c) { return ORDEN.indexOf(c) !== -1; }
@@ -225,7 +225,7 @@
     if (/^\d[\d.,:\/\s-]*$/.test(s)) return null;
     /* "Texto..." , "Texto →", "← Texto", "Texto:" */
     r = /^((?:[←↶＋·•|(,+-]\s*)*)([\s\S]*?)((?:\s*(?:\.\.\.|[→›…:.)·,*]))*)$/.exec(s);
-    if (r && (r[1] || r[3]) && r[2] && !(r[3] === "." && /[.!?] [A-ZÁÉÍÓÚ¿¡]| · /.test(r[2]) && !exactos.has(r[2]))) { i = exactos.has(r[2]) ? exactos.get(r[2]) : prof < 3 ? buscar(r[2], prof + 1) : null; if (i !== null) return r[1] + i + r[3]; }
+    if (r && (r[1] || r[3]) && r[2] && !(r[3] === "." && /[.!?] [A-ZÁÉÍÓÚ¿¡]| · /.test(r[2]) && !exactos.has(r[2]))) { if (r[1] && r[3] && exactos.has(r[2] + r[3])) return r[1] + exactos.get(r[2] + r[3]); i = exactos.has(r[2]) ? exactos.get(r[2]) : prof < 3 ? buscar(r[2], prof + 1) : null; if (i !== null) return r[1] + i + r[3]; }
     for (i = 0; i < patrones.length; i++) {
       r = patrones[i][0].exec(s);
       /* Si un hueco se traga varias frases, no es ese texto: se prueba frase a frase más abajo. */
@@ -312,6 +312,9 @@
     obs.observe(raiz, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATR });
     document.addEventListener("DOMContentLoaded", function () { if (preparar()) { if (document.head) document.head.querySelectorAll("title").forEach(recorrer); recorrer(document.body); obs.takeRecords(); } });
   }
+
+  /* Documentos que se dejan enteros en castellano (legales): se avisa en el idioma elegido. */
+  if (actual !== "es") document.addEventListener("DOMContentLoaded", function () { document.querySelectorAll(".legal-solo-es").forEach(function (p) { p.hidden = false; }); });
 
   window.EOFIdioma = { mesCorto: function (i) { return actual === "es" ? "ene feb mar abr may jun jul ago sept oct nov dic".split(" ")[i] : F[actual].c[i].replace(/\.$/, ""); }, actual: function () { return actual; }, cambiar: cambiar, t: t, selectorHTML: selectorHTML, listaHTML: listaHTML };
 })();

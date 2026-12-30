@@ -16,7 +16,7 @@
 <script src="js/tema.js?v=65626bb2"></script>
 <script src="/js/luto.js?v=e6f0670f" defer></script>
 <script src="/js/temporada.js?v=dfd36bcf" defer></script>
-<script src="js/preferencias.js?v=d8072fc7"></script><link rel="stylesheet" href="css/idioma.css?v=a00f7675"><script src="js/idioma.js?v=8fb01ff2"></script>
+<script src="js/preferencias.js?v=16f01f4e"></script><link rel="stylesheet" href="css/idioma.css?v=a00f7675"><script src="js/idioma.js?v=4756861e"></script>
 <meta charset="UTF-8">
 <script>/* splash.js: bloquea el parseo solo si la web se abre como app (o ?splash=1); en navegador carga en async, sin frenar el pintado. */
 (function(){var a=false;try{a=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: minimal-ui)").matches||navigator.standalone===true;}catch(e){}
@@ -45,12 +45,12 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <meta property="og:site_name" content="ELOTROFÚTBOLTV">
 <meta property="og:title" content="Noticia — ELOTROFÚTBOLTV">
 <meta property="og:description" content="Noticias, crónicas y resultados del fútbol no profesional en ELOTROFÚTBOLTV.">
-<meta property="og:image" content="https://elotrofutbol.eu/img/og-default.png">
+<meta property="og:image" content="https://elotrofutbol.eu/img/og/noticias.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Noticia — ELOTROFÚTBOLTV">
-<meta name="twitter:image" content="https://elotrofutbol.eu/img/og-default.png">
+<meta name="twitter:image" content="https://elotrofutbol.eu/img/og/noticias.png">
 <link rel="icon" href="/favicon.ico?v=39af2432" sizes="any">
 <link rel="icon" type="image/x-icon" href="/img/favicon.ico?v=39af2432">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=3f854c49">
@@ -64,7 +64,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="css/foco.css?v=c8652610">
 <link rel="stylesheet" href="css/partido-articulo-mejoras.css?v=88b35855">
 <link rel="stylesheet" href="css/noticia-mejoras.css?v=691b2281">
-<link rel="stylesheet" href="css/pie-foto.css?v=7f7a7285">
+<link rel="stylesheet" href="css/pie-foto.css?v=70481a24">
 <link rel="stylesheet" href="css/google-noticias.css?v=6c845653">
 <link rel="stylesheet" href="css/noticia-programada.css?v=31c8223a">
 <link rel="stylesheet" href="css/aviso-actualizacion.css?v=2b363770">
@@ -112,7 +112,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/vendor/purify.min.js?v=fc42f9bf"></script>
 <script src="js/config.js?v=dbedae39"></script>
 <script src="js/en-vivo.js?v=3e8f8994"></script>
-<script src="js/seo.js?v=03fb3694"></script>
+<script src="js/seo.js?v=7e7fe77c"></script>
 <script src="js/clubs.js?v=bbdbcd61"></script>
 <script src="js/lector-auth.js?v=adb2f3dc"></script>
 <script src="js/lecturas.js?v=a7dcc3c7"></script>
@@ -911,14 +911,15 @@ function idYoutubeDesdeUrl(url) {
 }
 function videoEmbedHTML(t) {
   const titulo = t.titulo ? escapeHtml(t.titulo) : "";
-  const pie = titulo ? `<figcaption class="article-video-pie">${titulo}</figcaption>` : "";
+  const pie = titulo ? `<figcaption class="article-video-pie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5V9l4.2-2.6a.5.5 0 0 1 .8.4v10.4a.5.5 0 0 1-.8.4L16 15v3.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 18.5z"/></svg><span data-no-traducir>${titulo}</span></figcaption>` : "";
   if (t.plataforma === "youtube") {
     const id = idYoutubeDesdeUrl(t.url);
     if (!id) return "";
     return `<figure class="article-video article-video-youtube">
       <button type="button" class="article-video-play" data-yt="${id}" data-titulo="${titulo}" aria-label="Reproducir vídeo${titulo ? ": " + titulo : ""}">
-        <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">
+        <img src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" data-reserva="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" decoding="async">
         <span class="article-video-boton" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="article-video-ver" aria-hidden="true">Ver el vídeo</span>
       </button>${pie}</figure>`;
   }
   if (t.plataforma === "cloudinary") {
@@ -928,6 +929,13 @@ function videoEmbedHTML(t) {
   }
   return "";
 }
+// No todos los vídeos tienen miniatura en alta: si falta, YouTube manda una gris de 120 px (o un error). Se pone la normal.
+["load", "error"].forEach((tipo) => document.addEventListener(tipo, (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== "IMG" || !img.dataset.reserva || (tipo === "load" && img.naturalWidth > 200)) return;
+  img.src = img.dataset.reserva;
+  delete img.dataset.reserva;
+}, true));
 // Un único listener para todos los vídeos de YouTube de la página (el cuerpo se vuelve a
 // pintar al cambiar de idioma, así que no se engancha uno por botón).
 document.addEventListener("click", (e) => {
@@ -940,6 +948,7 @@ document.addEventListener("click", (e) => {
   iframe.referrerPolicy = "strict-origin-when-cross-origin";
   iframe.allowFullscreen = true;
   btn.replaceWith(iframe);
+  iframe.focus({ preventScroll: true });
 });
 
 // Distintos números de fotos por foto en una plantilla de collage (debe

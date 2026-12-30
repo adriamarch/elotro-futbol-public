@@ -57,21 +57,19 @@
   function html(clave, opciones) {
     var d = TEXTOS[clave] || TEXTOS.general, o = opciones || {};
     var compacto = o.compacto != null ? o.compacto : d.compacto;
-    var col = colaborador();
-    var nota = col
-      ? '<span class="aviso-lector-colab" role="note">Ahora mismo tienes abierta tu sesión de colaborador' + (col.nombre || col.username ? " (<b>" + esc(col.nombre || col.username) + "</b>)" : "") + '. Al continuar la cerraremos para que entres como lector.</span>'
+    var nota = colaborador()
+      ? '<p class="aviso-lector-colab" role="note"><b>Ahora estás dentro como colaborador.</b> <span>Al continuar cerraremos esa sesión para que entres como lector.</span></p>'
       : "";
     return '<section class="aviso-lector' + (compacto ? " aviso-lector-compacto" : "") + '" aria-labelledby="avisoLectorTitulo-' + esc(clave) + '">' +
-      '<div class="aviso-lector-visual" aria-hidden="true">' + VISUALES.ruta +
-      '<span class="aviso-lector-candado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>' +
+      '<div class="aviso-lector-visual" aria-hidden="true">' + VISUALES.ruta + '</div>' +
       '<div class="aviso-lector-cuerpo">' +
-      '<span class="aviso-lector-etq">Solo para lectores</span>' +
+      '<span class="aviso-lector-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></span>' +
       '<h2 id="avisoLectorTitulo-' + esc(clave) + '">' + esc(o.titulo || d.titulo) + '</h2>' +
-      '<p>' + esc(o.texto || d.texto) + '</p>' +
+      '<p class="aviso-lector-texto">' + esc(o.texto || d.texto) + '</p>' +
       '<ul class="aviso-lector-ventajas">' + (o.ventajas || d.ventajas).map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + '</ul>' +
-      '<div class="aviso-lector-acciones">' + nota +
-      '<a class="aviso-lector-btn" href="' + esc(urlAcceso()) + '" data-aviso-acceso>Inicia sesión o regístrate</a>' +
-      '<small>Es gratis y solo te llevará un minuto.</small></div>' +
+      nota +
+      '<div class="aviso-lector-acciones"><a class="aviso-lector-btn" href="' + esc(urlAcceso()) + '" data-aviso-acceso>Entrar o crear mi cuenta</a>' +
+      '<small>Es gratis y tardas un minuto.</small></div>' +
       '</div></section>';
   }
 

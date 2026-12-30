@@ -3806,20 +3806,136 @@ async function servirNoticiaRapidaConPreview(request, env, url, ctx) {
   }
 }
 
+// ---------- Imagen para redes de cada rumor: /og/rumor/<id>.png ----------
+// El Worker no tiene lienzo ni letras: img/og/rumor.bin trae el fondo (1200x630, un byte de paleta por punto) y las
+// letras ya dibujadas en varios tamaños. Aquí se colocan el jugador, los clubes y el estado, y se empaqueta como PNG.
+let OG_RUMOR = null; // el archivo ya abierto, por isolate
+async function abrirOgRumor(env) {
+  if (OG_RUMOR) return OG_RUMOR;
+  const r = await env.ASSETS.fetch("https://elotrofutbol.eu/img/og/rumor.bin");
+  if (r.status !== 200) throw new Error("falta rumor.bin");
+  const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const v = new DataView(b.buffer);
+  if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== "EOG1") throw new Error("rumor.bin no válido");
+  let p = 4;
+  const colores = v.getUint16(p, true); p += 2;
+  const paleta = b.slice(p, p + colores * 3); p += colores * 3;
+  const fondo = b.subarray(p, p + 1200 * 630); p += 1200 * 630;
+  const letras = {};
+  for (let n = b[p++]; n > 0; n--) {
+    const largo = b[p], cuantas = v.getUint16(p + 1, true), alto = v.getUint16(p + 3, true); p += 7;
+    const nombre = String.fromCharCode(...b.subarray(p, p + largo)); p += largo;
+    const g = {};
+    for (let i = 0; i < cuantas; i++) {
+      const w = v.getUint16(p + 8, true), h = v.getUint16(p + 10, true);
+      g[String.fromCharCode(v.getUint16(p, true))] = { a: v.getUint16(p + 2, true), x: v.getInt16(p + 4, true), y: v.getInt16(p + 6, true), w, h, d: b.subarray(p + 12, p + 12 + w * h) };
+      p += 12 + w * h;
+    }
+    letras[nombre] = { g, alto };
+  }
+  return (OG_RUMOR = { paleta, fondo, letras });
+}
+const OG_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+async function pintarOgRumor(env, r) {
+  const { paleta, fondo, letras } = await abrirOgRumor(env);
+  const W = 1200, H = 630, px = fondo.slice();
+  // Letras que no están en el archivo (š, ł...): se prueba sin tilde y, si tampoco, se dejan fuera.
+  const limpio = (f, s) => [...String(s || "").replace(/\s+/g, " ").trim()].map((c) => (letras[f].g[c] ? c : (c.normalize("NFD")[0] in letras[f].g ? c.normalize("NFD")[0] : ""))).join("");
+  const ancho = (f, s) => { let n = 0; for (const c of s) n += letras[f].g[c].a; return n; };
+  const escribir = (f, s, x, y, rampa) => { // rampa: primer color de 32 tonos, del fondo al color de la letra
+    for (const c of s) {
+      const g = letras[f].g[c];
+      for (let j = 0; j < g.h; j++) {
+        const fila = (y + g.y + j) * W + x + g.x;
+        for (let i = 0; i < g.w; i++) { const t = g.d[j * g.w + i]; if (t && fila + i >= 0 && fila + i < px.length) px[fila + i] = rampa + t; }
+      }
+      x += g.a;
+    }
+  };
+  const recortar = (f, s, max) => { if (ancho(f, s) <= max) return s; while (s && ancho(f, s + "…") > max) s = s.slice(0, -1).trimEnd(); return s + "…"; };
+  // Estado, siempre a la vista: que nadie tome un rumor por una noticia.
+  const [rotulo, rampa] = { por_confirmar: ["RUMOR POR CONFIRMAR", 96], confirmado: ["OFICIAL", 128] }[r.estado] || ["RUMOR", 160];
+  const ra = ancho("e", rotulo) + 44;
+  for (let y = 58; y < 114; y++) px.fill(rampa, y * W + 64, y * W + 64 + ra);
+  escribir("e", rotulo, 86, 98, rampa);
+  // Jugador: lo más grande que quepa, en una línea o en dos.
+  const MAX = 740;
+  let elegido = null;
+  for (const [f, alto, tope] of [["n1", 128, 1], ["n2", 100, 2], ["n3", 76, 2]]) {
+    const l = [""];
+    for (const p of limpio(f, r.jugador).split(" ")) { const t = (l[l.length - 1] + " " + p).trim(); if (l[l.length - 1] && ancho(f, t) > MAX) l.push(p); else l[l.length - 1] = t; }
+    elegido = { f, alto, l: l.slice(0, 2).map((t) => recortar(f, t, MAX)) };
+    if (l.length <= tope && l.every((t) => ancho(f, t) <= MAX)) break;
+  }
+  const centro = 262, y0 = centro - ((elegido.l.length - 1) * elegido.alto) / 2 + elegido.alto * 0.33;
+  elegido.l.forEach((t, i) => escribir(elegido.f, t, 64, Math.round(y0 + i * elegido.alto), 0));
+  // Clubes
+  const oficial = r.estado === "confirmado";
+  [[/agente libre/i.test(r.origen) ? "Llega como" : oficial ? "Deja" : "Está en", r.origen, 64], [oficial ? "Nuevo equipo" : "Se iría a", r.destino, 446]].forEach(([et, club, x]) => {
+    escribir("p", et, x, 436, 32);
+    let f = "c", t = limpio(f, club);
+    if (ancho(f, t) <= 356) { escribir(f, t, x, 488, 0); return; }
+    f = "c2"; // nombre largo: letra menor y, si hace falta, dos líneas
+    const l = [""];
+    for (const p of limpio(f, club).split(" ")) { const n = (l[l.length - 1] + " " + p).trim(); if (l[l.length - 1] && ancho(f, n) > 356) l.push(p); else l[l.length - 1] = n; }
+    if (l.length > 2) l.splice(1, l.length, l.slice(1).join(" "));
+    l.forEach((s, i) => escribir(f, recortar(f, s, 356), x, (l.length > 1 ? 480 : 488) + i * 40, 0));
+  });
+  // PNG con paleta
+  const crudo = new Uint8Array((W + 1) * H);
+  for (let y = 0; y < H; y++) crudo.set(px.subarray(y * W, (y + 1) * W), y * (W + 1) + 1);
+  const datos = new Uint8Array(await new Response(new Response(crudo).body.pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const cab = new Uint8Array(13), cv = new DataView(cab.buffer);
+  cv.setUint32(0, W); cv.setUint32(4, H); cab[8] = 8; cab[9] = 3;
+  const trozos = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])];
+  for (const [tipo, d] of [["IHDR", cab], ["PLTE", paleta], ["IDAT", datos], ["IEND", new Uint8Array(0)]]) {
+    const t = new Uint8Array(12 + d.length), tv = new DataView(t.buffer);
+    tv.setUint32(0, d.length); for (let i = 0; i < 4; i++) t[4 + i] = tipo.charCodeAt(i); t.set(d, 8);
+    let c = 0xffffffff; for (let i = 4; i < 8 + d.length; i++) c = OG_CRC[(c ^ t[i]) & 255] ^ (c >>> 8);
+    tv.setUint32(8 + d.length, (c ^ 0xffffffff) >>> 0); trozos.push(t);
+  }
+  return new Blob(trozos, { type: "image/png" });
+}
+async function pedirRumor(id) {
+  const resp = await fetch(`https://api.elotrofutbol.eu/api/rumores/${id}`, { signal: AbortSignal.timeout(2500), headers: { "Accept": "application/json" } });
+  const r = resp.ok ? (await resp.json()).rumor : null;
+  return r && typeof r.jugador === "string" ? r : null;
+}
+// Cambia si cambia algo de lo que se ve: así WhatsApp, X... no enseñan una imagen vieja.
+function versionOgRumor(r) {
+  let h = 5381; for (const c of [r.jugador, r.origen, r.destino, r.estado].join("|")) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+async function servirOgRumor(request, env, ctx, id) {
+  const reserva = () => Response.redirect("https://elotrofutbol.eu/img/og/rumores.png", 302);
+  try {
+    const clave = new Request(`https://cache.elotrofutbol.eu/__ogrumor/${id}/${encodeURIComponent(new URL(request.url).searchParams.get("v") || "")}`);
+    let guardada = null; try { guardada = await caches.default.match(clave); } catch { /* sin caché */ }
+    if (guardada) return guardada;
+    const r = await pedirRumor(id);
+    if (!r) return reserva();
+    const resp = new Response(await pintarOgRumor(env, r), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+    // Solo se guarda si la versión pedida es la de los datos de ahora.
+    if (new URL(request.url).searchParams.get("v") === versionOgRumor(r)) { try { ctx.waitUntil(caches.default.put(clave, resp.clone())); } catch { /* sin caché */ } }
+    return resp;
+  } catch (e) {
+    console.error("Imagen del rumor:", e && e.message);
+    return reserva();
+  }
+}
+
 // /rumores?r=<id>: el enlace a un rumor sale en redes con el jugador, los clubes y su estado.
 async function servirRumorConPreview(request, env, url) {
   const respuesta = await env.ASSETS.fetch(request);
   const id = (url.searchParams.get("r") || "").trim();
   if (!/^\d{1,9}$/.test(id) || respuesta.status !== 200 || !(respuesta.headers.get("Content-Type") || "").includes("text/html")) return respuesta;
   try {
-    const resp = await fetch(`https://api.elotrofutbol.eu/api/rumores/${id}`, { signal: AbortSignal.timeout(2500), headers: { "Accept": "application/json" } });
-    const r = resp.ok ? (await resp.json()).rumor : null;
-    if (!r || typeof r.jugador !== "string") return respuesta;
+    const r = await pedirRumor(id);
+    if (!r) return respuesta;
     const estado = { verificando: "Rumor", por_confirmar: "Rumor por confirmar", confirmado: "Oficial" }[r.estado] || "Rumor";
     const titulo = resumirTextoSeo(`${estado}: ${r.jugador}, ${r.origen} → ${r.destino}`, 110);
-    const img = imagenSocialPorDefecto("default");
     const bloque = bloqueMetaFormulario({
-      titulo: `${titulo} | ELOTROFÚTBOLTV`, imagen: img.url, imagenAlt: titulo, ancho: img.ancho || 1200, alto: img.alto || 630,
+      titulo: `${titulo} | ELOTROFÚTBOLTV`, imagen: `https://elotrofutbol.eu/og/rumor/${id}.png?v=${versionOgRumor(r)}`, imagenTipo: "image/png", imagenAlt: titulo, ancho: 1200, alto: 630,
       descripcion: resumirTextoSeo(`${r.tipo === "cesion" ? "Cesión" : "Fichaje"}. Fuente: ${r.fuente}. ${r.estado === "confirmado" ? "Confirmado por la redacción." : "¿Te lo crees? Entra y vota."}`, 200),
       urlCanonica: `https://elotrofutbol.eu/rumores?r=${id}`,
     });
@@ -4376,6 +4492,8 @@ const manejadorPrincipal = {
       return servirNoticiaRapidaConPreview(request, env, url, ctx);
     }
 
+    const ogRumor = /^\/og\/rumor\/(\d{1,9})\.png$/.exec(path);
+    if (ogRumor && (request.method === "GET" || request.method === "HEAD")) return servirOgRumor(request, env, ctx, ogRumor[1]);
     if ((path === "/rumores" || path === "/rumores.html") && request.method === "GET" && url.searchParams.get("r")) {
       return servirRumorConPreview(request, env, url);
     }

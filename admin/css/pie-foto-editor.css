@@ -54,3 +54,11 @@ html .imagen-preview-wrap .radio-portada:has(input:focus-visible){outline:3px so
 /* Hueco vacío: el icono de subir no queda debajo de la etiqueta */
 html .fila-imagen-grupo:has(.radio-portada) .imagen-preview-wrap:has(.preview-imagen-fila[hidden]) .btn-subir-imagen{padding-top:58px;}
 html .fila-imagen-grupo:has(.radio-portada) .imagen-preview-wrap:has(.preview-imagen-fila[hidden]){min-height:232px;}
+
+/* Límite de los subtítulos (H3), bajo el editor */
+.h3-aviso{position:sticky;bottom:128px;z-index:3;background:var(--tarjeta);display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--borde);font:600 .9rem/1.45 var(--font-text);color:var(--texto-suave);}
+.h3-aviso:empty{display:none;}
+.h3-aviso .mal,.h3-aviso button{color:var(--rojo-tinta,var(--rojo));}
+.h3-aviso button{margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.h3-aviso button:focus-visible{outline:3px solid var(--celeste);outline-offset:2px;}
+.h3-aviso.tope{background:color-mix(in srgb,var(--rojo) 16%,var(--tarjeta));}

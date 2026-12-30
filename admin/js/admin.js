@@ -4479,6 +4479,71 @@ function contenidoMaxActual() {
 }
 const contadorCaracteres = document.getElementById("contadorCaracteres");
 
+// ---------- Subtítulos (H3) cortos ----------
+// En castellano, 70 caracteres; en las traducciones se deja un margen. Al escribir no se puede pasar del límite; lo que
+// llega pegado o convertido desde un párrafo se avisa y no se puede publicar hasta acortarlo. Los que ya estaban en una
+// noticia de antes no bloquean.
+const H3_MAX = 70;
+const H3_MAX_TRADUCCION = 85;
+const textoH3 = (h) => h.textContent.replace(/\s+/g, " ").trim();
+const h3Max = (editor) => (editor === contenidoEditor ? H3_MAX : H3_MAX_TRADUCCION);
+function h3Largos(editor) {
+  return [...editor.querySelectorAll("h3")].filter((h) => textoH3(h).length > h3Max(editor));
+}
+function h3DelCursor() {
+  const n = getSelection().anchorNode;
+  const h = n && (n.nodeType === 1 ? n : n.parentElement)?.closest("h3");
+  const editor = h && h.closest('[contenteditable="true"]');
+  return editor && formArticle.contains(editor) ? { h, editor } : null;
+}
+function lineaH3(editor) {
+  let el = editor.nextElementSibling;
+  if (!el || !el.classList.contains("h3-aviso")) {
+    el = document.createElement("div");
+    el.className = "h3-aviso";
+    el.setAttribute("aria-live", "polite");
+    editor.insertAdjacentElement("afterend", el);
+    el.addEventListener("click", (e) => { const i = e.target.dataset.h3; if (i !== undefined) irAH3(h3Largos(editor)[i]); });
+  }
+  return el;
+}
+function irAH3(h) {
+  if (!h) return;
+  h.closest('[contenteditable="true"]').focus({ preventScroll: true });
+  getSelection().selectAllChildren(h);
+  h.scrollIntoView({ block: "center" });
+}
+function pintarH3(editor) {
+  if (!editor) return;
+  const actual = h3DelCursor(), max = h3Max(editor), largos = h3Largos(editor);
+  const partes = [];
+  if (actual && actual.editor === editor) {
+    const n = textoH3(actual.h).length;
+    partes.push(`<span class="${n > max ? "mal" : ""}">Subtítulo: ${n} de ${max} caracteres</span>`);
+  }
+  largos.forEach((h, i) => { if (!actual || h !== actual.h) partes.push(`<button type="button" data-h3="${i}">«${escapeHtml(textoH3(h).slice(0, 40))}…» se pasa por ${textoH3(h).length - max}. Acortar</button>`); });
+  const el = lineaH3(editor), html = partes.join("");
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+formArticle.addEventListener("beforeinput", (e) => {
+  if (!/^insert(Text|CompositionText|ReplacementText)$/.test(e.inputType) || e.isComposing || !getSelection().isCollapsed) return;
+  const a = h3DelCursor();
+  if (a && textoH3(a.h).length + (e.data || "").length > h3Max(a.editor)) { e.preventDefault(); lineaH3(a.editor).classList.add("tope"); setTimeout(() => lineaH3(a.editor).classList.remove("tope"), 500); }
+});
+["input", "focusout"].forEach((x) => formArticle.addEventListener(x, (e) => { const ed = e.target.closest?.('[contenteditable="true"]'); if (ed) setTimeout(() => pintarH3(ed), 0); }));
+document.addEventListener("selectionchange", () => { const ed = document.activeElement?.closest?.('#formArticle [contenteditable="true"]'); if (ed) pintarH3(ed); });
+// El primer subtítulo nuevo que se pasa, o null. Los que ya venían así del servidor no cuentan.
+function h3QueImpidePublicar() {
+  const deAntes = new Set();
+  try {
+    const b = JSON.parse(SESION_NOTICIA.base);
+    [b.contenido, ...Object.values(b.traducciones || {}).map((x) => x.contenido)].forEach((h) => new DOMParser().parseFromString(h || "", "text/html").querySelectorAll("h3").forEach((x) => deAntes.add(textoH3(x))));
+  } catch {}
+  const editores = [contenidoEditor, ...(traduccionPaneles ? traduccionPaneles.querySelectorAll('[data-trad="contenido"]') : [])];
+  for (const ed of editores) { const h = h3Largos(ed).find((x) => !deAntes.has(textoH3(x))); if (h) return h; }
+  return null;
+}
+
 function longitudContenidoActual() {
   return contenidoEditor.innerText.replace(/\s+/g, " ").trim().length;
 }
@@ -5397,6 +5462,16 @@ async function guardarArticulo(ultimaHoraPin, estadoBorrador, preferenciaFechas)
     if (longitudContenido < CONTENIDO_MIN && !esUltimaHoraSinMinimo(ultimaHoraPin)) {
       EOF.toast(`El contenido debe tener al menos ${CONTENIDO_MIN} caracteres (tiene ${longitudContenido}).`, "error");
       contenidoEditor.focus();
+      return false;
+    }
+    const h3Largo = h3QueImpidePublicar();
+    if (h3Largo) {
+      const ed = h3Largo.closest('[contenteditable="true"]');
+      const panel = h3Largo.closest("[data-lang-panel]");
+      if (panel) traduccionTabs?.querySelector(`button[data-lang="${panel.dataset.langPanel}"]`)?.click();
+      h3Largo.closest("details")?.setAttribute("open", "");
+      EOF.toast(`El subtítulo «${textoH3(h3Largo).slice(0, 50)}…» es demasiado largo: tiene ${textoH3(h3Largo).length} caracteres y el máximo son ${h3Max(ed)}.`, "error", 9000);
+      irAH3(h3Largo);
       return false;
     }
     const CONTENIDO_MAX = contenidoMaxActual();
