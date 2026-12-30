@@ -91,7 +91,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/selector-fecha-modal.css?v=aca1d060">
 <link rel="stylesheet" href="/admin/css/ajustes-cuenta-mejoras.css?v=f30318c6">
 <link rel="stylesheet" href="/admin/css/usuarios-etiquetas-mejoras.css?v=5139f4bd">
-<link rel="stylesheet" href="/admin/css/noticias-rapidas-mejoras.css?v=42036f5a">
+<link rel="stylesheet" href="/admin/css/noticias-rapidas-mejoras.css?v=24ca2b26">
 <link rel="stylesheet" href="/admin/css/usuarios-unificado.css?v=e4bf156d">
 <link rel="stylesheet" href="/admin/css/colaboradores-coherencia.css?v=728bc5b7">
 <link rel="stylesheet" href="/admin/css/colaboradores-sistema.css?v=fce9eead">
@@ -259,7 +259,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
     <div class="subtabs" id="subtabsNoticias">
       <button class="activo" data-subtab="nueva">+ Nueva noticia</button>
       <button data-subtab="lista">Ver noticias</button>
-      <button data-subtab="noticiasRapidas" id="subtabNoticiasRapidas_btn">⚡ Noticias rápidas</button>
+      <button data-subtab="noticiasRapidas" id="subtabNoticiasRapidas_btn" class="subtab-rapidas"><span class="subtab-rayo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 2 4.4 13.4c-.4.50-.05 1.20.55 1.20h5.50L9.20 21.40c-.12.70.75 1.05 1.20.50l9.20-11.40c.40-.50.05-1.20-.55-1.20h-5.50l1.25-6.70c.13-.70-.75-1.10-1.20-.60z"/></svg></span>Noticias rápidas</button>
     </div>
 
     <div class="subpanel activo" id="subpanel-nueva">
@@ -720,7 +720,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
          esta pestaña porque no ve "Noticias". -->
     <div class="subpanel" id="subpanel-noticiasRapidas">
       <header class="rap-cab">
-        <h3>Noticias rápidas</h3>
+        <span class="rap-cab-rayo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 2 4.4 13.4c-.4.50-.05 1.20.55 1.20h5.50L9.20 21.40c-.12.70.75 1.05 1.20.50l9.20-11.40c.40-.50.05-1.20-.55-1.20h-5.50l1.25-6.70c.13-.70-.75-1.10-1.20-.60z"/></svg></span>
+        <div class="rap-cab-txt"><h3>Noticias rápidas</h3><p>Foto, titular y subtitular. Sale en la web al momento.</p></div>
         <div class="rap-tabs" role="tablist" aria-label="Noticias rápidas">
           <button type="button" role="tab" data-nr-tab="redactar" aria-selected="true">Escribir</button>
           <button type="button" role="tab" data-nr-tab="publicadas" aria-selected="false">Publicadas <span class="rap-num" id="nrTabBadge" hidden></span></button>
@@ -740,6 +741,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
           <div class="rap-hoja" id="nrFormCard">
             <p class="rap-editando" role="status"><span id="nrFormTitulo">Editas una noticia ya publicada.</span> Los cambios se ven en la web al guardar.</p>
 
+            <div class="rap-dos">
+            <div class="rap-izq">
             <div class="rap-foto" id="nrDropzone">
               <div class="rap-foto-marco" id="nrFotoPreview" tabindex="0" role="button" aria-label="Elegir una foto" aria-describedby="nrFotoEstado"></div>
               <div class="rap-foto-vacia" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg><b>Pon la foto</b><span>Arrástrala, pégala o pulsa aquí. Mejor en horizontal.</span></div>
@@ -752,9 +755,11 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             <p class="rap-estado" id="nrFotoEstado" aria-live="polite"></p>
 
             <div class="rap-campo rap-campo--pie">
-              <label for="nrPie">Pie de foto, opcional</label><span class="rap-cuenta" id="nrContPie"></span>
+              <label for="nrPie">Pie de foto <span>(opcional)</span></label><span class="rap-cuenta" id="nrContPie"></span>
               <textarea id="nrPie" lang="es" spellcheck="true" rows="1" maxlength="300" placeholder="Quién sale, dónde y qué está pasando"></textarea>
             </div>
+            </div>
+            <div class="rap-der">
             <div class="rap-campo rap-campo--titular">
               <label for="nrTitulo">Titular</label><span class="rap-cuenta" id="nrContTitulo"></span>
               <textarea id="nrTitulo" lang="es" spellcheck="true" rows="1" maxlength="150" placeholder="Qué ha pasado, en una frase" enterkeyhint="next"></textarea>
@@ -763,6 +768,14 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
             <div class="rap-campo rap-campo--sub">
               <label for="nrSubtitulo">Subtitular</label><span class="rap-cuenta" id="nrContSubtitulo"></span>
               <textarea id="nrSubtitulo" lang="es" spellcheck="true" rows="1" maxlength="250" placeholder="El dato que completa el titular: cuándo, cuánto, qué viene ahora"></textarea>
+            </div>
+            </div>
+            </div>
+            <div class="rap-publicar barra-acciones-form">
+              <p class="rap-falta" id="nrFalta" aria-live="polite"></p>
+              <button type="submit" class="btn-primari" id="btnGuardarNoticiaRapida">Publicar</button>
+              <button type="button" class="btn-secundari" id="btnCancelarNoticiaRapida" style="display:none;">Cancelar edición</button>
+              <p class="rap-atajo"><kbd>Ctrl</kbd> <kbd>Intro</kbd> también publica</p>
             </div>
           </div>
 
@@ -775,6 +788,9 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
                 <button type="button" data-rap-ver="abierta" aria-pressed="false">Abierta</button>
               </div>
             </div>
+            <div class="rap-movil">
+              <div class="rap-movil-barra" aria-hidden="true"><b>EL<i>OTROFÚTBOL</i>TV</b></div>
+              <div class="rap-movil-tit" aria-hidden="true">Noticias rápidas</div>
             <article class="rap-pv" id="nrPv" data-ver="portada">
               <div class="rap-pv-foto" id="nrPvMedia"></div>
               <div class="rap-pv-txt">
@@ -785,12 +801,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
                 <div class="rap-pv-firma"><span class="rap-avatar" id="nrPvAvatar">·</span><span id="nrPvAutor">Redacción</span></div>
               </div>
             </article>
-
-            <div class="rap-publicar barra-acciones-form">
-              <p class="rap-falta" id="nrFalta" aria-live="polite"></p>
-              <button type="submit" class="btn-primari" id="btnGuardarNoticiaRapida">Publicar</button>
-              <button type="button" class="btn-secundari" id="btnCancelarNoticiaRapida" style="display:none;">Cancelar edición</button>
-              <p class="rap-atajo">Sale en la web al momento. También con <kbd>Ctrl</kbd> <kbd>Intro</kbd></p>
+              <div class="rap-movil-resto" aria-hidden="true"><span><i></i><b></b></span><span><i></i><b></b></span></div>
             </div>
           </aside>
         </form>
@@ -4237,8 +4248,8 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/js/vendor/qrcode.js"></script>
 <script src="/admin/js/historial-versiones.js?v=4a823126"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
-<script src="/admin/js/borradores-seguros.js?v=48347183"></script>
-<script src="/admin/js/admin.js?v=c9692a8f"></script>
+<script src="/admin/js/borradores-seguros.js?v=9d8a1da5"></script>
+<script src="/admin/js/admin.js?v=b57641a7"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
@@ -4259,7 +4270,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/importacion-rapida.js?v=6a60a73d"></script>
 <script src="/admin/js/importacion-rapida-eventos.js?v=ec682965"></script>
 <script src="/admin/js/apellidos-obligatorios.js?v=c005b71d"></script>
-<script src="/admin/js/tutorial.js?v=86d285bd"></script>
+<script src="/admin/js/tutorial.js?v=45783c66"></script>
 <script src="/admin/js/primera-tarea.js?v=0d2a0291"></script>
 <script src="/admin/js/nueva-noticia-ui.js?v=e8332a70"></script>
 <script src="/admin/js/votaciones.js?v=20326437"></script>

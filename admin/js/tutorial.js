@@ -126,7 +126,7 @@
         id: "noticias-menu", capitulo: "noticias", esencial: true, roles: ["admin", "redactor"],
         tab: "noticias", subtab: "nueva", selector: "#subtabsNoticias",
         titulo: "Noticias: tres sitios",
-        texto: "<strong>+ Nueva noticia</strong> es donde escribes. <strong>Ver noticias</strong> es el listado para buscar, editar o eliminar. <strong>⚡ Noticias rápidas</strong> sirve para publicar al instante en portada una foto con un titular y un subtitular."
+        texto: "<strong>+ Nueva noticia</strong> es donde escribes. <strong>Ver noticias</strong> es el listado para buscar, editar o eliminar. <strong>Noticias rápidas</strong> sirve para publicar al instante en portada una foto con un titular y un subtitular."
       },
       {
         id: "noticias-titular", capitulo: "noticias", esencial: true, roles: ["admin", "redactor"],

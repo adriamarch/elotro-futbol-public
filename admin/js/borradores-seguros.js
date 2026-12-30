@@ -401,7 +401,7 @@
     cab.appendChild(ico); cab.appendChild(cabTxt);
     aviso.el.appendChild(cab);
     cabTxt.appendChild(nodo("h3", "bs-titulo", lista.length === 1 ? "Tienes algo sin guardar" : "Tienes " + lista.length + " cosas sin guardar"));
-    cabTxt.appendChild(nodo("p", "bs-ayuda", "Están a salvo en este navegador hasta que las publiques o las descartes."
+    cabTxt.appendChild(nodo("p", "bs-ayuda", (lista.length === 1 ? "Está a salvo en este navegador hasta que lo publiques o lo descartes." : "Están a salvo en este navegador hasta que las publiques o las descartes.")
       + (lista.some(function (r) { return r.tipo === "texto"; }) ? " Los textos sueltos se guardan 3 días." : "")));
     var ul = nodo("ul", "bs-lista");
     (aviso.todas ? lista : lista.slice(0, 3)).forEach(function (r) {
@@ -474,6 +474,10 @@ html body .eof-modal-caja.bs-entrada .eof-modal-mensaje{margin:0 0 16px;font:700
 .bs-opcion .bs-ficha-foto{width:76px;}
 .bs-opcion strong{font-size:1.04rem;}
 .bs-opcion .bs-ficha-extracto{-webkit-line-clamp:1;}
+html body .eof-modal-caja.bs-entrada .eof-btn-peligro{flex:1;border:0;background:var(--rojo);color:#fff;}
+html body .eof-modal-caja.bs-entrada .eof-btn-peligro:hover{background:var(--rojo-oscuro);}
+html body .eof-modal-caja.bs-entrada .eof-btn:focus-visible{outline:3px solid var(--celeste);outline-offset:2px;}
+html body .eof-modal-caja.bs-borrar{max-width:500px;}
 .bs-entrada-nota{flex:none;margin:14px 0 20px;font-size:.92rem;line-height:1.5;color:var(--texto-suave);}
 html body .eof-modal-caja.bs-entrada .eof-btn{min-height:50px;padding:0 18px;border-radius:10px;box-shadow:none;font:700 1rem/1 var(--font-text);letter-spacing:0;text-transform:none;}
 html body .eof-modal-caja.bs-entrada .eof-btn-secundario{border:1px solid var(--borde);background:transparent;color:var(--texto);}
@@ -488,9 +492,38 @@ html body .eof-modal-caja.bs-entrada .eof-btn-primario:hover{background:var(--ro
 }
 html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px;padding:11px 14px;border-radius:8px;background:color-mix(in srgb,#f5b301 20%,var(--tarjeta));font-size:.94rem;line-height:1.45;color:var(--texto);}
 `;
-  function fichaEntrada(r) {
-    var m = {};
-    try { m = (tipos[r.tipo] && tipos[r.tipo].muestra && tipos[r.tipo].muestra(r.datos)) || {}; } catch (e) { /* sin muestra */ }
+  function ponerCssVentana() {
+    if (document.getElementById("bsEntradaCss")) return;
+    var st = nodo("style", "", CSS_ENTRADA);
+    st.id = "bsEntradaCss";
+    document.head.appendChild(st);
+  }
+  // Pregunta antes de borrar algo, enseñando qué es: foto, titular y cuándo. Devuelve true si se confirma.
+  // op: { pregunta, foto, titulo, texto, detalle, nota, si, no }
+  function confirmarBorrado(op) {
+    ponerCssVentana();
+    var p = EOF.confirmar(op.pregunta, { textoConfirmar: op.si, textoCancelar: op.no, peligroso: true });
+    var cajas = document.querySelectorAll(".eof-modal-confirmar"), caja = cajas[cajas.length - 1];
+    if (caja) {
+      caja.classList.add("bs-entrada", "bs-borrar");
+      var cuerpo = nodo("div", "bs-entrada-lista");
+      cuerpo.appendChild(ficha(op.foto, op.titulo, op.texto, op.detalle));
+      caja.querySelector(".eof-modal-mensaje").insertAdjacentElement("afterend", cuerpo);
+      cuerpo.insertAdjacentElement("afterend", nodo("p", "bs-entrada-nota", op.nota));
+      // Lo primero que recibe el foco es «conservar»: un Intro de más no borra nada.
+      setTimeout(function () { var b = caja.querySelector(".eof-btn-secundario"); if (b) b.focus(); }, 80);
+    }
+    return p;
+  }
+  function detalleDe(r) {
+    return ((tipos[r.tipo] && tipos[r.tipo].nombre) || r.tipo) + ", " + hace(r.guardado_en) + (r.articleId ? ", ya estaba creada" : "");
+  }
+  function muestraDe(r) {
+    try { return (tipos[r.tipo] && tipos[r.tipo].muestra && tipos[r.tipo].muestra(r.datos)) || {}; } catch (e) { return {}; }
+  }
+  function fichaEntrada(r) { var m = muestraDe(r); return ficha(m.foto, tituloDe(r), m.texto, detalleDe(r)); }
+  function ficha(foto, titulo, texto, detalle) {
+    var m = { foto: foto, texto: texto };
     var f = nodo("span", "bs-ficha");
     if (m.foto) {
       var img = nodo("img", "bs-ficha-foto");
@@ -500,19 +533,15 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
       f.appendChild(img);
     }
     var t = nodo("span", "bs-ficha-texto");
-    t.appendChild(nodo("strong", "", tituloDe(r)));
+    t.appendChild(nodo("strong", "", titulo));
     if (m.texto) t.appendChild(nodo("span", "bs-ficha-extracto", String(m.texto).slice(0, 220)));
-    t.appendChild(nodo("small", "", ((tipos[r.tipo] && tipos[r.tipo].nombre) || r.tipo) + ", " + hace(r.guardado_en) + (r.articleId ? ", ya estaba creada" : "")));
+    if (detalle) t.appendChild(nodo("small", "", detalle));
     f.appendChild(t);
     return f;
   }
   function preguntarAlEntrar(lista, haFallado) {
     var ahoraNo = false;
-    if (!document.getElementById("bsEntradaCss")) {
-      var st = nodo("style", "", CSS_ENTRADA);
-      st.id = "bsEntradaCss";
-      document.head.appendChild(st);
-    }
+    ponerCssVentana();
     var elegido = lista[0].id;
     var uno = lista.length === 1;
     var pregunta = EOF.confirmar(uno ? "Dejaste esto sin guardar" : "Dejaste " + lista.length + " cosas sin guardar", { textoConfirmar: "Recuperar", textoCancelar: "Ahora no" });
@@ -563,7 +592,9 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
   function descartar(id) {
     var r = leer(id);
     if (!r) { cambio(); return Promise.resolve(); }
-    return EOF.confirmar("¿Descartar «" + (tituloDe(r)) + "»? Esta copia se borra y no se puede deshacer.", { textoConfirmar: "Descartar", textoCancelar: "Conservar", peligroso: true })
+    var m = muestraDe(r);
+    return confirmarBorrado({ pregunta: "¿Descartar lo que tenías a medias?", foto: m.foto, titulo: tituloDe(r), texto: m.texto, detalle: detalleDe(r),
+      nota: "Esta copia se borra de tu navegador y no se puede recuperar." + (r.articleId ? " La noticia que ya está en la web no se toca." : ""), si: "Descartar", no: "Conservar" })
       .then(function (ok) { if (ok) borrar(id); cambio(); });
   }
 
@@ -608,7 +639,7 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
   window.EOFBorradores = {
     crearSesion: function (tipo, op) { return new Sesion(tipo, op); },
     registrarTipo: function (tipo, op) { tipos[tipo] = op; cambio(); },
-    preguntarAlEntrar: preguntarAlEntrar, olvidarPestanasCerradas: olvidarPestanasCerradas, montarAviso: montarAviso, listar: listar, pendientes: pendientes, recuperar: recuperar,
+    preguntarAlEntrar: preguntarAlEntrar, confirmarBorrado: confirmarBorrado, olvidarPestanasCerradas: olvidarPestanasCerradas, montarAviso: montarAviso, listar: listar, pendientes: pendientes, recuperar: recuperar,
     abiertoEnOtraPestana: abiertoEnOtraPestana, guardarTodo: guardarTodo, importar: importar, refrescar: cambio,
     enviado: enviado, marcarVuelta: marcarVuelta, recogerVuelta: recogerVuelta,
   };

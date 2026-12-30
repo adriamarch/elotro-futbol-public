@@ -29192,17 +29192,19 @@ async function guardarNoticiaRapida(ev) {
     if (bEditar) { nrEditar(bEditar.dataset.nrEditar); return; }
     const bBorrar = ev.target.closest("[data-nr-borrar]");
     if (!bBorrar) return;
-    if (!(await confirmarBorradoModal({
-      titulo: "Borrar noticia rápida", sub: "Esta acción es definitiva.",
-      items: ["Desaparece de la web y de «Noticias rápidas» al momento.", "<b>No se puede deshacer.</b>"],
-      confirmar: "Sí, borrar noticia rápida",
-    }, "¿Borrar esta noticia rápida? No se puede deshacer."))) return;
+    const n = NR_LISTA.find((x) => String(x.id) === bBorrar.dataset.nrBorrar) || {};
+    if (!(await EOFBorradores.confirmarBorrado({
+      pregunta: "¿Borrar esta noticia rápida?", foto: n.imagen_url, titulo: n.titulo || "Noticia rápida", texto: n.subtitulo,
+      detalle: [n.autor_nombre, nrHace(n.created_at)].filter(Boolean).join(", "),
+      nota: "Desaparece de la web al momento y no se puede recuperar.", si: "Borrar", no: "Conservar",
+    }))) return;
     try {
       await apiFetch(`/api/admin/noticias-rapidas/${bBorrar.dataset.nrBorrar}`, { method: "DELETE" });
       if (document.getElementById("nrId").value === String(bBorrar.dataset.nrBorrar)) nrResetFormulario();
+      EOF.toast("Borrada. Ya no está en la web.", "exito");
       cargaNoticiasRapidas();
     } catch (err) {
-      alert("No se ha podido borrar: " + err.message);
+      EOF.toast("No se ha podido borrar: " + err.message, "error");
     }
   });
   nrActualizarContadores();
