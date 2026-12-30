@@ -2064,7 +2064,7 @@ function copiarEnlaceCompartir(btn) {
   };
   const mostrarEnlaceManual = () => {
     if (window.EOF && EOF.preguntar) {
-      EOF.preguntar("Copia el enlace manualmente:", url, { soloLectura: true, textoConfirmar: "Cerrar" });
+      EOF.preguntar("Copia el enlace:", url, { soloLectura: true, textoConfirmar: "Cerrar" });
     }
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {

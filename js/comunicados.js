@@ -533,7 +533,7 @@
     }
     accion(IC.enlace, "Copiar enlace", function (txt) {
       var hecho = function () { txt.textContent = "Enlace copiado"; setTimeout(function () { txt.textContent = "Copiar enlace"; }, 2000); };
-      var aMano = function () { if (window.EOF && EOF.preguntar) EOF.preguntar("Copia el enlace manualmente:", url, { soloLectura: true, textoConfirmar: "Cerrar" }); };
+      var aMano = function () { if (window.EOF && EOF.preguntar) EOF.preguntar("Copia el enlace:", url, { soloLectura: true, textoConfirmar: "Cerrar" }); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(hecho, aMano); else aMano();
     });
     if (navigator.share) accion(IC.compartir, "Compartir con…", function () { navigator.share({ title: c.titulo, url: url }).catch(function () {}); });

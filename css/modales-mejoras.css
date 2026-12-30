@@ -107,3 +107,34 @@ html[data-theme="dark"] .eof-btn-primario{box-shadow:0 8px 18px rgba(0,0,0,.4)}
 @media(prefers-reduced-motion:reduce){
   html .eof-modal-overlay.eof-modal-visible .eof-modal-icono-exito svg path{animation:none}
 }
+
+/* =====================================================================
+   VENTANAS SENCILLAS DE LA WEB: cookies, boletín y avisos.
+   Mismo aspecto que las confirmaciones de js/ui-alertas.js: texto a la izquierda, título normal, botones lisos.
+   ===================================================================== */
+html .eofck-tarjeta:focus,html .eofck-tarjeta:focus-visible,html .modal-newsletter-caja:focus,html .modal-newsletter-caja:focus-visible{outline:none!important}
+html #eof-cookies-aviso .eofck-tarjeta{max-width:560px;padding:28px;border-radius:16px;text-align:left}
+html #eof-cookies-aviso .eofck-tarjeta::before{display:none}
+html #eof-cookies-aviso .eofck-icono{width:44px;height:44px;margin:0 0 14px;border-radius:12px;background:#e6f4fb;color:#1677a8;box-shadow:none}
+html #eof-cookies-aviso .eofck-icono svg{width:25px;height:25px}
+html[data-theme=dark] #eof-cookies-aviso .eofck-icono{background:rgba(91,184,232,.16);color:#8fd3f5}
+html #eof-cookies-aviso .eofck-titulo{margin:0 0 8px;font:700 1.4rem/1.3 var(--font-text);letter-spacing:-.01em}
+html #eof-cookies-aviso .eofck-texto{max-width:none;margin:0 0 22px;font-size:.98rem;line-height:1.6}
+html #eof-cookies-aviso .eofck-botones{gap:10px}
+html #eof-cookies-aviso .eofck-btn{min-height:50px;padding:12px 16px;border-width:1px;border-radius:10px;font:600 .98rem/1.2 var(--font-text);letter-spacing:0;text-transform:none;box-shadow:none;transform:none}
+html #eof-cookies-aviso .eofck-aceptar:hover{background:var(--rojo-oscuro);border-color:var(--rojo-oscuro)}
+html #eof-cookies-aviso .eofck-config{min-height:44px;border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+html #eof-cookies-aviso .eofck-legal{margin-top:14px;text-align:center}
+html #eof-cookies-aviso .eofck-legal a{color:var(--rojo-tinta,var(--rojo))}
+html .eof-cookies-modal-caja{border-radius:16px;background-image:none}
+html .eof-cookies-modal-caja::before{display:none}
+html .eof-cookies-modal-caja :is(h2,h3,.t-h2,.t-h3){font:700 1.3rem/1.3 var(--font-text);letter-spacing:-.005em;text-transform:none}
+html .eof-cookies-modal .eof-cookies-modal-acciones button{min-height:48px;border-radius:10px;font:600 .95rem/1.2 var(--font-text);letter-spacing:0;text-transform:none;box-shadow:none}
+html .modal-newsletter .modal-newsletter-caja,html .modal-newsletter-caja{border-radius:16px}
+html .modal-newsletter-caja .modal-newsletter-cabecera :is(h2,h3,.t-h2,.t-h3),html .modal-newsletter-caja .modal-newsletter-exito :is(h2,h3,.t-h2,.t-h3){font:700 1.5rem/1.25 var(--font-text);letter-spacing:-.01em;text-transform:none}
+html .modal-newsletter-caja .modal-newsletter-form.newsletter-form button[type=submit]{min-height:50px;border-radius:10px;background:var(--rojo);font:600 1rem/1.2 var(--font-text);letter-spacing:0;text-transform:none;box-shadow:none;transform:none}
+html .modal-newsletter-caja .modal-newsletter-form.newsletter-form button[type=submit]:hover{background:var(--rojo-oscuro);box-shadow:none;transform:none}
+html .modal-newsletter-caja .modal-newsletter-form.newsletter-form button[type=submit]::after{display:none}
+html .eof-push-panel .eof-push-op input[type=checkbox]{border:0}
+html .eof-push-panel .eof-push-op.eof-push-solo{margin-top:8px}
+@media(max-width:560px){html #eof-cookies-aviso .eofck-tarjeta{padding:22px 18px 18px}}

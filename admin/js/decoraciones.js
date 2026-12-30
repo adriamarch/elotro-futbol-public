@@ -139,7 +139,7 @@
     const d = b.dataset;
     if ("reintentar" in d) return cargar();
     if (d.abrir) { abierta = abierta === d.abrir ? "" : d.abrir; vista = d.abrir; pintar(); raiz.querySelector(`[data-abrir="${d.abrir}"]`).focus({ preventScroll: true }); return; }
-    if (d.borrar) { const f = buscar(d.borrar); if (!confirm(`¿Eliminar «${f.nombre}»? Se borra al guardar.`)) return; datos.fechas = datos.fechas.filter((x) => x !== f); abierta = vista = ""; pintar(); return; }
+    if (d.borrar) { const f = buscar(d.borrar); if (!(await EOF.confirmar(`¿Eliminar «${f.nombre}»? Se borra al guardar.`, { peligroso: true, textoConfirmar: "Eliminar" }))) return; datos.fechas = datos.fechas.filter((x) => x !== f); abierta = vista = ""; pintar(); return; }
     if ("nueva" in d) {
       if (datos.fechas.length >= 30) return aviso(false, "Has llegado al máximo de 30 fechas.");
       const id = "p" + Date.now().toString(36), h = T.hoy(); datos.fechas.push({ id, nombre: "Nueva fecha", de: h, a: h, saludo: "", adorno: "globos", lluvia: "confeti", luces: false, activo: true });
@@ -164,10 +164,10 @@
     b.textContent = "Guardar cambios"; pie();
     if (error) aviso(false, error); else if (!cambiado()) aviso(true, "Guardado. En la web se ve en unos minutos.");
   }
-  barra.addEventListener("click", (e) => {
+  barra.addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if ("guardar" in b.dataset) return guardar();
-    if ("serie" in b.dataset && datos && confirm("¿Recuperar las decoraciones de serie? Se pierden las que hayas añadido o cambiado (al guardar). El luto no se toca.")) { datos.fechas = copia(T.defecto.fechas); abierta = vista = ""; pintar(); }
+    if ("serie" in b.dataset && datos && await EOF.confirmar("¿Recuperar las decoraciones de serie? Se pierden las que hayas añadido o cambiado (al guardar). El luto no se toca.", { peligroso: true, textoConfirmar: "Recuperar" })) { datos.fechas = copia(T.defecto.fechas); abierta = vista = ""; pintar(); }
   });
   formLuto.addEventListener("input", pie);
   formLuto.addEventListener("change", pie);

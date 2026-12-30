@@ -45,6 +45,7 @@
   <p id="estado"></p>
   <div class="tabla" id="resultado"></div>
 </main>
+<script src="/js/ui-alertas.js?v=9989cfac"></script>
 <script>
 (function () {
   var API = "https://api.elotrofutbol.eu";
@@ -81,7 +82,7 @@
   }
   $("btnSimular").addEventListener("click", function () { lanzar(true); });
   $("btnEnviar").addEventListener("click", function () {
-    if (confirm("¿Enviar ahora los correos a los autores de la lista?")) lanzar(false);
+    EOF.confirmar("¿Enviar ahora los correos a los autores de la lista?", { textoConfirmar: "Enviar correos" }).then(function (si) { if (si) lanzar(false); });
   });
 })();
 </script>

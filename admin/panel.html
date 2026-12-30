@@ -47,7 +47,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/lectores.css?v=2bc5897b">
 <link rel="stylesheet" href="/admin/css/modales.css?v=3e09f655">
 <link rel="stylesheet" href="/admin/css/doble-verificacion.css?v=5af3ee81">
-<link rel="stylesheet" href="/css/modales-mejoras.css?v=913d9851">
+<link rel="stylesheet" href="/css/modales-mejoras.css?v=81bac77e">
 <link rel="stylesheet" href="/admin/css/aviso-inactividad.css?v=205f002e">
 <link rel="stylesheet" href="/admin/css/bloqueo-edicion-noticias.css?v=72b09006">
 <link rel="stylesheet" href="/admin/css/borradores-seguros.css?v=9faccecf">
@@ -133,6 +133,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <link rel="stylesheet" href="/admin/css/barra-noticia.css?v=645509b2">
 <link rel="stylesheet" href="/admin/css/barras-guardar.css?v=9e49e4bb">
 <link rel="stylesheet" href="/admin/css/promo-camiseta.css?v=40232fd5">
+<link rel="stylesheet" href="/admin/css/ventanas-sencillas.css?v=c8b3ba3b">
 <link rel="stylesheet" href="/css/accesibilidad.css?v=191b9263">
 <script src="/js/accesibilidad.js?v=59fdae75" defer></script>
 </head>
@@ -3808,7 +3809,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <div class="modal-overlay" id="modalPasswordGenerada">
   <div class="modal-caja modal-caja-password" role="dialog" aria-modal="true" aria-labelledby="modalPasswordGeneradaTitulo">
     <button type="button" class="modal-cerrar" onclick="cerrarModalPasswordGenerada()" aria-label="Cerrar">&times;</button>
-    <div class="password-modal-icono">🔑</div>
+    <div class="password-modal-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M14 9l2 2"/></svg></div>
     <h3 class="titulo-subseccion" id="modalPasswordGeneradaTitulo">Contraseña restablecida</h3>
     <p class="ayuda-editor password-modal-texto">
       Nueva contraseña para <strong id="pg_username"></strong>. Apúntala o cópiala ahora: no se volverá a mostrar.
@@ -3874,7 +3875,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <div class="modal-overlay" id="modalEstadoBorrador">
   <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modalEstadoBorradorTitulo">
     <button type="button" class="modal-cerrar" onclick="cerrarModalEstadoBorrador()" aria-label="Cerrar">&times;</button>
-    <div class="pin-modal-icono">📝</div>
+    <div class="pin-modal-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></div>
     <h3 class="titulo-subseccion" id="modalEstadoBorradorTitulo">¿Está terminada la noticia?</h3>
     <p class="ayuda-editor" style="margin:0;">
       Se va a guardar como borrador. Dinos si ya está lista para que la revisen o si todavía la estás escribiendo.
@@ -3934,7 +3935,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <div class="modal-overlay" id="modalCompartir">
   <div class="modal-caja modal-caja-compartir" role="dialog" aria-modal="true" aria-labelledby="modalCompartirTitulo">
     <button type="button" class="modal-cerrar" onclick="cerrarModalCompartir()" aria-label="Cerrar">&times;</button>
-    <h3 class="titulo-subseccion" id="modalCompartirTitulo">📢 Compartir en redes</h3>
+    <h3 class="titulo-subseccion" id="modalCompartirTitulo">Compartir en redes</h3>
     <!-- Aviso: previa/crónica del mismo partido ya subida a redes (lo rellena admin.js: pintarAvisoYaSubida).
          Va FUERA de .compartir-cuerpo (la zona que hace scroll) para que se vea siempre, sin tener que subir. -->
     <div class="aviso-ya-subida" id="cp_aviso_ya_subida" style="display:none" role="status" aria-live="polite">
@@ -4022,7 +4023,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <div class="modal-overlay" id="modalCompartirCarrusel">
   <div class="modal-caja modal-caja-compartir" role="dialog" aria-modal="true" aria-labelledby="ccTitulo">
     <button type="button" class="modal-cerrar" onclick="cerrarModalCompartirCarrusel()" aria-label="Cerrar">&times;</button>
-    <h3 class="titulo-subseccion" id="ccTitulo">🎠 Compartir carrusel</h3>
+    <h3 class="titulo-subseccion" id="ccTitulo">Compartir carrusel</h3>
     <div class="compartir-cuerpo" id="ccBody"></div>
     <div class="modal-acciones">
       <button type="button" class="btn-primari" onclick="cerrarModalCompartirCarrusel()">Cerrar</button>
@@ -4236,11 +4237,11 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <div id="panelMinutoAMinuto"></div>
 
 <script src="/js/foco.js?v=ebf7ecab"></script>
-<script src="/js/ui-alertas.js?v=cd55cfae"></script>
+<script src="/js/ui-alertas.js?v=9989cfac"></script>
 <script src="/admin/js/notis-vivo.js?v=4240b32f"></script>
 <script src="/js/visor-media.js?v=28eb9468"></script>
 <script src="/js/vendor/purify.min.js?v=fc42f9bf"></script>
-<script src="/js/config.js?v=dbedae39"></script>
+<script src="/js/config.js?v=cd5b0c7b"></script>
 <script src="/js/clubs.js?v=bbdbcd61"></script>
 <script src="/js/clubs-redes.js?v=fd46e9ee"></script>
 <script src="/js/corrector-formato.js?v=f2d089f6"></script>
@@ -4249,7 +4250,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/historial-versiones.js?v=4a823126"></script>
 <script src="/admin/js/copiar-campos-grok.js?v=4d978252"></script>
 <script src="/admin/js/borradores-seguros.js?v=9d8a1da5"></script>
-<script src="/admin/js/admin.js?v=6eb84242"></script>
+<script src="/admin/js/admin.js?v=04686572"></script>
 <script src="/admin/js/doble-verificacion.js?v=696c6bdd"></script>
 <script src="/admin/js/formularios-resumen.js?v=1e6f6a17"></script>
 <script src="/admin/js/modales-partido.js?v=4bb2cdbd"></script>
@@ -4287,7 +4288,7 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="/admin/js/cargos-equipo.js?v=8ed1e9b8"></script>
 <script src="/admin/js/luto.js?v=20b16e46"></script>
 <script src="/js/temporada.js?v=dfd36bcf"></script>
-<script src="/admin/js/decoraciones.js?v=8c9ca330"></script>
+<script src="/admin/js/decoraciones.js?v=c09abba9"></script>
 <script src="/admin/js/responsabilidades-plantillas.js?v=7f81262f"></script>
 <script src="/admin/js/responsabilidades.js?v=60a056a7"></script>
 <script src="/admin/js/responsabilidades-fotografia.js?v=bc80523c"></script>

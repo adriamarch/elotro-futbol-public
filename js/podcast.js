@@ -124,10 +124,10 @@
 
   /* ---------- compartir ---------- */
   function urlEp(e) { return location.origin + location.pathname + "?ep=" + encodeURIComponent(e.id); }
-  function aviso(t) { if (window.mostrarAlerta) mostrarAlerta(t); else alert(t); }
+  function aviso(t) { if (window.EOF && EOF.toast) EOF.toast(t, "exito"); }
   function copiar(e) {
     var u = urlEp(e);
-    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { aviso("Enlace copiado"); }, function () { prompt("Copia el enlace:", u); });
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { aviso("Enlace copiado"); }, function () { EOF.preguntar("Copia el enlace:", u, { soloLectura: true }); });
   }
   function compartir(e) {
     if (navigator.share) { navigator.share({ title: e.titulo, url: urlEp(e) }).catch(function () {}); return; }

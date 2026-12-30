@@ -6761,7 +6761,7 @@ async function quitarBannerUrgente(a) {
         items: ["El banner <b>desaparece de la web al momento</b>.", "La noticia sigue publicada con normalidad; solo se retira el aviso rojo.", "Podrás volver a ponerlo cuando quieras."],
         confirmar: "Quitar banner", peligroso: true,
       })
-    : confirm(`¿Quitar el banner de "Última hora" de "${a.titulo}"? Dejará de verse en la web al momento.`);
+    : await EOF.confirmar(`¿Quitar el banner de "Última hora" de "${a.titulo}"? Dejará de verse en la web al momento.`);
   if (!quitar) return;
   try {
     await apiFetch(`/api/articles/${a.id}/banner-urgente`, { method: "DELETE" });
@@ -7177,7 +7177,7 @@ async function devolverArticuloAEnProceso(a) {
         items: ["Pasa de «terminado» a <b>«en proceso»</b>.", "Ya no queda a la espera de que un admin la publique.", "El contenido no cambia: se conserva tal cual está guardado."],
         confirmar: "Devolver a en proceso",
       })
-    : confirm(`¿Devolver "${a.titulo}" a borrador "en proceso"? El redactor podrá seguir editándolo antes de volver a marcarlo como terminado.`);
+    : await EOF.confirmar(`¿Devolver "${a.titulo}" a borrador "en proceso"? El redactor podrá seguir editándolo antes de volver a marcarlo como terminado.`);
   if (!devolver) return;
   try {
     // Se manda la noticia ENTERA y recién leída: la del listado puede estar anticuada (pisaría lo último que se
@@ -11171,7 +11171,7 @@ async function confirmarBorradoModal(cfg, textoNativo) {
   if (window.EOFModalesPartido && EOFModalesPartido.confirmarAccion) {
     return EOFModalesPartido.confirmarAccion({ icono: "papelera", peligroso: true, ...cfg });
   }
-  return confirm(textoNativo);
+  return EOF.confirmar(textoNativo, { peligroso: true, textoConfirmar: "Borrar" });
 }
 
 document.getElementById("btnBorrarEquipoInfo")?.addEventListener("click", async () => {
@@ -11189,7 +11189,7 @@ document.getElementById("btnBorrarEquipoInfo")?.addEventListener("click", async 
     pintarFormularioEquipoInfo(null);
     cargaEquiposInfo();
   } catch (err) {
-    alert("No se ha podido borrar: " + err.message);
+    EOF.toast("No se ha podido borrar: " + err.message, "error");
   }
 });
 
@@ -11298,7 +11298,7 @@ document.getElementById("subpanel-comentarios")?.addEventListener("click", async
         cargaComentarios(estado);
       }
     } catch (err) {
-      alert("No se ha podido actualizar: " + err.message);
+      EOF.toast("No se ha podido actualizar: " + err.message, "error");
     }
     return;
   }
@@ -11318,7 +11318,7 @@ document.getElementById("subpanel-comentarios")?.addEventListener("click", async
         else cargaComentariosDenunciados();
       }
     } catch (err) {
-      alert("No se ha podido borrar: " + err.message);
+      EOF.toast("No se ha podido borrar: " + err.message, "error");
     }
   }
 });
@@ -11395,7 +11395,7 @@ document.getElementById("subpanel-comentariosDenunciados")?.addEventListener("cl
     await apiFetch(`/api/admin/comments/${idMostrar}/unhide`, { method: "PUT" });
     cargaComentariosDenunciados();
   } catch (err) {
-    alert("No se ha podido actualizar: " + err.message);
+    EOF.toast("No se ha podido actualizar: " + err.message, "error");
   }
 });
 
@@ -23085,7 +23085,7 @@ async function abrirModalCompartir(a) {
   document.getElementById("cp_texto_x").value = textoX;
 
   const tituloModal = document.getElementById("modalCompartirTitulo");
-  if (tituloModal) tituloModal.textContent = ultimaHora ? "🔴 Compartir ÚLTIMA HORA en redes" : "📢 Compartir en redes";
+  if (tituloModal) tituloModal.textContent = ultimaHora ? "Compartir última hora en redes" : "Compartir en redes";
   const avisoUH = document.getElementById("cp_aviso_ultima_hora");
   if (avisoUH) avisoUH.style.display = ultimaHora ? "" : "none";
   actualizarContadorX();
@@ -23283,7 +23283,7 @@ async function abrirModalCompartirCarrusel(articulos, titulo) {
     return;
   }
   const token = ++TOKEN_CARRUSEL;
-  document.getElementById("ccTitulo").textContent = `🎠 Compartir ${titulo}`;
+  document.getElementById("ccTitulo").textContent = `Compartir ${titulo}`;
   cuerpo.innerHTML = `<p class="ayuda-editor">Preparando los textos…</p>`;
   modal.classList.add("abierto");
   CARRUSEL_REGISTRADOS = new Set();
@@ -24959,10 +24959,10 @@ document.getElementById("listaEncuestas")?.addEventListener("click", async (e) =
     try {
       const { encuestas = [] } = await apiFetch("/api/admin/polls");
       const encuesta = encuestas.find(p => String(p.id) === idEditar);
-      if (encuesta && encuesta.editable === false) alert("Solo su autor puede editar esta encuesta.");
+      if (encuesta && encuesta.editable === false) EOF.toast("Solo su autor puede editar esta encuesta.", "error");
       else if (encuesta) abrirModalEncuesta(encuesta);
     } catch (err) {
-      alert("No se ha podido cargar la encuesta: " + err.message);
+      EOF.toast("No se ha podido cargar la encuesta: " + err.message, "error");
     }
   }
 
@@ -24971,7 +24971,7 @@ document.getElementById("listaEncuestas")?.addEventListener("click", async (e) =
       await apiFetch(`/api/admin/polls/${idCerrar}/cerrar`, { method: "POST" });
       cargaEncuestas();
     } catch (err) {
-      alert("No se ha podido cerrar: " + err.message);
+      EOF.toast("No se ha podido cerrar: " + err.message, "error");
     }
   }
 
@@ -24980,7 +24980,7 @@ document.getElementById("listaEncuestas")?.addEventListener("click", async (e) =
       await apiFetch(`/api/admin/polls/${idReabrir}/reabrir`, { method: "POST" });
       cargaEncuestas();
     } catch (err) {
-      alert("No se ha podido reabrir: " + err.message);
+      EOF.toast("No se ha podido reabrir: " + err.message, "error");
     }
   }
 
@@ -24994,7 +24994,7 @@ document.getElementById("listaEncuestas")?.addEventListener("click", async (e) =
       await apiFetch(`/api/admin/polls/${idBorrar}`, { method: "DELETE" });
       cargaEncuestas();
     } catch (err) {
-      alert("No se ha podido borrar: " + err.message);
+      EOF.toast("No se ha podido borrar: " + err.message, "error");
     }
   }
 });
