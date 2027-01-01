@@ -22,6 +22,7 @@
     directo: svg('<circle cx="12" cy="12" r="2.5"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.7 19.3a10.4 10.4 0 0 1 0-14.6M19.3 4.7a10.4 10.4 0 0 1 0 14.6"/>'),
     lapiz: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     estrella: svg('<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.5l6.3-.8z"/>'),
+    copa: svg('<path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a4 4 0 0 0 3.5 4M17 6h3v1a4 4 0 0 1-3.5 4M12 15v3M8.5 20.5h7M10 18h4v2.500h-4z"/>'.replace(".500", ".5")),
     ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), cambiar: svg('<path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/>'),
   };
   const DIF = ["", "Fácil", "Normal", "Reto"];
@@ -36,38 +37,51 @@
   };
   const avatar = (p) => { const u = p.avatar_url ? (typeof fotoOptimizada === "function" ? fotoOptimizada(p.avatar_url, 80) : p.avatar_url) : ""; return `<span class="sb-av mi-av" aria-hidden="true">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : esc(String(p.nombre || "?").trim().charAt(0).toUpperCase())}</span>`; };
 
-  // Hasta 6 unidades se ven una a una; con más, una barra.
-  function avance(m) {
-    const et = `aria-label="${m.actual} de ${m.objetivo}"`;
-    if (m.pasos) return `<ul class="mi-pasos">${m.pasos.map((p) => `<li class="${p.hecho ? "si" : ""}"><i>${p.hecho ? ICO.ok : ""}</i>${esc(p.t)}</li>`).join("")}</ul>`;
-    return `<div class="mi-avance"><div class="${m.objetivo <= 6 ? "mi-puntos" : "mi-barra"}" role="img" ${et}>${m.objetivo <= 6 ? Array.from({ length: m.objetivo }, (_, i) => `<i class="${i < m.actual ? "si" : ""}"></i>`).join("") : `<i style="width:${Math.round((m.actual / m.objetivo) * 100)}%"></i>`}</div><b>${m.actual}<small>/${m.objetivo}</small></b></div>`;
+  // Anillo de progreso alrededor de la insignia. Hasta 6 partes se ven por tramos; con más, seguido.
+  function anillo(hechas, total) {
+    const tramos = total <= 6, L = 100, c = (cl, largo, desde) => `<circle class="${cl}" cx="50" cy="50" r="45" pathLength="${L}" stroke-dasharray="${largo} ${L - largo}" stroke-dashoffset="${-desde}"/>`;
+    let h = "";
+    if (tramos && total > 1) { const t = L / total, hueco = 5; for (let i = 0; i < total; i++) h += c(i < hechas ? "si" : "no", t - hueco, i * t + hueco / 2); }
+    else h = `<circle class="no" cx="50" cy="50" r="45"/>${hechas ? c("si", (L * hechas) / total, 0) : ""}`;
+    return `<svg class="mi-anillo" viewBox="0 0 100 100" aria-hidden="true">${h}</svg>`;
   }
-  function tarjeta(m) {
-    const esp = m.id === "especial";
-    return `<li class="mi-m d${m.dificultad || 0}${m.hecha ? " hecha" : ""}${esp ? " esp" : ""}${nuevas.has(m.id) ? " nueva" : ""}">
-      <div class="mi-m-cab"><span class="mi-ico">${m.hecha ? ICO.ok : ICO[m.ico] || ICO.estrella}</span><span class="mi-dif">${m.hecha ? "Conseguida" : esp ? "Especial" : DIF[m.dificultad]}</span>
-        ${!m.hecha && !esp && d.puede_cambiar ? `<button type="button" class="mi-cambiar" data-mi="cambiar" data-id="${esc(m.id)}" title="Cambiarla por otra (una vez por semana)">${ICO.cambiar}<span>Cambiar</span></button>` : ""}</div>
-      <h4>${esc(m.titulo)}</h4><p>${esc(m.texto)}</p>${avance(m)}
-      ${m.hecha ? "" : `<button type="button" class="mi-ir" data-mi="ir" data-ir="${esc(m.ir)}">${m.actual || (m.pasos && m.pasos.some((p) => p.hecho)) ? "Seguir" : "Empezar"}</button>`}</li>`;
+  const avanceDe = (m) => (m.pasos ? [m.pasos.filter((p) => p.hecho).length, m.pasos.length] : [m.actual, m.objetivo]);
+  const DIFICULTAD = (n) => `<span class="mi-dif"><i class="${n > 0 ? "si" : ""}"></i><i class="${n > 1 ? "si" : ""}"></i><i class="${n > 2 ? "si" : ""}"></i>${DIF[n]}</span>`;
+  function mision(m, primera) {
+    const [a, t] = avanceDe(m), esp = m.id === "especial";
+    return `<li class="mi-m${m.hecha ? " hecha" : ""}${esp ? " esp" : ""}${nuevas.has(m.id) ? " nueva" : ""}">
+      <div class="mi-chapa" role="img" aria-label="${m.hecha ? "Conseguida" : `${a} de ${t}`}">${anillo(m.hecha ? t : a, t)}<span>${m.hecha ? ICO.ok : ICO[m.ico] || ICO.estrella}</span></div>
+      <div class="mi-txt"><h4>${esc(m.titulo)}</h4><p>${esc(m.texto)}</p>
+        ${m.pasos && !m.hecha ? `<ul class="mi-pasos">${m.pasos.map((p) => `<li class="${p.hecho ? "si" : ""}"><i>${p.hecho ? ICO.ok : ""}</i>${esc(p.t)}</li>`).join("")}</ul>` : ""}
+        <p class="mi-dato">${m.hecha ? "<b>Conseguida</b>" : `<b>${a} de ${t}</b>`}${esp || m.hecha ? "" : DIFICULTAD(m.dificultad)}</p></div>
+      ${m.hecha ? "" : `<div class="mi-acc"><button type="button" class="mi-ir${primera ? " pri" : ""}" data-mi="ir" data-ir="${esc(m.ir)}">${a ? "Seguir" : "Empezar"}</button>${!esp && d.puede_cambiar ? `<button type="button" class="mi-cambiar" data-mi="cambiar" data-id="${esc(m.id)}" title="Cambiarla por otra (una vez por semana)">${ICO.cambiar}<span>Cambiar</span></button>` : ""}</div>`}</li>`;
   }
   const quedan = (n) => (n <= 1 ? "Último día" : `Quedan ${n} días`);
+  // La semana de un vistazo: lo pasado, hoy y lo que queda.
+  function dias() {
+    const hoy = 7 - Math.min(7, Math.max(1, d.semana.quedan));
+    return `<ol class="mi-dias" aria-hidden="true">${["L", "M", "X", "J", "V", "S", "D"].map((x, i) => `<li class="${i < hoy ? "fue" : i === hoy ? "hoy" : ""}">${x}</li>`).join("")}</ol>`;
+  }
 
   function personal() {
-    const falta = d.total - d.hechas, dias = quedan(d.semana.quedan);
-    const sub = !falta ? `Las ${d.total} conseguidas. El lunes tendrás otras.` : d.hechas ? `${dias}. Te ${falta === 1 ? "falta 1" : `faltan ${falta}`} para la semana perfecta.` : `${dias}. Se marcan solas cuando las haces.`;
+    const falta = d.total - d.hechas, pend = d.misiones.filter((m) => !m.hecha);
+    // El botón fuerte va en una sola: la que más avanzada está.
+    const sig = pend.slice().sort((x, y) => { const f = (m) => { const [a, t] = avanceDe(m); return a / t; }; return f(y) - f(x) || x.dificultad - y.dificultad; })[0];
+    const premio = falta ? `Te ${falta === 1 ? "falta una" : `faltan ${falta}`}.` : "¡Conseguida! El lunes, otras tres.";
     const pasadas = d.historial.slice(-7);
-    return `<header class="mi-cab"><div><h3 id="miTit">Misiones de la semana</h3><p>${sub}</p></div>
-        <div class="mi-marca${falta ? "" : " llena"}" style="--p:${d.hechas / d.total}" role="img" aria-label="${d.hechas} de ${d.total} conseguidas"><b>${falta ? `${d.hechas}/${d.total}` : ICO.ok}</b></div></header>
-      <ul class="mi-lista">${d.misiones.concat(d.especial || []).map(tarjeta).join("")}</ul>
-      ${pasadas.length ? `<div class="mi-hist"><span>Semanas anteriores</span><ol>${pasadas.map((h) => { const f = new Date(h.semana + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }); return `<li class="${h.hechas >= h.total ? "llena" : h.hechas ? "algo" : ""}" title="Semana del ${f}: ${h.hechas} de ${h.total}"><span class="ini-sr">Semana del ${f}: </span>${h.hechas}</li>`; }).join("")}</ol>${d.perfectas ? `<b>${d.perfectas} ${d.perfectas === 1 ? "semana perfecta" : "semanas perfectas"}</b>` : ""}</div>` : ""}`;
+    return `<header class="mi-cab"><div><h3 id="miTit">Misiones de la semana</h3><p>${quedan(d.semana.quedan)}. Se marcan solas cuando las haces.</p></div>${dias()}</header>
+      <ul class="mi-ruta" style="--n:${d.total + 1}">${d.misiones.slice().sort((x, y) => Number(y.hecha) - Number(x.hecha)).map((m) => mision(m, m === sig)).join("")}
+        <li class="mi-m mi-premio${falta ? "" : " hecha"}"><div class="mi-chapa">${anillo(d.hechas, d.total)}<span>${ICO.copa}</span></div><div class="mi-txt"><h4>Semana perfecta</h4><p>${premio}${d.perfectas ? ` Llevas ${d.perfectas} en total.` : ""}</p></div></li></ul>
+      ${d.especial ? `<ul class="mi-extra">${mision(d.especial, false)}</ul>` : ""}
+      ${pasadas.length ? `<div class="mi-hist"><span>Semanas anteriores</span><ol>${pasadas.map((h) => { const f = new Date(h.semana + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }); return `<li class="${h.hechas >= h.total ? "llena" : ""}" style="--p:${h.hechas / h.total}" title="Semana del ${f}: ${h.hechas} de ${h.total}"><span class="ini-sr">Semana del ${f}: ${h.hechas} de ${h.total}</span>${h.hechas >= h.total ? ICO.ok : ""}</li>`; }).join("")}</ol></div>` : ""}`;
   }
   function responsables() {
     const l = d.personas, con = l.filter((p) => p.hechas).length, todo = l.filter((p) => p.vistas && p.hechas >= p.total).length;
     return `<header class="mi-cab"><div><h3 id="miTit">Misiones de la semana</h3><p>${quedan(d.semana.quedan)}. ${con ? `${con} de ${l.length} ${l.length === 1 ? "colaborador ha" : "colaboradores han"} conseguido alguna${todo ? ` y ${todo} ${todo === 1 ? "tiene" : "tienen"} la semana perfecta` : ""}.` : "Cada colaborador tiene tres, a su medida. Aún nadie ha conseguido ninguna."}</p></div>
-        <div class="mi-cab-b"><button type="button" class="mi-btn" data-mi="form" data-f="especial">${d.especial ? "Cambiar la especial" : "Poner una especial"}</button></div></header>
+        <div class="mi-cab-b">${dias()}<button type="button" class="mi-btn" data-mi="form" data-f="especial">${d.especial ? "Cambiar la especial" : "Poner una especial"}</button></div></header>
       ${d.especial && form !== "especial" ? `<div class="mi-esp"><span class="mi-ico">${ICO.estrella}</span><div><b>${esc(d.especial.titulo)}</b><small>${esc((d.medidas.find((m) => m.k === d.especial.medida) || {}).t)}: ${d.especial.objetivo}. Para ${{ todos: "todo el equipo", redactor: "redactores", fotografo: "fotógrafos" }[d.especial.rol]}.</small></div><button type="button" class="ini-link" data-mi="quitar">Quitar</button></div>` : ""}
       ${form === "especial" ? formEspecial() : ""}
-      ${l.length ? `<ul class="mi-gente">${l.slice(0, form === "gente" ? 999 : 8).map((p) => `<li><button type="button" data-mi="persona" data-id="${p.id}" title="${p.vistas ? `${p.hechas} de ${p.total} misiones` : "Aún no ha entrado esta semana"}">${avatar(p)}<span>${esc(String(p.nombre).split(" ").slice(0, 2).join(" "))}</span>${p.vistas ? `<span class="mi-puntos" role="img" aria-label="${p.hechas} de ${p.total}">${Array.from({ length: p.total }, (_, i) => `<i class="${i < p.hechas ? "si" : ""}"></i>`).join("")}</span>` : "<small>Sin entrar</small>"}</button></li>`).join("")}</ul>${l.length > 8 ? `<button type="button" class="ini-link mi-mas" data-mi="form" data-f="gente">${form === "gente" ? "Ver menos" : `Ver a los ${l.length}`}</button>` : ""}` : ""}`;
+      ${l.length ? `<ul class="mi-gente">${l.slice(0, form === "gente" ? 999 : 12).map((p) => `<li><button type="button" class="${p.vistas && p.hechas >= p.total ? "llena" : p.vistas ? "" : "fuera"}" data-mi="persona" data-id="${p.id}"><span class="mi-chapa">${anillo(p.hechas, p.total)}${avatar(p)}</span><b>${esc(String(p.nombre).split(" ")[0])}</b><small>${p.vistas ? `${p.hechas} de ${p.total}` : "Sin entrar"}</small><span class="ini-sr">Ver a ${esc(p.nombre)}</span></button></li>`).join("")}</ul>${l.length > 12 ? `<button type="button" class="ini-link mi-mas" data-mi="form" data-f="gente">${form === "gente" ? "Ver menos" : `Ver a los ${l.length}`}</button>` : ""}` : ""}`;
   }
   function formEspecial() {
     const e = d.especial || { titulo: "", medida: "cronicas", objetivo: 1, rol: "todos" };
