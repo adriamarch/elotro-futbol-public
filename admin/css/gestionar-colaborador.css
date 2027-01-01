@@ -1088,3 +1088,48 @@
 [data-theme="dark"] .gc-caja.modal-caja .ce-campo select:not(:disabled){
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa6bd' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/* =====================================================================
+   Pestaña «Info» · ficha de la persona (solo lectura)
+   Dos columnas según el ancho del propio panel, no de la pantalla.
+   ===================================================================== */
+#gcPan-info{container-type:inline-size;container-name:gc-info;}
+.gc-caja .gc-inf-cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;overflow:hidden;border:1px solid var(--gc-linea);border-radius:18px;background:var(--gc-linea);}
+.gc-caja .gc-inf-cifra{display:flex;flex-direction:column;gap:3px;min-width:0;padding:14px 16px;background:var(--gc-sup);}
+.gc-caja .gc-inf-cifra b{font-size:1.12rem;line-height:1.25;color:var(--gc-titulo);font-variant-numeric:tabular-nums;}
+.gc-caja .gc-inf-cifra > span{font-size:.76rem;color:var(--gc-suave);}
+.gc-caja .gc-inf-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:0;}
+.gc-caja .gc-inf-dato{min-width:0;}
+.gc-caja .gc-inf-ancho{grid-column:1/-1;}
+.gc-caja .gc-inf-dato dt{margin:0 0 3px;font-size:.76rem;font-weight:700;color:var(--gc-suave);}
+.gc-caja .gc-inf-dato dd{margin:0;font-size:.9rem;line-height:1.45;color:var(--gc-titulo);overflow-wrap:anywhere;}
+.gc-caja .gc-inf-dato dd small{display:block;font-size:.78rem;color:var(--gc-suave);}
+.gc-caja .gc-inf-dato dd a:not(.gc-inf-chip){color:var(--gc-azul);}
+.gc-caja .gc-inf-texto{white-space:pre-line;}
+.gc-caja .gc-inf-vacio{color:var(--gc-suave);font-style:italic;}
+.gc-caja .gc-inf-chip{display:inline-block;margin:2px 6px 2px 0;padding:3px 11px;border:1px solid var(--gc-linea);border-radius:999px;background:var(--gc-sup-2);font-size:.82rem;color:var(--gc-titulo);text-decoration:none;}
+.gc-caja a.gc-inf-chip{color:var(--gc-azul);font-weight:700;}
+.gc-caja a.gc-inf-chip:hover{border-color:currentColor;}
+.gc-caja .gc-inf-correo{display:inline-flex;align-items:center;gap:6px;max-width:100%;}
+.gc-caja .gc-inf-copiar{flex:0 0 auto;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--gc-suave);cursor:pointer;}
+.gc-caja .gc-inf-copiar:hover{background:color-mix(in srgb,var(--gc-azul) 10%,transparent);color:var(--gc-azul);}
+.gc-caja .gc-inf-copiar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.gc-caja .gc-inf-copiar:focus-visible,.gc-caja .gc-inf-dato a:focus-visible{outline:2px solid var(--gc-azul);outline-offset:2px;}
+.gc-caja .gc-inf-lista{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none;}
+.gc-caja .gc-inf-lista li{padding:8px 12px;border-radius:12px;background:var(--gc-sup-2);}
+.gc-caja .gc-inf-lista b{font-size:.86rem;}
+.gc-caja .gc-inf-esq{display:inline-block;width:72px;height:.95em;border-radius:6px;background:rgba(127,127,127,.2);vertical-align:middle;}
+@container gc-info (max-width:440px){
+  .gc-caja .gc-inf-cifras{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .gc-caja .gc-inf-datos{gap:14px 16px;}
+}
+@media (pointer:coarse){.gc-caja .gc-inf-copiar{width:42px;height:42px;}}
+[data-theme="dark"] .gc-caja .gc-inf-cifra b,[data-theme="dark"] .gc-caja .gc-inf-dato dd,[data-theme="dark"] .gc-caja .gc-inf-chip{color:#e7eaf0;}
+[data-theme="dark"] .gc-caja .gc-inf-cifra > span,[data-theme="dark"] .gc-caja .gc-inf-dato dt,[data-theme="dark"] .gc-caja .gc-inf-dato dd small,[data-theme="dark"] .gc-caja .gc-inf-vacio,[data-theme="dark"] .gc-caja .gc-inf-copiar{color:#9aa6bd;}
+[data-theme="dark"] .gc-caja .gc-inf-dato dd a:not(.gc-inf-chip),[data-theme="dark"] .gc-caja a.gc-inf-chip,[data-theme="dark"] .gc-caja .gc-inf-copiar:hover{color:#8fc0ff;}
+/* Con seis pestañas: más juntas en escritorio para que «Cuenta» no quede cortada */
+@media (min-width:641px){
+  .gc-caja .gc-tabs{padding-inline:14px;gap:2px;}
+  .gc-caja .gc-tab{padding:9px 10px;gap:6px;font-size:.8rem;}
+  .gc-caja .gc-tab svg{width:15px;height:15px;}
+}

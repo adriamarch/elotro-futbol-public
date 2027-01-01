@@ -178,8 +178,9 @@
   });
 
   // ---------- modal «Gestionar colaborador» ----------
-  // Un solo modal con tres pestañas que sustituye a los antiguos modales sueltos (Cargos, Equipo y categoría,
+  // Un solo modal con pestañas que sustituye a los antiguos modales sueltos (Cargos, Equipo y categoría,
   // Nivel) y a los botones de la fila de Usuarios:
+  //   · Info           → ficha de la persona, solo lectura (GET /api/users/:id/ficha + lo que ya trae la lista).
   //   · Rol y cargos   → rol, grupo, Sub-Responsable de grupo y de áreas, funciones. Se guarda al instante.
   //   · Equipo y nivel → equipos, categoría complementaria, nivel y nota. Un único «Guardar cambios».
   //   · Cuenta         → nueva contraseña, 2FA, firma sin apellidos, activa/inactiva, avisos y Eliminar.
@@ -256,8 +257,9 @@
     repintarPendiente = false;
     act = { id: null, cargando: false, error: "", datos: null }; // excepcionalidades y estadísticas siempre frescas al abrir
     est = { id: null, cargando: false, error: "", datos: null };
+    ficha = { id: null, cargando: false, error: "", datos: null };
     focoPrevio = document.activeElement;
-    pestana = ["cargos", "equipo", "actividad", "estadisticas", "cuenta"].includes(tab) && !bloqueada(tab, d) ? tab : (d.rol === "fotografo" ? "equipo" : "cargos");
+    pestana = ["info", "cargos", "equipo", "actividad", "estadisticas", "cuenta"].includes(tab) && !bloqueada(tab, d) ? tab : (d.rol === "fotografo" ? "equipo" : "cargos");
     if (!modal) {
       modal = document.createElement("div");
       modal.className = "modal-overlay ce-modal gc-modal";
@@ -384,11 +386,13 @@
     candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
     papelera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>',
+    copiar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>',
     reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     sobre: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
   });
 
-  const PESTANAS = [["cargos", "Rol y cargos", "estrella"], ["equipo", "Equipo y nivel", "nivel"], ["actividad", "Actividad", "reloj"], ["estadisticas", "Estadísticas", "grafico"], ["cuenta", "Cuenta", "candado"]];
+  const PESTANAS = [["info", "Info", "info"], ["cargos", "Rol y cargos", "estrella"], ["equipo", "Equipo y nivel", "nivel"], ["actividad", "Actividad", "reloj"], ["estadisticas", "Estadísticas", "grafico"], ["cuenta", "Cuenta", "candado"]];
   // Los Responsables se dedican solo a serlo: no tienen equipo ni categoría y su nivel es siempre el máximo.
   // La pestaña «Equipo y nivel» se ve, pero bloqueada (no se puede abrir).
   const pestanasDe = () => PESTANAS;
@@ -434,6 +438,7 @@
     pintarPie();
     if (k === "actividad") { pintarAvisosActividad(); cargarEstadisticas(); cargarActividad(); }
     if (k === "estadisticas") cargarEstadisticas();
+    if (k === "info") cargarFicha();
   }
 
   function aviso(texto, tipo) {
@@ -477,6 +482,7 @@
     const enfoque = modal.contains(document.activeElement) ? document.activeElement : null;
     const clave = claveFoco(enfoque);
     pintarCab();
+    pintarInfo();
     pintarCargos();
     pintarCuenta();
     pintarAvisosActividad();
@@ -508,6 +514,8 @@
     if (!pie) return;
     if (pestana === "equipo") {
       ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Equipos, categoría y nivel se guardan juntos</span><button type="button" class="ce-btn ce-btn-pri" data-gc="guardar"${ocupado ? " disabled" : ""}>Guardar cambios</button>`);
+    } else if (pestana === "info") {
+      ponerHtml(pie, `<span class="ce-pie-nota">Solo lectura y solo para Responsables</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
     } else {
       ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Los cambios se guardan al instante</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
     }
@@ -846,6 +854,164 @@
     }
   }
 
+  // ---------- pestaña «Info» ----------
+  // Solo lectura. Junta lo que ya trae la lista de Usuarios (se pinta al instante) con GET /api/users/:id/ficha
+  // (perfil, accesos, trabajo en curso, acreditaciones…). Si la ficha falla o el Worker aún no la tiene,
+  // se ven igualmente los datos de la lista y un aviso con «Reintentar».
+  let ficha = { id: null, cargando: false, error: "", datos: null };
+  const REDES_NOMBRE = { twitter: "X", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", linkedin: "LinkedIn", threads: "Threads", facebook: "Facebook", web: "Web" };
+
+  async function cargarFicha(forzar) {
+    if (!modal || personaId == null) return;
+    if (!forzar && ficha.id === personaId && (ficha.datos || ficha.cargando)) { pintarInfo(); return; }
+    const id = personaId;
+    const esta = ficha = { id, cargando: true, error: "", datos: null };
+    pintarInfo();
+    try { esta.datos = await apiFetch(`/api/users/${id}/ficha`); }
+    catch (err) { esta.error = (err && err.message) || "No se ha podido cargar la ficha"; }
+    esta.cargando = false;
+    if (modal && ficha === esta && personaId === id) pintarInfo();
+  }
+
+  async function copiarCorreo() {
+    const u = usuarioDe(personaId);
+    if (!u || !u.email) return;
+    try { await navigator.clipboard.writeText(u.email); toast("Correo copiado.", "exito"); }
+    catch { toast("No se ha podido copiar el correo", "error"); }
+  }
+
+  // Fechas de la base de datos: «2026-11-07 14:30:00» (UTC) o ISO. Con solo el día no se cambia de zona horaria.
+  function aFecha(s) {
+    const t = String(s || "");
+    if (!t) return null;
+    const f = new Date(t.length <= 10 ? `${t}T12:00:00` : t.replace(" ", "T") + (/([zZ]|[+-]\d\d:?\d\d)$/.test(t) ? "" : "Z"));
+    return isNaN(f) ? null : f;
+  }
+  const diaLargo = (s) => { const f = aFecha(s); return f ? f.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : ""; };
+  const diaYHora = (s) => { const f = aFecha(s); return f ? f.toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; };
+  const plural = (n, uno, varios) => `${Number(n).toLocaleString("es-ES")} ${Number(n) === 1 ? uno : varios}`;
+  function haceCuanto(s) {
+    const f = aFecha(s);
+    if (!f) return "";
+    const min = Math.max(0, Math.floor((Date.now() - f.getTime()) / 60000));
+    if (min < 2) return "ahora mismo";
+    if (min < 60) return `hace ${min} min`;
+    if (min < 1440) return `hace ${Math.floor(min / 60)} h`;
+    return `hace ${tiempoDesde(f)}`;
+  }
+  function tiempoDesde(f) {
+    const dias = Math.max(0, Math.floor((Date.now() - f.getTime()) / 86400000));
+    if (dias < 31) return plural(dias, "día", "días");
+    if (dias < 365) return plural(Math.floor(dias / 30.44) || 1, "mes", "meses");
+    return plural(Math.floor(dias / 365.25) || 1, "año", "años");
+  }
+
+  function pintarInfo() {
+    const cont = modal && modal.querySelector("#gcPan-info");
+    const d = datosPersona(personaId);
+    const u = usuarioDe(personaId);
+    if (!cont || !d || !u) return;
+    const f = (ficha.id === personaId && ficha.datos) || null;
+    const cargando = ficha.id === personaId && ficha.cargando;
+    const esAdmin = d.rol === "admin";
+    const vacio = (t) => `<span class="gc-inf-vacio">${t || "Sin rellenar"}</span>`;
+    // Un dato de la ficha: mientras carga se ve un hueco; si el bloque no está disponible, la fila no sale.
+    const deFicha = (bloque, fn) => (cargando ? `<span class="gc-inf-esq" aria-hidden="true"></span>` : (f && f[bloque] != null ? fn(f[bloque]) : null));
+    const dato = (titulo, valor, ancho) => (valor == null ? "" : `<div class="gc-inf-dato${ancho ? " gc-inf-ancho" : ""}"><dt>${titulo}</dt><dd>${valor}</dd></div>`);
+    const seccion = (icono, titulo, datos) => { const h = datos.join(""); return h ? `<section class="ce-sec"><h4><span>${icono}</span>${titulo}</h4><dl class="gc-inf-datos">${h}</dl></section>` : ""; };
+    const conFecha = (s, sinNada) => (aFecha(s) ? `${esc(diaYHora(s))}<small>${esc(haceCuanto(s))}</small>` : vacio(sinNada));
+    const lista = (xs) => xs.map((x) => `<span class="gc-inf-chip">${esc(x)}</span>`).join("");
+
+    const perfil = f && f.perfil;
+    const equipos = Array.isArray(u.equipo) ? u.equipo : (u.equipo ? [u.equipo] : []);
+    const cats = (Array.isArray(u.categorias_fijas) ? u.categorias_fijas : []).map((c) => { try { return categoriaLabel(c); } catch { return c; } });
+    const p = construirPersonas().find((x) => x.id === d.id);
+    const cargos = p ? p.cargos.map((c) => c.texto) : [];
+    const grupo = p && p.grupo ? p.grupo.nombre : "";
+    const redes = perfil ? Object.entries(perfil.redes || {}).filter(([k, v]) => REDES_NOMBRE[k] && /^https:\/\//i.test(v)) : [];
+    const alta = aFecha(u.created_at);
+
+    // Cuánto tiene relleno de su perfil público, para saber qué pedirle.
+    let perfilTxt = null, faltan = [];
+    if (perfil) {
+      const puntos = [["foto", urlAvatar(u.avatar_url)], ["biografía", perfil.bio], ["experiencia", perfil.experiencia], ["cargo", perfil.cargo], ["ciudad", perfil.ciudad], ["redes", redes.length]];
+      faltan = puntos.filter(([, v]) => !v).map(([t]) => t);
+      perfilTxt = `${puntos.length - faltan.length} de ${puntos.length}`;
+    }
+    const cifra = (valor, texto) => (valor == null ? "" : `<div class="gc-inf-cifra"><b>${valor}</b><span>${texto}</span></div>`);
+    const ultimoUso = (x) => [x.ultimo_uso, x.ultimo_login].filter((s) => aFecha(s)).sort((a, b) => aFecha(b) - aFecha(a))[0] || "";
+    const cifras = `<div class="gc-inf-cifras">
+      ${cifra(alta ? esc(tiempoDesde(alta)) : null, "en el medio")}
+      ${cifra(deFicha("contenido", (c) => Number(c.publicadas).toLocaleString("es-ES")), "publicaciones")}
+      ${cifra(deFicha("accesos", (a) => esc(haceCuanto(ultimoUso(a)) || "Nunca")), "última conexión")}
+      ${cifra(cargando ? deFicha("perfil") : perfilTxt, "datos del perfil")}</div>`;
+
+    const error = !cargando && ficha.id === personaId && ficha.error
+      ? `<section class="ce-sec"><p class="ce-nota gc-exc-err">Solo se ven los datos básicos: ${esc(ficha.error)}</p><button type="button" class="ce-btn ce-btn-peq" data-gc-info="recargar">Reintentar</button></section>` : "";
+
+    const personales = seccion(ICO.persona, "Datos personales", [
+      dato("Nombre", esc(d.nombre)),
+      dato("Usuario", `@${esc(u.username)}`),
+      dato("Correo", u.email ? `<span class="gc-inf-correo"><a href="mailto:${esc(u.email)}">${esc(u.email)}</a><button type="button" class="gc-inf-copiar" data-gc-info="copiar" aria-label="Copiar el correo" title="Copiar el correo">${ICO.copiar}</button></span>` : vacio("Sin correo"), true),
+      dato("Ciudad", deFicha("perfil", (x) => (x.ciudad ? esc(x.ciudad) : vacio()))),
+      dato("Cargo en su perfil", deFicha("perfil", (x) => (x.cargo ? esc(x.cargo) : vacio()))),
+      dato("Biografía", deFicha("perfil", (x) => (x.bio ? `<span class="gc-inf-texto">${esc(x.bio)}</span>` : vacio())), true),
+      dato("Experiencia", deFicha("perfil", (x) => (x.experiencia ? `<span class="gc-inf-texto">${esc(x.experiencia)}</span>` : vacio())), true),
+      dato("Redes sociales", deFicha("perfil", () => (redes.length ? redes.map(([k, v]) => `<a class="gc-inf-chip" href="${esc(v)}" target="_blank" rel="noopener noreferrer">${REDES_NOMBRE[k]}</a>`).join("") : vacio())), true),
+      dato("Le falta por rellenar", faltan.length ? esc(faltan.join(", ")) : null, true),
+      dato("Currículum", deFicha("curriculum", (x) => (x.actualizado ? `Hecho<small>${esc(diaLargo(x.actualizado))}</small>` : vacio("Sin hacer")))),
+    ]);
+
+    const nivelTxt = d.rol === "fotografo" ? `F${Math.min(Number(u.nivel) || 1, 2)}` : `Nivel ${Number(u.nivel) || 1}`;
+    const exc = u.excepcionalidad && u.excepcionalidad.vigente;
+    const enElMedio = seccion(ICO.grupo, "En el medio", [
+      dato("Rol", esc(rolEtiqueta(d.rol))),
+      dato("Nivel", esAdmin ? "Máximo" : esc(nivelTxt)),
+      dato("Cargos", cargos.length ? lista(cargos) : vacio("Ninguno"), true),
+      esAdmin || d.rol === "fotografo" ? "" : dato("Grupo de trabajo", grupo ? esc(grupo) : vacio("Sin grupo")),
+      esAdmin ? "" : dato("Equipos que cubre", equipos.length ? lista(equipos) : vacio("Sin especificar"), true),
+      cats.length ? dato("Categoría complementaria", lista(cats), true) : "",
+      u.nivel_nota ? dato("Nota del nivel", `<span class="gc-inf-texto">${esc(u.nivel_nota)}</span>`, true) : "",
+      esAdmin ? "" : dato("Gestiona la tienda", deFicha("tienda", (x) => (x ? "Sí" : "No"))),
+      exc ? dato("Excepcionalidad en vigor", `${esc(exc.causa_etiqueta || "Sí")}<small>${exc.indefinida ? "sin fecha de fin" : `hasta el ${esc(diaLargo(exc.hasta))}`}</small>`) : "",
+    ]);
+
+    const cuenta = seccion(ICO.candado, "Cuenta y accesos", [
+      dato("Estado", d.activo ? `<span class="gc-estado gc-ok">Activa</span>` : "Desactivada"),
+      dato("ID", String(d.id)),
+      dato("Alta", alta ? esc(diaLargo(u.created_at)) : vacio("Sin fecha")),
+      dato("Primer acceso", u.primer_acceso_at ? esc(diaLargo(u.primer_acceso_at)) : vacio("Todavía no ha entrado")),
+      dato("Último inicio de sesión", deFicha("accesos", (x) => conFecha(x.ultimo_login, "Sin registro"))),
+      dato("Última vez en el panel", deFicha("accesos", (x) => conFecha(ultimoUso(x), "Sin registro"))),
+      dato("Última acción", deFicha("accesos", (x) => (x.ultima_accion ? `${esc(x.ultima_accion.texto)}<small>${esc(haceCuanto(x.ultima_accion.fecha))}</small>` : vacio("Ninguna"))), true),
+      dato("Dispositivos en las últimas 24 h", deFicha("accesos", (x) => (x.dispositivos.length ? lista(x.dispositivos.map((s) => `${s.nombre} · ${haceCuanto(s.ultimo_uso)}`)) : vacio("Ninguno"))), true),
+      dato("Verificación en dos pasos", Number(u.totp_activo) ? `<span class="gc-estado gc-ok">Activa</span>` : (esAdmin ? "Pendiente" : "No la usa")),
+      dato("Avisos en el móvil o navegador", deFicha("avisos_movil", (x) => (Number(x) ? `Activados en ${plural(x, "dispositivo", "dispositivos")}` : "No activados"))),
+      dato("Firma", Number(u.anonimo) === 1 ? "Como «Colaborador anónimo»" : (Number(u.sin_apellidos) === 1 ? "Solo con su nombre" : "Con nombre y apellidos")),
+    ]);
+
+    const trabajo = seccion(ICO.lapiz, "Trabajo y compromiso", [
+      dato("Última publicación", deFicha("contenido", (x) => (x.ultima ? `${esc(diaLargo(x.ultima))}<small>${esc(haceCuanto(x.ultima))}</small>` : vacio("Ninguna")))),
+      dato("Sin publicar", deFicha("contenido", (x) => {
+        const t = [x.borradores && plural(x.borradores, "borrador", "borradores"), x.por_revisar && `${x.por_revisar} por revisar`, x.programadas && plural(x.programadas, "programada", "programadas")].filter(Boolean);
+        return t.length ? esc(t.join(" · ")) : vacio("Nada pendiente");
+      })),
+      dato("Correcciones recibidas", deFicha("correcciones", (x) => `${Number(x.total)}${x.sin_leer ? `<small>${Number(x.sin_leer)} sin leer</small>` : ""}`)),
+      dato("Acreditaciones", deFicha("acreditaciones", (x) => {
+        const t = [[x.aprobada, "aprobada", "aprobadas"], [x.solicitada, "pedida al club", "pedidas al club"], [x.pendiente, "pendiente", "pendientes"], [x.rechazada, "rechazada", "rechazadas"], [x.cancelada, "cancelada", "canceladas"]].filter(([c]) => c).map(([c, a, b]) => plural(c, a, b));
+        return x.total ? `${Number(x.total)}<small>${esc(t.join(" · "))}</small>` : vacio("Ninguna");
+      })),
+      dato("Reuniones", deFicha("reuniones", (x) => (x.si + x.no ? `${plural(x.si, "confirmada", "confirmadas")} · ${plural(x.no, "excusada", "excusadas")}` : vacio("Sin respuestas")))),
+      dato("Tareas de reuniones", deFicha("tareas_pendientes", (x) => (Number(x) ? plural(x, "pendiente", "pendientes") : vacio("Ninguna pendiente")))),
+      esAdmin ? "" : dato("Incidencias", deFicha("incidencias", (x) => (x.total
+        ? `${Number(x.total)}${x.abiertas ? ` · ${plural(x.abiertas, "abierta", "abiertas")}` : ""}<ul class="gc-inf-lista">${x.ultimas.map((i) => `<li><b>${esc(i.titulo)}</b><small>${esc([i.gravedad, i.estado, diaLargo(i.fecha)].filter(Boolean).join(" · "))}</small></li>`).join("")}</ul>`
+        : vacio("Ninguna"))), true),
+    ]);
+
+    cont.setAttribute("aria-busy", cargando ? "true" : "false");
+    ponerHtml(cont, cifras + error + personales + enElMedio + cuenta + trabajo);
+  }
+
   // ---------- pestaña «Estadísticas» ----------
   // Solo lectura: GET /api/users/:id/estadisticas (Responsables). Se pinta con estadisticas-cuenta.js.
   let est = { id: null, cargando: false, error: "", datos: null };
@@ -1134,6 +1300,8 @@
     if (tab) { mostrarPestana(tab.dataset.gcTab); return; }
     const re = e.target.closest && e.target.closest("[data-gc-est]");
     if (re) { cargarEstadisticas(true); return; }
+    const inf = e.target.closest && e.target.closest("[data-gc-info]");
+    if (inf) { if (inf.dataset.gcInfo === "recargar") cargarFicha(true); else if (inf.dataset.gcInfo === "copiar") copiarCorreo(); return; }
     const ac = e.target.closest && e.target.closest("[data-gc-act]");
     if (ac && !ac.disabled) { accionActividad(ac); return; }
     const g = e.target.closest && e.target.closest("[data-gc]");
