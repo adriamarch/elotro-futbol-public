@@ -259,6 +259,7 @@
     est = { id: null, cargando: false, error: "", datos: null };
     ficha = { id: null, cargando: false, error: "", datos: null };
     focoPrevio = document.activeElement;
+    scrollDe = {};
     pestana = ["info", "cargos", "equipo", "actividad", "estadisticas", "cuenta"].includes(tab) && !bloqueada(tab, d) ? tab : (d.rol === "fotografo" ? "equipo" : "cargos");
     if (!modal) {
       modal = document.createElement("div");
@@ -271,8 +272,10 @@
       modal.addEventListener("keydown", alTeclaModal);
       modal.addEventListener("keyup", alSoltarTecla);
       modal.addEventListener("focusout", () => { setTimeout(repintarSiPendiente, 160); });
+      modal.addEventListener("touchstart", alEmpezarArrastre, { passive: true });
       document.body.appendChild(modal);
     }
+    apuntarHistorial();
     pintarShell();
     modal.classList.add("abierto", "ce-anima");
     setTimeout(() => { if (modal) modal.classList.remove("ce-anima"); }, 320);
@@ -310,10 +313,73 @@
     if (!modal) return;
     cerrarDesplegables();
     modal.classList.remove("abierto");
+    soltarHistorial();
     personaId = null;
     eq = null;
     repintarPendiente = false;
     if (focoPrevio && focoPrevio.focus && document.contains(focoPrevio)) { try { focoPrevio.focus(); } catch { /* sin foco */ } }
+  }
+
+  // ---------- móvil: botón «atrás» y arrastrar hacia abajo para cerrar ----------
+  let scrollDe = {};
+  const esMovil = () => !!(window.matchMedia && window.matchMedia("(max-width:640px)").matches);
+  // Con el modal abierto, «atrás» cierra el modal en vez de sacar a la persona del panel.
+  let enHistorial = false;
+  let popsPropios = 0; // los history.back() nuestros también disparan popstate: se descuentan
+  function apuntarHistorial() {
+    if (enHistorial || popsPropios > 0 || !esMovil()) return; // con un «atrás» nuestro en curso se apunta al terminar
+    try { history.pushState({ gc: 1 }, ""); enHistorial = true; } catch { /* sin historial */ }
+  }
+  function soltarHistorial() {
+    if (!enHistorial) return;
+    enHistorial = false;
+    if (!history.state || history.state.gc !== 1) return; // otra pantalla ha cambiado el historial: no se toca
+    popsPropios++;
+    try { history.back(); } catch { popsPropios--; }
+  }
+  window.addEventListener("popstate", () => {
+    if (popsPropios > 0) {
+      popsPropios--;
+      if (modal && modal.classList.contains("abierto")) apuntarHistorial(); // se reabrió mientras tanto
+      return;
+    }
+    if (!enHistorial) return;
+    enHistorial = false;
+    const otroEncima = document.querySelector("#modalAvisosUsuario.abierto,#modalPasswordGenerada.abierto,.eof-modal-overlay");
+    if (!otroEncima && !ocupado && !hayCambiosSinGuardar()) { cerrar(); return; }
+    apuntarHistorial(); // sigue abierto: el próximo «atrás» vuelve a contar
+    if (!otroEncima && !ocupado) intentarCerrar();
+  });
+  // Arrastrar la cabecera hacia abajo cierra la hoja. Se escucha en el elemento tocado por si se repinta a medias.
+  function alEmpezarArrastre(e) {
+    if (!esMovil() || e.touches.length !== 1) return;
+    const t = e.target;
+    if (!t.closest || !t.closest(".ce-cab") || t.closest("a,button")) return;
+    const caja = modal.querySelector(".gc-caja");
+    const x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, t0 = Date.now();
+    let dy = 0, vertical = null;
+    const mover = (ev) => {
+      const dx = ev.touches[0].clientX - x0; dy = ev.touches[0].clientY - y0;
+      if (vertical === null && Math.hypot(dx, dy) > 8) vertical = dy > Math.abs(dx);
+      if (!vertical) return;
+      caja.style.transition = "none";
+      caja.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const soltar = (ev) => {
+      t.removeEventListener("touchmove", mover); t.removeEventListener("touchend", soltar); t.removeEventListener("touchcancel", soltar);
+      if (!vertical) return;
+      const cierra = ev.type === "touchend" && (dy > 120 || (dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6));
+      caja.style.transition = "transform .2s ease-out";
+      if (!cierra || ocupado || hayCambiosSinGuardar()) {
+        caja.style.transform = "";
+        if (cierra) intentarCerrar();
+        return;
+      }
+      caja.style.transform = "translateY(100%)";
+      const id = personaId;
+      setTimeout(() => { if (personaId === id) cerrar(); caja.style.transform = ""; caja.style.transition = ""; }, 200);
+    };
+    t.addEventListener("touchmove", mover, { passive: true }); t.addEventListener("touchend", soltar); t.addEventListener("touchcancel", soltar);
   }
 
   function interruptor(attrs, activo, titulo, ayuda, extraClase) {
@@ -393,6 +459,9 @@
   });
 
   const PESTANAS = [["info", "Info", "info"], ["cargos", "Rol y cargos", "estrella"], ["equipo", "Equipo y nivel", "nivel"], ["actividad", "Actividad", "reloj"], ["estadisticas", "Estadísticas", "grafico"], ["cuenta", "Cuenta", "candado"]];
+  // En móvil las seis pestañas caben a la vez con un nombre corto (el completo sigue en aria-label).
+  const PESTANA_CORTA = { cargos: "Cargos", equipo: "Equipo", estadisticas: "Cifras" };
+  const textoPestana = (k, t) => (PESTANA_CORTA[k] ? `<span class="gc-tab-largo">${t}</span><span class="gc-tab-corto">${PESTANA_CORTA[k]}</span>` : `<span>${t}</span>`);
   // Los Responsables se dedican solo a serlo: no tienen equipo ni categoría y su nivel es siempre el máximo.
   // La pestaña «Equipo y nivel» se ve, pero bloqueada (no se puede abrir).
   const pestanasDe = () => PESTANAS;
@@ -405,8 +474,8 @@
       <button type="button" class="modal-cerrar" data-ce="cerrar" aria-label="Cerrar">&times;</button>
       <header class="ce-cab" id="gcCab"></header>
       <div class="gc-tabs" role="tablist" aria-label="Qué quieres gestionar">${pestanasDe(d).map(([k, t, i]) => bloqueada(k, d)
-        ? `<button type="button" class="gc-tab gc-tab-bloqueada" role="tab" id="gcTab-${k}" data-gc-tab="${k}" aria-controls="gcPan-${k}" aria-selected="false" aria-disabled="true" disabled tabindex="-1" title="Los Responsables no tienen equipo ni nivel: se dedican solo a serlo">${ICO[i]}<span>${t}</span>${ICO.candado}</button>`
-        : `<button type="button" class="gc-tab" role="tab" id="gcTab-${k}" data-gc-tab="${k}" aria-controls="gcPan-${k}" aria-selected="false" tabindex="-1">${ICO[i]}<span>${t}</span></button>`).join("")}</div>
+        ? `<button type="button" class="gc-tab gc-tab-bloqueada" role="tab" aria-label="${t}" id="gcTab-${k}" data-gc-tab="${k}" aria-controls="gcPan-${k}" aria-selected="false" aria-disabled="true" disabled tabindex="-1" title="Los Responsables no tienen equipo ni nivel: se dedican solo a serlo">${ICO[i]}${textoPestana(k, t)}${ICO.candado}</button>`
+        : `<button type="button" class="gc-tab" role="tab" aria-label="${t}" id="gcTab-${k}" data-gc-tab="${k}" aria-controls="gcPan-${k}" aria-selected="false" tabindex="-1">${ICO[i]}${textoPestana(k, t)}</button>`).join("")}</div>
       <div class="ce-cuerpo gc-cuerpo">
         ${pestanasDe(d).map(([k]) => `<div class="gc-panel" role="tabpanel" id="gcPan-${k}" aria-labelledby="gcTab-${k}" hidden>${k === "actividad" ? `<div id="gcActAvisos"></div><div class="gc-act-est" id="gcActEst"></div><div id="gcActExc"></div>` : ""}</div>`).join("")}
       </div>
@@ -422,6 +491,9 @@
   function mostrarPestana(k) {
     if (!modal) return;
     if (bloqueada(k, datosPersona(personaId))) k = "cargos";
+    const cuerpo = modal.querySelector(".gc-cuerpo");
+    if (cuerpo && pestana !== k) scrollDe[pestana] = cuerpo.scrollTop; // cada pestaña recuerda por dónde iba
+    const cambia = pestana !== k;
     pestana = k;
     cerrarDesplegables();
     pestanasDe().forEach(([clave]) => {
@@ -434,6 +506,9 @@
     // En móvil la barra de pestañas se desplaza de lado: la activa debe quedar a la vista.
     const barra = modal.querySelector(".gc-tabs"); const activa = modal.querySelector(`#gcTab-${k}`);
     if (barra && activa) barra.scrollLeft = Math.max(0, activa.offsetLeft - (barra.clientWidth - activa.offsetWidth) / 2);
+    const caja = modal.querySelector(".gc-caja");
+    if (caja) caja.classList.toggle("gc-sin-pie", k !== "equipo"); // en móvil el pie solo sale donde hay algo que guardar
+    if (cuerpo && cambia) cuerpo.scrollTop = scrollDe[k] || 0;
     aviso("");
     pintarPie();
     if (k === "actividad") { pintarAvisosActividad(); cargarEstadisticas(); cargarActividad(); }
@@ -506,7 +581,7 @@
       <div class="ce-cab-txt"><span class="ce-eyebrow">Gestionar colaborador</span><h3 id="ceTitulo">${esc(d.nombre)}${soyYo(d.id) ? " <em>(tú)</em>" : ""}</h3>
         ${sub ? `<span class="gc-sub">${sub}</span>` : ""}
         <div class="ce-cargos"><span class="gc-chip gc-rol-${esc(d.rol)}">${esc(rolEtiqueta(d.rol))}</span><span class="gc-chip ${d.activo ? "gc-chip-ok" : "gc-chip-off"}">${d.activo ? "Activo" : "Inactivo"}</span>${cargos}</div>
-        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener">${ICO.ojo}Ver perfil público</a></div>`);
+        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener" aria-label="Ver perfil público">${ICO.ojo}<span>Ver perfil público</span></a></div>`);
   }
 
   function pintarPie() {
