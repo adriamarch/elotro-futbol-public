@@ -1,6 +1,6 @@
 // ---------- Funcionalidades > Responsabilidades: organización (solo Responsables) ----------
 // Tres cosas, todas del lado del navegador y sin tocar datos:
-//   1. Pestaña «Resumen» (la primera): qué necesita atención ahora mismo en las cuatro áreas y una
+//   1. Pestaña «Resumen» (la primera): qué necesita atención ahora mismo en las cinco áreas y una
 //      tarjeta por área con sus cifras y un botón para abrirla.
 //   2. Cada sección se puede plegar (se recuerda en este navegador) desde su cabecera.
 //   3. Índice «Ir a» arriba de cada área con varias secciones, para saltar a una sin hacer scroll.
@@ -26,6 +26,7 @@
     rrhh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     redaccion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
     fotografia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+    redes: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.6l6.8-3.2M8.6 13.4l6.8 3.2"/></svg>',
   };
 
   // ---------- Lecturas ligeras de Redacción y Fotografía ----------
@@ -73,7 +74,13 @@
     if (seccionId) setTimeout(() => abrirSeccion(seccionId), 60);
   }
 
-  const AREAS_NOMBRE = { respRelaciones: "relaciones", respRrhh: "rrhh", respRedaccion: "redaccion", respFotografia: "fotografia" };
+  const AREAS_NOMBRE = { respRelaciones: "relaciones", respRrhh: "rrhh", respRedaccion: "redaccion", respFotografia: "fotografia", respRedes: "redes" };
+  let redesError = false;
+  const cifrasRedes = () => (window.EOFRespRedes ? window.EOFRespRedes.cifras() : null);
+  function leerRedes() {
+    if (!window.EOFRespRedes || typeof apiFetch !== "function") return;
+    window.EOFRespRedes.leer().then(() => { redesError = false; }, () => { redesError = true; }).then(() => { pintarResumen(); pintarContadoresPestanas(); });
+  }
 
   function barra(hechos, total) {
     const pc = total > 0 ? Math.round((hechos / total) * 100) : 0;
@@ -84,8 +91,10 @@
   }
   const pct = (h, t) => (t > 0 ? Math.round((h / t) * 100) : 0);
 
-  function atencion(r, red, fot) {
+  function atencion(r, red, fot, rs) {
     const a = [];
+    if (rs && rs.tarde) a.push({ n: rs.tarde, txt: `${plural(rs.tarde, "publicación", "publicaciones")} de redes con la fecha pasada.`, sub: "Redes sociales", ir: ["respRedes", "respSecRedesPlan"] });
+    if (rs && rs.sin) a.push({ n: rs.sin, txt: `${plural(rs.sin, "noticia reciente", "noticias recientes")} sin compartir en redes.`, sub: "Redes sociales", ir: ["respRedes", "respSecRedesSin"] });
     if (r && r.contactoDebido) a.push({ n: "!", txt: "Toca contactar con los colaboradores activos.", sub: "Recursos humanos", ir: ["respRrhh", "respSecRrhhContacto"] });
     if (red && red.listos) a.push({ n: red.listos, txt: `${plural(red.listos, "redactor cumple", "redactores cumplen")} los requisitos y espera${red.listos === 1 ? "" : "n"} tu decisión.`, sub: "Redacción", ir: ["respRedaccion", "respSecRedaccion"] });
     if (fot && fot.sinPublicar) a.push({ n: fot.sinPublicar, txt: `${plural(fot.sinPublicar, "partido con la galería", "partidos con la galería")} sin publicar.`, sub: "Fotografía", ir: ["respFotografia", "respSecFotografia"] });
@@ -116,14 +125,15 @@
     const r = api && api.resumen ? api.resumen() : null;
     const red = cifrasRedaccion();
     const fot = cifrasFotografia();
+    const rs = cifrasRedes();
 
     if (!r) {
       raiz.innerHTML = '<div class="ro-cargando"><span class="ro-spin" aria-hidden="true"></span>Cargando el resumen…</div>';
       return;
     }
 
-    const lista = atencion(r, red, fot);
-    const porArea = { relaciones: 0, rrhh: 0, redaccion: 0, fotografia: 0 };
+    const lista = atencion(r, red, fot, rs);
+    const porArea = { relaciones: 0, rrhh: 0, redaccion: 0, fotografia: 0, redes: 0 };
     lista.forEach((x) => { porArea[AREAS_NOMBRE[x.ir[0]]]++; });
     const faltan = (externos.redaccion.error || externos.fotografia.error) && (!red || !fot);
 
@@ -164,6 +174,7 @@
           ${tarjeta("rrhh", "Recursos humanos", "Colaboradores, cobertura y fichajes.", cRrhh, "respRrhh", { ring: { pct: pct(r.redactores, r.clubesTotal), texto: `${r.redactores} de ${r.clubesTotal} clubes con redactor` }, avisos: porArea.rrhh })}
           ${tarjeta("redaccion", "Redacción", "Niveles y ascensos de redactores.", cRed, "respRedaccion", red ? { big: { n: red.listos, texto: red.listos === 1 ? "redactor espera tu decisión" : "redactores esperan tu decisión" }, avisos: porArea.redaccion } : { cargando: true })}
           ${tarjeta("fotografia", "Fotografía", "Acreditados, galerías y niveles.", cFot, "respFotografia", fot ? { big: { n: fot.sinPublicar, texto: fot.sinPublicar === 1 ? "galería sin publicar" : "galerías sin publicar" }, avisos: porArea.fotografia } : { cargando: true })}
+          ${window.EOFRespRedes ? tarjeta("redes", "Redes sociales", "Plan de publicaciones y ritmo.", rs ? [fila("Listas para publicar", rs.listas), fila("Publicadas esta semana", rs.semana), fila("Noticias sin compartir", rs.sin)].join("") : (redesError ? fila("No se han podido cargar las redes", "—") : ""), "respRedes", rs ? { big: { n: rs.hoy, texto: rs.hoy === 1 ? "publicación para hoy" : "publicaciones para hoy" }, avisos: porArea.redes } : { cargando: true }) : ""}
         </div>
       </section>`;
     raiz._atencion = lista;
@@ -183,6 +194,8 @@
     const red = cifrasRedaccion(); const fot = cifrasFotografia();
     // Fotografía ya pinta su propio contador (.rf-contador, en responsabilidades-fotografia.js): aquí solo Redacción.
     if (red) ponerContador("respRedaccion", red.listos);
+    const rs = cifrasRedes();
+    if (rs) { ponerContador("respRedes", rs.tarde + rs.hoy); const b = document.querySelector('#subtabsResponsabilidades [data-subtab="respRedes"] .ro-tab-n'); if (b) b.title = "Publicaciones para hoy o atrasadas"; }
   }
 
   // ---------- Secciones plegables ----------
@@ -267,7 +280,7 @@
     }
   }
 
-  function refrescar() { pintarResumen(); leerRedaccion(); leerFotografia(); }
+  function refrescar() { pintarResumen(); leerRedaccion(); leerFotografia(); leerRedes(); }
 
   function iniciar() {
     const panel = $("subpanel-responsabilidades");
@@ -278,6 +291,9 @@
     window.addEventListener("eof-resp-pintado", pintarResumen);
     const raizResp = $("subtabFuncResponsabilidades_btn");
     if (raizResp) raizResp.addEventListener("click", refrescar);
+    // En móvil las pestañas se deslizan: al venir de una tarjeta, que se vea cuál está abierta.
+    const tiraResp = document.getElementById("subtabsResponsabilidades");
+    if (tiraResp) tiraResp.addEventListener("click", (e) => { const x = e.target.closest("button"); if (x) tiraResp.scrollTo({ left: x.offsetLeft - (tiraResp.clientWidth - x.offsetWidth) / 2, behavior: "smooth" }); });
     const bResumen = document.querySelector('#subtabsResponsabilidades [data-subtab="respResumen"]');
     if (bResumen) bResumen.addEventListener("click", refrescar);
     pintarResumen();

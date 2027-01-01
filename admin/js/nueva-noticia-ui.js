@@ -106,19 +106,25 @@
 })();
 
 // ---------- Google: aviso de los equipos del partido vinculado ----------
-// Quien busca una crónica o una previa escribe los nombres de los dos equipos. Si el titular o el
-// subtítulo no los dicen, se avisa y se enseña cómo saldrá el título en Google (la web lo completa
-// sola con la misma regla que seoTituloPartido en _worker.js; esto es solo una vista previa).
+// Quien busca una crónica o una previa escribe los nombres de los dos equipos. Esta caja dice de un vistazo si
+// cada uno sale en el titular, enseña el resultado de Google tal y como quedará (la web completa el título sola
+// con la misma regla que seoTituloPartido en _worker.js: si cambia allí, hay que cambiarla aquí) y ofrece
+// titulares ya arreglados que se ponen con un clic. Solo orienta: nunca bloquea ni toca nada sin pulsar.
 (function () {
   "use strict";
   var titulo = document.getElementById("titulo"), subtitulo = document.getElementById("subtitulo"), tipo = document.getElementById("tipo"), sel = document.getElementById("resultado_id");
   if (!titulo || !subtitulo || !tipo || !sel) return;
   var ETIQUETA = { previa: "Previa", cronica: "Crónica", uno_por_uno: "Uno por uno", analisis: "Análisis", rdp_previa: "Rueda de prensa", rdp_post: "Rueda de prensa" };
-  var caja = document.createElement("div");
+  var SIN_MARCADOR = { previa: 1, rdp_previa: 1 };
+  var MAX = 66; // el mismo tope que usa la web
+  var SI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  var caja = document.createElement("section");
   caja.className = "nn-google";
-  caja.setAttribute("role", "status");
+  caja.setAttribute("aria-label", "Cómo se verá en Google");
   caja.hidden = true;
   subtitulo.parentNode.insertBefore(caja, subtitulo.nextSibling);
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
   function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
   // "CD Lugo" -> "Lugo": sin las siglas del principio y del final.
   function corto(n) { return String(n || "").replace(/^(?:[A-Z]{2,4}\.?\s+)+/, "").replace(/(?:\s+(?:CF|FC|SAD|CD|UD|SD|SC))+$/, "").trim() || n; }
@@ -128,36 +134,93 @@
     var p = c.split(" ").sort(function (a, b) { return b.length - a.length; })[0] || "";
     return p.length >= 4 && t.indexOf(" " + p + " ") >= 0;
   }
-  var previo = "";
-  function revisar() {
+  function escudo(eq) {
+    try { return typeof escudoUrlAdmin === "function" ? escudoUrlAdmin(eq) : ""; } catch (e) { return ""; }
+  }
+  // Título de la pestaña y de Google (ver seoTituloPartido en _worker.js).
+  function tituloGoogle(t, et, eq, marcador) {
+    if (t && nombra(t, eq[0]) && nombra(t, eq[1])) {
+      var dicho = norm(t).indexOf(norm(et)) >= 0;
+      var conMarcador = !marcador || new RegExp("(^|\\D)" + marcador + "(\\D|$)").test(t);
+      var col = [dicho ? "" : et, conMarcador ? "" : marcador].filter(Boolean).join(" ");
+      var op = [];
+      if (col) op.push(t + " | " + col);
+      if (col && !dicho) op.push(t + " | " + et);
+      if (!col) op.push(t + " — ELOTROFÚTBOLTV");
+      return op.filter(function (x) { return x.length <= MAX; })[0] || t;
+    }
+    var cab = et + " " + corto(eq[0]) + " - " + corto(eq[1]) + (marcador ? " (" + marcador + ")" : "");
+    return t && (cab + ": " + t).length <= MAX ? cab + ": " + t : cab;
+  }
+  // Titulares ya arreglados, a partir de lo que la persona ha escrito.
+  function propuestas(t, et, eq, faltan, marcador) {
+    var cruce = corto(eq[0]) + " - " + corto(eq[1]), l = [];
+    if (!t) l.push(et + " " + cruce + (marcador ? " (" + marcador + ")" : ""));
+    else {
+      l.push(cruce + ": " + t);
+      if (faltan.length === 1) l.push(t.replace(/[.\s]+$/, "") + " ante " + corto(faltan[0]));
+    }
+    return l.filter(function (x, i) { return l.indexOf(x) === i; });
+  }
+  // Descripción: el subtítulo solo vale entre 50 y 160 caracteres; si no, la web usa el arranque del texto.
+  function descripcion() {
+    var s = subtitulo.value.trim();
+    return s.length >= 50 ? (s.length > 160 ? s.slice(0, 157).replace(/\s+\S*$/, "") + "…" : s) : "";
+  }
+
+  var previo = "", anterior = null;
+  function partido() {
     var et = ETIQUETA[tipo.value], id = sel.value;
     var lista = typeof RESULTADOS_ARTICULO_TODOS !== "undefined" ? RESULTADOS_ARTICULO_TODOS || [] : [];
-    var r = et && id ? lista.filter(function (x) { return String(x.id) === String(id); })[0] : null;
-    var clave = r ? [et, id, titulo.value, subtitulo.value, r.goles_local, r.goles_visitante, r.estado].join("|") : "";
+    return et && id ? lista.filter(function (x) { return String(x.id) === String(id); })[0] : null;
+  }
+  function revisar() {
+    var et = ETIQUETA[tipo.value], r = partido();
+    var clave = r ? [et, r.id, titulo.value, subtitulo.value, r.goles_local, r.goles_visitante, r.estado, anterior].join("|") : "";
     if (clave === previo) return;
     previo = clave;
     caja.hidden = !r;
-    if (!r) return;
-    var eq = [r.equipo_local, r.equipo_visitante];
-    var falta = function (t) { return eq.filter(function (e) { return !nombra(t, e); }); };
-    var enTitulo = falta(titulo.value), enSub = falta(titulo.value + " " + subtitulo.value);
-    var marcador = r.estado === "finalizado" && r.goles_local != null && r.goles_visitante != null ? " (" + r.goles_local + "-" + r.goles_visitante + ")" : "";
-    var cruce = et + " " + corto(eq[0]) + " - " + corto(eq[1]) + marcador;
-    caja.textContent = "";
-    var p = document.createElement("p"), b = document.createElement("b"), g = document.createElement("span");
-    b.textContent = !enTitulo.length ? "El titular nombra a los dos equipos." : !enSub.length ? "Los dos equipos salen entre el titular y el subtítulo." : "Falta nombrar a " + enSub.join(" y ") + ".";
-    p.appendChild(b);
-    p.appendChild(document.createTextNode(!enTitulo.length ? " Es lo que mejor funciona en Google." : " Ponlos en el titular si puedes: es lo que se busca en Google."));
-    g.className = "nn-google-t";
-    g.textContent = !enTitulo.length && titulo.value.trim() ? titulo.value.trim() : cruce;
-    caja.classList.toggle("bien", !enTitulo.length);
-    caja.appendChild(p);
-    var l = document.createElement("small");
-    l.textContent = "Así saldrá en Google";
-    caja.appendChild(l);
-    caja.appendChild(g);
+    if (!r) { anterior = null; return; }
+    var eq = [r.equipo_local, r.equipo_visitante], t = titulo.value.trim();
+    var marcador = !SIN_MARCADOR[tipo.value] && r.estado === "finalizado" && r.goles_local != null && r.goles_visitante != null ? r.goles_local + "-" + r.goles_visitante : "";
+    var faltan = eq.filter(function (e) { return !nombra(t, e); });
+    var perdidos = faltan.filter(function (e) { return !nombra(subtitulo.value, e); });
+    var estado = !faltan.length ? "bien" : !perdidos.length ? "casi" : "mal";
+    var cortos = faltan.map(corto);
+    var mensaje = estado === "bien" && t.length > 60 ? ["Nombra a los dos equipos, pero es largo", "Google corta los titulares a partir de unos 60 caracteres. Este tiene " + t.length + "."]
+      : estado === "bien" ? ["Titular perfecto para Google", "Nombra a los dos equipos, que es lo que escribe la gente al buscar el partido."]
+      : [(t ? "Falta " : "Nombra a ") + cortos.join(" y ") + " en el titular",
+        estado === "casi" ? "Sale en el subtítulo, pero Google le da mucho más peso al titular." : "La gente busca el partido por el nombre de los equipos."];
+    var g = tituloGoogle(t, et, eq, marcador), d = descripcion();
+    var ideas = faltan.length ? propuestas(t, et, eq, faltan, marcador) : [];
+    caja.className = "nn-google nn-g-" + estado;
+    caja.innerHTML =
+      '<div class="nn-g-cab"><div class="nn-g-msg" role="status"><b>' + esc(mensaje[0]) + "</b><span>" + esc(mensaje[1]) + "</span></div>" +
+      '<ul class="nn-g-equipos">' + eq.map(function (e) {
+        var ok = nombra(t, e), sub = !ok && nombra(subtitulo.value, e), src = escudo(e);
+        return '<li class="' + (ok ? "si" : sub ? "sub" : "no") + '">' + (src ? '<img src="' + esc(src) + '" alt="" width="22" height="22">' : "") + "<b>" + esc(corto(e)) + "</b><i>" + (ok ? SI : NO) + "<span>" + (ok ? "En el titular" : sub ? "Solo en el subtítulo" : "No sale") + "</span></i></li>";
+      }).join("") + "</ul></div>" +
+      (ideas.length ? '<div class="nn-g-ideas"><span>' + (t ? "Arréglalo con un clic" : "Empieza por aquí") + "</span>" + ideas.map(function (x) {
+        return '<button type="button" data-nn-g="' + esc(x) + '"><b>' + esc(x) + "</b><small" + (x.length > 60 ? ' class="largo"' : "") + ">" + x.length + " caracteres" + (x.length > 60 ? ", Google lo cortará" : "") + "</small></button>";
+      }).join("") + "</div>" : "") +
+      (anterior !== null ? '<button type="button" class="nn-g-deshacer" data-nn-g-deshacer>Volver a mi titular de antes</button>' : "") +
+      '<figure class="nn-g-vista"><figcaption>Así se verá en Google</figcaption>' +
+      '<div class="nn-g-sitio"><img src="/img/favicon.ico" alt="" width="26" height="26"><span><b>ELOTROFÚTBOLTV</b><small>elotrofutbol.eu</small></span></div>' +
+      '<div class="nn-g-tit">' + esc(g) + "</div>" +
+      '<p class="nn-g-desc' + (d ? "" : " vacia") + '">' + esc(d || (subtitulo.value.trim() ? "El subtítulo es muy corto (hacen falta 50 caracteres): Google usará el principio del texto." : "Sin subtítulo, Google usará el principio del texto.")) + "</p>" +
+      (g !== t && t ? '<small class="nn-g-nota">' + (faltan.length ? "La web añade el cruce por ti, pero funciona mejor si está en tu titular." : "El final lo añade la web sola.") + "</small>" : "") + "</figure>";
+    caja.querySelectorAll("img").forEach(function (im) { im.onerror = function () { im.remove(); }; });
   }
-  titulo.addEventListener("input", revisar);
+  caja.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-nn-g]"), u = e.target.closest("[data-nn-g-deshacer]");
+    if (!b && !u) return;
+    var previoTitulo = titulo.value;
+    titulo.value = b ? b.dataset.nnG : anterior;
+    anterior = b && previoTitulo.trim() ? previoTitulo : null;
+    titulo.dispatchEvent(new Event("input", { bubbles: true }));
+    titulo.focus();
+  });
+  titulo.addEventListener("input", function (e) { if (e.isTrusted) anterior = null; revisar(); });
   subtitulo.addEventListener("input", revisar);
   tipo.addEventListener("change", revisar);
   // El partido vinculado se elige por código (sin evento): se comprueba tras cada clic y al volver al campo.

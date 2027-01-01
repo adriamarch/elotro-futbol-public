@@ -65,6 +65,8 @@
 .eof-nv[data-tipo="feedback"]{--nv:#ffc247;--nv-2:#e09100;}
 .eof-nv[data-tipo="sincubrir"]{--nv:#ff9a4a;--nv-2:#e0661a;}
 .eof-nv[data-tipo="anulados"]{--nv:#9fb0c8;--nv-2:#64748b;}
+.eof-nv[data-tipo="fichas"]{--nv:#5fd0c5;--nv-2:#0f766e;}
+.eof-nv[data-tipo="sebusca"]{--nv:#ffc247;--nv-2:#e09100;}
 .eof-nv[data-tipo="jornadas"]{--nv:#7f9cff;--nv-2:#4a63d9;}
 .eof-nv[data-tipo="urgente"],
 .eof-nv.eof-nv-urgente{--nv:#ff5a6e;--nv-2:#d1132e;}

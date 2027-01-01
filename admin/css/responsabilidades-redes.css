@@ -1,0 +1,69 @@
+/* Responsabilidades > Redes sociales (admin/js/responsabilidades-redes.js). Cada red tiene su color en --r. */
+#respRedes *,.rs-dlg,.rs-dlg *{box-sizing:border-box}
+#respRedes svg,.rs-dlg svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rs-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 15px;border:1.5px solid var(--borde);border-radius:10px;background:var(--tarjeta);color:var(--texto);font:600 .88rem/1.2 var(--font-text);cursor:pointer;white-space:nowrap}
+.rs-btn:hover{border-color:var(--texto-suave)}
+.rs-pri{border-color:#2447c7;background:#2447c7;color:#fff}.rs-pri:hover{border-color:#1c38a3;background:#1c38a3}
+.rs-red{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--r);color:#fff;font:700 .74rem var(--font-text)}
+[data-theme="dark"] .rs-red{box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+.rs-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.rs-n{display:inline-block;min-width:26px;padding:2px 8px;border-radius:999px;background:#d1132e;color:#fff;font-size:.82rem;text-align:center;vertical-align:2px}
+.rs-plantillas,.rs-filtros>div,.rs-otras{display:flex;flex-wrap:wrap;gap:7px}
+.rs-plantillas button,.rs-otras button{min-height:38px;padding:6px 14px;border:1.5px dashed var(--borde);border-radius:999px;background:none;color:var(--texto);font:600 .85rem var(--font-text);cursor:pointer}
+.rs-plantillas button:hover,.rs-otras button:hover{border-style:solid;border-color:#2447c7}
+.rs-filtros{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;margin:16px 0 6px;padding-top:14px;border-top:1px solid var(--borde)}
+.rs-filtros button{min-height:38px;padding:6px 13px;border:0;border-radius:9px;background:none;color:var(--texto-suave);font:600 .87rem var(--font-text);cursor:pointer}
+.rs-filtros button[aria-pressed=true]{background:color-mix(in srgb,var(--texto) 11%,transparent);color:var(--texto)}
+#respRedes .rs-dia h5{margin:18px 0 2px;font:600 1rem var(--font-text);color:var(--texto);letter-spacing:0;text-transform:none}
+#respRedes .rs-dia h5::first-letter{text-transform:uppercase}
+#respRedes .rs-dia.tarde h5{color:#c0261c}[data-theme="dark"] #respRedes .rs-dia.tarde h5{color:#ff9a92}
+#respRedes .rs-lista{margin:0;padding:0;list-style:none}
+.rs-lista li{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:12px 0;border-bottom:1px solid var(--borde)}
+.rs-lista li:last-child{border-bottom:0}
+.rs-sin li{grid-template-columns:minmax(0,1fr) auto}.rs-sin b{font-weight:600;line-height:1.4}
+.rs-hora{font-weight:600;font-variant-numeric:tabular-nums;color:var(--texto-suave)}
+.rs-tit{display:block;padding:2px 0;border:0;background:none;color:var(--texto);font:600 .98rem/1.35 var(--font-text);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.rs-tit:hover{text-decoration:underline}
+.rs-linea{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px}.rs-linea .rs-red{width:24px;height:24px;font-size:.66rem;border-radius:7px}
+.rs-linea small{color:var(--texto-suave)}
+.rs-est{--e:#64748b;margin:0 4px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--e) 16%,var(--tarjeta));color:color-mix(in srgb,var(--e) 72%,var(--texto));font:600 .78rem var(--font-text);font-style:normal}
+.e-preparando .rs-est{--e:#c27803}.e-lista .rs-est{--e:#2447c7}.e-publicada .rs-est{--e:#157a47}
+.rs-acc{display:flex;gap:7px}
+.rs-ico{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:10px;background:none;color:var(--texto-suave);cursor:pointer}.rs-ico:hover{background:color-mix(in srgb,var(--texto) 8%,transparent);color:var(--texto)}
+.rs-nada{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;padding:26px 16px;border-radius:12px;background:color-mix(in srgb,var(--texto) 4%,transparent);color:var(--texto-suave);text-align:center}
+.rs-nada.bien{color:#157a47;font-weight:600}[data-theme="dark"] .rs-nada.bien{color:#6fdca4}
+.rs-redes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.rs-tarj{display:grid;gap:9px;align-content:start;padding:15px;border:1px solid var(--borde);border-radius:14px}
+.rs-tarj header{display:flex;align-items:center;gap:10px;margin:0;padding:0;border:0;background:none}
+.rs-ritmo{margin:0;color:var(--texto-suave)}.rs-ritmo b{font:600 1.7rem/1 var(--font-tit);color:var(--texto)}
+.rs-barra{display:block;height:8px;overflow:hidden;border-radius:99px;background:color-mix(in srgb,var(--texto) 10%,transparent)}.rs-barra i{display:block;height:100%;border-radius:99px;background:var(--r)}
+[data-theme="dark"] .rs-barra i{background:color-mix(in srgb,var(--r) 60%,#fff)}
+.rs-tarj label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-size:.88rem}
+.rs-tarj input{width:104px;min-height:40px;padding:6px 10px;border:1.5px solid var(--borde);border-radius:9px;background:var(--tarjeta);color:var(--texto);font:600 1rem var(--font-text)}
+.rs-tarj small{color:var(--texto-suave)}.rs-tarj .sube{color:#157a47;font-weight:600}.rs-tarj .baja{color:#c0261c;font-weight:600}
+[data-theme="dark"] .rs-tarj .sube{color:#6fdca4}[data-theme="dark"] .rs-tarj .baja{color:#ff9a92}
+.rs-otras{align-items:center;margin:14px 0 0;color:var(--texto-suave)}
+.rs-esq{height:320px;border-radius:14px;background:color-mix(in srgb,var(--texto) 7%,transparent)}
+.rs-dlg{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:18px;background:var(--tarjeta);color:var(--texto);box-shadow:0 30px 80px -20px rgba(8,16,28,.6);overscroll-behavior:contain}
+.rs-dlg::backdrop{background:rgba(8,16,28,.6)}
+.rs-dlg form{display:grid;gap:15px;padding:24px}
+.rs-dlg h3{margin:0;padding-right:48px;font:600 1.5rem/1.15 var(--font-tit);color:var(--texto)}
+.rs-x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:color-mix(in srgb,var(--texto) 8%,transparent);color:inherit;cursor:pointer}
+.rs-dlg label{display:grid;gap:6px;margin:0;font-weight:600;font-size:.9rem}.rs-dlg small{font-weight:400;color:var(--texto-suave)}.rs-dlg small.pasa{color:#d1132e;font-weight:700}
+.rs-dlg :is(input:not([type=checkbox]),textarea,select){width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--borde);border-radius:10px;background:var(--fondo,var(--tarjeta));color:var(--texto);font:400 1rem/1.45 var(--font-text)}
+.rs-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rs-dlg fieldset{display:flex;flex-wrap:wrap;gap:7px;min-width:0;margin:0;padding:0;border:0}.rs-dlg legend{margin-bottom:8px;padding:0;font-weight:600;font-size:.9rem}
+.rs-dlg fieldset label{position:relative}.rs-dlg fieldset input{position:absolute;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.rs-dlg fieldset span{display:block;padding:9px 14px;border:1.5px solid var(--borde);border-radius:999px;font-size:.87rem}.rs-dlg fieldset input:checked+span{border-color:var(--r);background:var(--r);color:#fff}
+.rs-dlg fieldset input:focus-visible+span{outline:3px solid #4d94ff;outline-offset:2px}
+.rs-err{margin:0;padding:10px 13px;border-radius:10px;background:rgba(209,19,46,.12);font-weight:600}
+.rs-dlg-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.rs-borrar{margin-right:auto;color:#c0261c}[data-theme="dark"] .rs-borrar{color:#ff9a92}
+@media(max-width:600px){
+  .rs-cab .rs-btn{width:100%}
+  .rs-plantillas,.rs-filtros>div{flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none}.rs-plantillas button,.rs-filtros button{flex:none}
+  .rs-pub{grid-template-columns:44px minmax(0,1fr)!important}.rs-pub .rs-acc{grid-column:2}
+  .rs-redes{grid-template-columns:1fr 1fr}.rs-tarj{padding:12px}.rs-tarj label{display:grid;gap:4px}.rs-tarj input{width:100%}
+  .rs-dlg{width:100vw;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0}.rs-dlg form{padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+  .rs-tres{grid-template-columns:1fr 1fr}.rs-tres label:last-child{grid-column:1/-1}.rs-dlg-b .rs-btn{flex:1}
+}
+[data-theme="dark"] .rs-dlg{color-scheme:dark}

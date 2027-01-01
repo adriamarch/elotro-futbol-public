@@ -7,6 +7,7 @@
     respRrhh: ["rrhh", "Ausencias y disponibilidad", "Colaborador", "Quién le cubre", "Vuelve el", ["Avisada", "En curso", "Terminada"]],
     respRedaccion: ["redaccion", "Banco de temas", "Tema o idea", "Quién lo hace", "Para el", ["Idea", "Asignado", "En redacción", "Publicado"]],
     respFotografia: ["fotografia", "Material y acreditaciones físicas", "Material (cámara, peto, carné…)", "Quién lo tiene", "Devolver el", ["Disponible", "Prestado", "Devuelto"]],
+    respRedes: ["redes", "Colaboraciones y campañas", "Cuenta o campaña", "Persona de contacto", "Próximo paso", ["Por contactar", "Hablando", "En marcha", "Terminada"]],
   };
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   let filas = null, permisos = [], ocupado = false;

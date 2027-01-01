@@ -66,6 +66,7 @@
       { t: "Actas oficiales", ic: "comunicado", tab: "reunionesMedio", sec: "actas" }
     ]},
     { titulo: "Equipo", items: [
+      { t: "Se busca", ic: "anuncio", tab: "seBusca", badge: "badgeSeBusca" },
       { t: "Solicitudes de edición", ic: "check", tab: "solicitudes", sub: "solicitudesRecibidas", subs: ["solicitudesRecibidas", "solicitudesMias"], badge: "badgeSolicitudesPendientes" },
       { t: "Feedback", ic: "feedback", tab: "feedback", badge: "badgeFeedbackNoLeidos" },
       { t: "Votaciones", ic: "voto", tab: "votaciones", badge: "badgeVotPendientes" },
@@ -256,7 +257,7 @@
   var sup = null, supAbierto = null;
   var AYUDA = {
     "Resumen": "Lo importante de hoy", "Noticias": "Escribir, editar y rápidas", "Resultados": "Partidos, goles y tarjetas",
-    "Contenido": "Fotos y vídeos", "Podcast": "Programas y episodios", "Rumores": "Fichajes y cesiones por verificar", "Encuestas": "Preguntas a los lectores", "Equipos": "Fichas de los clubes",
+    "Contenido": "Fotos y vídeos", "Podcast": "Programas y episodios", "Rumores": "Fichajes y cesiones por verificar", "Se busca": "Lo que necesita el medio", "Encuestas": "Preguntas a los lectores", "Equipos": "Fichas de los clubes",
     "Propuestas de fichas": "Cambios por revisar", "Papelera": "Recuperar lo borrado", "Calendario de reuniones": "Periódicas y extraordinarias",
     "Actas oficiales": "Redactar, firmar y consultar", "Solicitudes de edición": "Recibidas y enviadas", "Feedback": "Comentarios sobre tu trabajo",
     "Votaciones": "Decisiones del equipo", "Incidencias": "Avisar de un problema", "Tienda": "Productos y pedidos", "Información y organigrama": "Quién es quién",

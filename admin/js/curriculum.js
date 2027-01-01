@@ -471,7 +471,9 @@
         const lado = 420, c = document.createElement("canvas");
         c.width = c.height = lado;
         const m = Math.min(img.width, img.height);
-        c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, lado, lado); // el JPG no tiene transparencia: sin esto un logo salía sobre negro
+        ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado);
         cv.foto = c.toDataURL("image/jpeg", 0.85);
         montar(); guardarLocal();
       };

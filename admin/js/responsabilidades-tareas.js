@@ -7,6 +7,7 @@
     respRrhh: ["rrhh", ["Contactar con nuevos colaboradores", "Revisar quién lleva semanas sin publicar", "Buscar fotógrafos para clubes sin cubrir"]],
     respRedaccion: ["redaccion", ["Repartir las previas de la jornada", "Revisar crónicas pendientes", "Proponer una entrevista"]],
     respFotografia: ["fotografia", ["Repartir los partidos del fin de semana", "Revisar galerías sin publicar", "Dar feedback a los fotógrafos"]],
+    respRedes: ["redes", ["Revisar las estadísticas de la semana", "Apuntar los seguidores del mes", "Responder mensajes y menciones"]],
   };
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());

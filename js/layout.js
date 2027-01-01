@@ -321,3 +321,4 @@ const UH_INTERVALO_COMPROBACION_MS=6e4;const UH_LEIDAS_CLAVE="eof_uh_leidas",UH_
   }
   document.readyState==="loading"?document.addEventListener("DOMContentLoaded",function(){setTimeout(buscador,0)}):setTimeout(buscador,0);
 })();
+(function(){if(window.EOFAvatares)return;var s=document.createElement("script");s.src="/js/avatares.js?v=f9fe32d9";s.defer=!0;document.head.appendChild(s)})();

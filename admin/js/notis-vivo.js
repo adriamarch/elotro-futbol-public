@@ -26,6 +26,8 @@
     feedback: { etiqueta: "Feedback", ico: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/>') },
     sincubrir: { etiqueta: "Partido sin cubrir", ico: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>') },
     anulados: { etiqueta: "Partido anulado", ico: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>') },
+    fichas: { etiqueta: "Ficha de equipo", ico: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8.5v4M12 15.5h.01"/>') },
+    sebusca: { etiqueta: "Se busca", ico: svg('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>') },
     jornadas: { etiqueta: "Jornada", ico: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v3M12 19h.01"/>') },
     urgente: { etiqueta: "Urgente", ico: svg('<path d="M12 2 2 20h20z" /><path d="M12 9v5M12 17.5h.01"/>') },
     general: { etiqueta: "Aviso", ico: svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>') },

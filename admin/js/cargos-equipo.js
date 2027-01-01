@@ -211,7 +211,7 @@
     if (!a || !modal.contains(a)) return false;
     if (a.tagName === "SELECT") return true;
     if (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit)$/.test(a.type))) {
-      return !!a.closest("#gcPan-cargos,#gcPan-actividad,#gcPan-cuenta");
+      return !!a.closest("#gcPan-info,#gcPan-cargos,#gcPan-actividad,#gcPan-cuenta");
     }
     return false;
   }
@@ -258,6 +258,7 @@
     act = { id: null, cargando: false, error: "", datos: null }; // excepcionalidades y estadísticas siempre frescas al abrir
     est = { id: null, cargando: false, error: "", datos: null };
     ficha = { id: null, cargando: false, error: "", datos: null };
+    modoInfo = "";
     focoPrevio = document.activeElement;
     scrollDe = {};
     pestana = ["info", "cargos", "equipo", "actividad", "estadisticas", "cuenta"].includes(tab) && !bloqueada(tab, d) ? tab : (d.rol === "fotografo" ? "equipo" : "cargos");
@@ -287,6 +288,7 @@
   }
   // ¿Hay equipo, categorías o nivel tocados sin guardar? (misma comparación que guardarEquipo)
   function hayCambiosSinGuardar() {
+    if (mensajeAMedias()) return true;
     if (!modal || !eq || !eq.pickerEq || !eq.pickerCat) return false;
     try {
       const mismo = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
@@ -297,6 +299,8 @@
       return cambiaEq || (!eq.esAdmin && (nivel !== eq.nivel0 || !!(notaEl && notaEl.value.trim())));
     } catch { return false; }
   }
+  // Un mensaje a medias tampoco se pierde sin avisar.
+  const mensajeAMedias = () => { const t = modal && modal.querySelector('[data-gc-form="mensaje"] textarea, [data-gc-form="nota"] textarea'); return !!(t && t.value.trim()); };
   let confirmandoCierre = false;
   // Cerrar a mano (✕, fuera de la caja o Escape): si hay cambios sin guardar se pregunta antes de perderlos.
   async function intentarCerrar() {
@@ -304,7 +308,7 @@
     if (!ocupado && hayCambiosSinGuardar() && window.EOF && window.EOF.confirmar) {
       confirmandoCierre = true;
       let ok = false;
-      try { ok = await window.EOF.confirmar("Tienes cambios sin guardar en equipo, categoría o nivel. Si cierras ahora se perderán.", { textoConfirmar: "Cerrar sin guardar", textoCancelar: "Seguir editando" }); } finally { confirmandoCierre = false; }
+      try { ok = await window.EOF.confirmar(mensajeAMedias() ? "Tienes un texto a medias. Si cierras ahora se perderá." : "Tienes cambios sin guardar en equipo, categoría o nivel. Si cierras ahora se perderán.", { textoConfirmar: "Cerrar sin guardar", textoCancelar: "Seguir editando" }); } finally { confirmandoCierre = false; }
       if (!ok) return;
     }
     cerrar();
@@ -452,6 +456,12 @@
     candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
     papelera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+    pc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>',
+    nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v9l-5.5 6.5H6A1.5 1.5 0 0 1 4.500 19V5A1.5 1.5 0 0 1 6 3.500z"/><path d="M19.500 14H14v6.500M8.500 8.500h7M8.500 12h4"/></svg>'.replace(/\.500/g, ".5"),
+    alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 3.900 1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"/><path d="M12 9v4M12 17h.01"/></svg>'.replace(/\.(\d)00/g, ".$1"),
+    bolsa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>',
+    ant: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+    sig: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
     info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>',
     copiar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>',
     reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -513,7 +523,7 @@
     pintarPie();
     if (k === "actividad") { pintarAvisosActividad(); cargarEstadisticas(); cargarActividad(); }
     if (k === "estadisticas") cargarEstadisticas();
-    if (k === "info") cargarFicha();
+    if (k === "info" || k === "cuenta") cargarFicha();
   }
 
   function aviso(texto, tipo) {
@@ -581,7 +591,8 @@
       <div class="ce-cab-txt"><span class="ce-eyebrow">Gestionar colaborador</span><h3 id="ceTitulo">${esc(d.nombre)}${soyYo(d.id) ? " <em>(tú)</em>" : ""}</h3>
         ${sub ? `<span class="gc-sub">${sub}</span>` : ""}
         <div class="ce-cargos"><span class="gc-chip gc-rol-${esc(d.rol)}">${esc(rolEtiqueta(d.rol))}</span><span class="gc-chip ${d.activo ? "gc-chip-ok" : "gc-chip-off"}">${d.activo ? "Activo" : "Inactivo"}</span>${cargos}</div>
-        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener" aria-label="Ver perfil público">${ICO.ojo}<span>Ver perfil público</span></a></div>`);
+        <a class="gc-perfil" href="../autor.html?id=${Number(d.id)}" target="_blank" rel="noopener" aria-label="Ver perfil público">${ICO.ojo}<span>Ver perfil público</span></a></div>
+      <div class="gc-nav" role="group" aria-label="Cambiar de persona"><button type="button" data-gc="anterior" title="Persona anterior" aria-label="Persona anterior">${ICO.ant}</button><button type="button" data-gc="siguiente" title="Persona siguiente" aria-label="Persona siguiente">${ICO.sig}</button></div>`);
   }
 
   function pintarPie() {
@@ -590,7 +601,7 @@
     if (pestana === "equipo") {
       ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Equipos, categoría y nivel se guardan juntos</span><button type="button" class="ce-btn ce-btn-pri" data-gc="guardar"${ocupado ? " disabled" : ""}>Guardar cambios</button>`);
     } else if (pestana === "info") {
-      ponerHtml(pie, `<span class="ce-pie-nota">Solo lectura y solo para Responsables</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
+      ponerHtml(pie, `<span class="ce-pie-nota">Solo para Responsables</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
     } else {
       ponerHtml(pie, `<span class="ce-pie-nota">${ICO.ok}Los cambios se guardan al instante</span><button type="button" class="ce-btn ce-btn-pri" data-ce="cerrar">Listo</button>`);
     }
@@ -945,7 +956,7 @@
     try { esta.datos = await apiFetch(`/api/users/${id}/ficha`); }
     catch (err) { esta.error = (err && err.message) || "No se ha podido cargar la ficha"; }
     esta.cargando = false;
-    if (modal && ficha === esta && personaId === id) pintarInfo();
+    if (modal && ficha === esta && personaId === id) { pintarInfo(); pintarCuenta(); }
   }
 
   async function copiarCorreo() {
@@ -979,6 +990,112 @@
     if (dias < 31) return plural(dias, "día", "días");
     if (dias < 365) return plural(Math.floor(dias / 30.44) || 1, "mes", "meses");
     return plural(Math.floor(dias / 365.25) || 1, "año", "años");
+  }
+
+  // ---------- acciones de la ficha: escribirle, editar sus datos, notas internas y accesos directos ----------
+  let modoInfo = ""; // "" | "mensaje" | "editar"
+  const MENSAJES = [
+    ["Bienvenida", "¡Ya formas parte del equipo!", "¡Hola, {n}!\n\nYa tienes tu cuenta lista. Entra al panel, completa tu perfil y echa un vistazo a la ruta de bienvenida.\n\nCualquier duda, responde a este correo."],
+    ["¿Cómo vas?", "¿Cómo vas, {n}?", "Hola, {n}:\n\nHace unos días que no sabemos de ti y queríamos saber si va todo bien. Si necesitas parar una temporada, dínoslo sin problema.\n\nUn abrazo."],
+    ["Completa tu perfil", "Nos falta un poco de tu perfil", "Hola, {n}:\n\nA tu perfil público le falta: {f}. Se rellena en un par de minutos desde Ajustes de cuenta y los lectores te conocerán mejor.\n\n¡Gracias!"],
+    ["Buen trabajo", "Gran trabajo, {n}", "Hola, {n}:\n\nQueríamos darte las gracias por lo que has hecho estos días. Se nota.\n\n¡A seguir así!"],
+  ];
+  const faltanPerfil = () => { const u = usuarioDe(personaId), p = ficha.datos && ficha.datos.perfil; return !p ? [] : [["foto", urlAvatar(u.avatar_url)], ["biografía", p.bio], ["experiencia", p.experiencia], ["cargo", p.cargo], ["ciudad", p.ciudad], ["redes", Object.keys(p.redes || {}).length]].filter(([, v]) => !v).map(([t]) => t); };
+  function htmlAcciones(u) {
+    const b = (k, ico, t) => `<button type="button" data-gc-info="${k}"${modoInfo === k ? ' aria-pressed="true"' : ""}>${ico}<span>${t}</span></button>`;
+    return `<div class="gc-acc-r">${u.email ? b("mensaje", ICO.sobre, "Escribirle") : ""}${b("editar", ICO.lapiz, "Editar datos")}${b("historial", ICO.reloj, "Ver historial")}${u.rol === "admin" ? "" : b("incidencia", ICO.alerta, "Abrir incidencia")}${b("copiar-ficha", ICO.copiar, "Copiar ficha")}</div>`;
+  }
+  function htmlModo(u) {
+    const pie = (t) => `<div class="gc-form-b"><button type="button" class="ce-btn ce-btn-peq" data-gc-info="cancelar">Cancelar</button><button type="submit" class="ce-btn ce-btn-pri">${t}</button></div>`;
+    if (modoInfo === "mensaje") return `<form class="ce-sec gc-form" data-gc-form="mensaje"><h4><span>${ICO.sobre}</span>Escribir a ${esc(u.nombre)}</h4>
+      <div class="gc-plant" role="group" aria-label="Plantillas">${MENSAJES.map((m, i) => `<button type="button" data-gc-info="plantilla" data-i="${i}">${m[0]}</button>`).join("")}</div>
+      <label>Asunto<input name="asunto" data-gc-campo="asunto" maxlength="120" required></label><label>Mensaje<textarea name="texto" data-gc-campo="texto" rows="7" maxlength="3000" required></textarea></label>
+      <p class="ce-nota">Le llega a ${esc(u.email)} con el diseño del medio. Si responde, la respuesta va a tu correo.</p>${pie("Enviar correo")}</form>`;
+    if (modoInfo === "editar") return `<form class="ce-sec gc-form" data-gc-form="editar"><h4><span>${ICO.lapiz}</span>Editar datos</h4>
+      <label>Nombre y apellidos<input name="nombre" data-gc-campo="nombre" maxlength="100" required value="${esc(u.nombre)}"></label><label>Correo<input type="email" name="email" data-gc-campo="email" maxlength="150" value="${esc(u.email || "")}"></label>
+      <p class="ce-nota">El correo también sirve para recuperar la contraseña: compruébalo bien. Biografía, foto y redes las cambia la propia persona.</p>${pie("Guardar")}</form>`;
+    return "";
+  }
+  function htmlNotas(f) {
+    if (!f || !Array.isArray(f.notas)) return "";
+    return `<section class="ce-sec"><h4><span>${ICO.nota}</span>Notas internas</h4><p class="ce-nota">Solo las veis los Responsables.</p>
+      <form class="gc-form gc-nota-f" data-gc-form="nota"><label><span class="ce-sr">Nueva nota</span><textarea name="texto" data-gc-campo="nota" rows="2" maxlength="1000" required placeholder="Disponibilidad, acuerdos, cosas a tener en cuenta…"></textarea></label><button type="submit" class="ce-btn ce-btn-peq">Añadir</button></form>
+      ${f.notas.length ? `<ul class="gc-notas">${f.notas.map((n) => `<li><p>${esc(n.texto)}</p><small>${esc([n.autor, diaLargo(n.fecha)].filter(Boolean).join(" · "))}</small><button type="button" data-gc-info="borrar-nota" data-nota="${esc(n.id)}" aria-label="Borrar la nota" title="Borrar la nota">${ICO.papelera}</button></li>`).join("")}</ul>` : ""}</section>`;
+  }
+  function ponerModo(m) {
+    modoInfo = modoInfo === m ? "" : m;
+    pintarInfo();
+    const c = modal.querySelector("#gcPan-info .gc-form [data-gc-campo]");
+    if (modoInfo && c) { c.focus(); c.closest("form").scrollIntoView({ block: "nearest" }); }
+  }
+  async function accionInfo(b) {
+    const k = b.dataset.gcInfo, u = usuarioDe(personaId), id = personaId;
+    if (!u) return;
+    if (k === "recargar") cargarFicha(true);
+    else if (k === "copiar") copiarCorreo();
+    else if (k === "mensaje" || k === "editar") ponerModo(k);
+    else if (k === "cancelar") { modoInfo = ""; pintarInfo(); }
+    else if (k === "plantilla") {
+      const m = MENSAJES[Number(b.dataset.i)], f = b.closest("form"), falta = faltanPerfil();
+      const poner = (t) => t.replace(/\{n\}/g, String(u.nombre).split(" ")[0]).replace("{f}", falta.length ? falta.join(", ") : "algún dato");
+      f.asunto.value = poner(m[1]); f.texto.value = poner(m[2]); f.texto.focus();
+    } else if (k === "copiar-ficha") {
+      const p = (ficha.id === id && ficha.datos && ficha.datos.perfil) || {}, per = construirPersonas().find((x) => x.id === id);
+      const l = [["Nombre", u.nombre], ["Usuario", "@" + u.username], ["Rol", rolEtiqueta(u.rol)], ["Cargos", per && per.cargos.map((c) => c.texto).join(", ")], ["Correo", u.email], ["Equipos", [].concat(u.equipo || []).join(", ")], ["Ciudad", p.ciudad], ["Alta", diaLargo(u.created_at)]];
+      try { await navigator.clipboard.writeText(l.filter(([, v]) => v).map(([t, v]) => `${t}: ${v}`).join("\n")); toast("Ficha copiada.", "exito"); } catch { toast("No se ha podido copiar", "error"); }
+    } else if (k === "historial" || k === "incidencia") {
+      if (hayCambiosSinGuardar()) { await intentarCerrar(); if (personaId != null) return; } else cerrar();
+      if (k === "historial") irAHistorial(id);
+      else { if (typeof eofIrASeccion === "function") eofIrASeccion("incidencias", new URLSearchParams()); toast(`Pulsa «Nueva incidencia» y elige a ${u.nombre}.`); }
+    } else if (k === "borrar-nota") {
+      const ok = window.EOF && window.EOF.confirmar ? await window.EOF.confirmar("¿Borrar esta nota? No se puede deshacer.", { textoConfirmar: "Borrar nota" }) : true;
+      if (!ok) return;
+      try { const r = await apiFetch(`/api/users/${id}/notas/${b.dataset.nota}`, { method: "DELETE" }); if (ficha.id === id && ficha.datos) ficha.datos.notas = r.notas; pintarInfo(); } catch (e) { toast(e.message, "error"); }
+    }
+  }
+  // La lista de personas del Historial llega con la primera carga: se espera un momento a que exista.
+  function irAHistorial(id) {
+    if (typeof eofIrASeccion === "function") eofIrASeccion("funcionalidades.historial", new URLSearchParams());
+    let n = 0;
+    const t = setInterval(() => {
+      const s = document.getElementById("hist_usuario"), o = s && [...s.options].some((x) => x.value === String(id));
+      if (!o && ++n < 30) return;
+      clearInterval(t);
+      if (!o) { toast("Esta persona no tiene actividad en los últimos 90 días."); return; }
+      s.value = String(id); document.getElementById("btnFiltrarHistorial").click();
+    }, 150);
+  }
+  async function enviarInfo(f) {
+    const q = f.dataset.gcForm, id = personaId, b = f.querySelector("[type=submit]"), v = Object.fromEntries(new FormData(f));
+    if (b.disabled) return;
+    b.disabled = true; aviso("");
+    try {
+      if (q === "nota") {
+        const r = await apiFetch(`/api/users/${id}/notas`, { method: "POST", body: JSON.stringify(v) });
+        f.reset(); if (ficha.id === id && ficha.datos) ficha.datos.notas = r.notas;
+      } else if (q === "mensaje") {
+        await apiFetch(`/api/users/${id}/mensaje`, { method: "POST", body: JSON.stringify(v) });
+        f.reset(); modoInfo = ""; toast("Correo enviado.", "exito");
+      } else {
+        await apiFetch(`/api/users/${id}`, { method: "PUT", body: JSON.stringify({ nombre: v.nombre, email: v.email }) });
+        modoInfo = ""; await recargar(); toast("Datos guardados.", "exito");
+      }
+      if (document.activeElement && modal.contains(document.activeElement)) document.activeElement.blur();
+      if (personaId === id) pintarDinamicos(true);
+    } catch (e) { if (personaId === id) aviso(e.message || "No se ha podido guardar", "err"); }
+    b.disabled = false;
+  }
+  // ‹ › pasa a la siguiente persona activa por orden alfabético, sin salir de la pestaña.
+  async function irAPersona(paso) {
+    const l = listaUsuarios().filter((x) => Number(x.activo) === 1 || x.activo === true || Number(x.id) === personaId).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+    const i = l.findIndex((x) => Number(x.id) === personaId);
+    if (l.length < 2 || i < 0) return;
+    const tab = pestana, sig = l[(i + paso + l.length) % l.length].id;
+    if (hayCambiosSinGuardar()) { await intentarCerrar(); if (personaId != null) return; }
+    const previo = focoPrevio;
+    await abrir(sig, tab);
+    focoPrevio = previo;
+    const n = modal.querySelector(`[data-gc="${paso > 0 ? "siguiente" : "anterior"}"]`); if (n) n.focus({ preventScroll: true });
   }
 
   function pintarInfo() {
@@ -1084,7 +1201,11 @@
     ]);
 
     cont.setAttribute("aria-busy", cargando ? "true" : "false");
-    ponerHtml(cont, cifras + error + personales + enElMedio + cuenta + trabajo);
+    // Lo que se esté escribiendo (mensaje, nota…) sobrevive al repintado.
+    const escrito = [...cont.querySelectorAll("[data-gc-campo]")].map((x) => [x.dataset.gcCampo, x.value]);
+    const antes = cont._gcHtml;
+    ponerHtml(cont, htmlAcciones(u) + htmlModo(u) + cifras + error + personales + enElMedio + cuenta + trabajo + htmlNotas(f));
+    if (cont._gcHtml !== antes) escrito.forEach(([k, v]) => { const x = cont.querySelector(`[data-gc-campo="${k}"]`); if (x && v) x.value = v; });
   }
 
   // ---------- pestaña «Estadísticas» ----------
@@ -1311,16 +1432,23 @@
     const anonFila = esAdmin ? "" : interruptor(`data-gc-sw="anonimo" data-gc-val="${anon ? 0 : 1}"`, anon, "Colaborador anónimo", anon ? "Lo que publica sale sin su nombre (solo los Responsables saben quién es). Desactívalo para que vuelva a firmar." : "Actívalo para que nadie vea quién escribe lo suyo: saldrá como «Colaborador anónimo».");
     const activoFila = interruptor(`data-gc-sw="activo" data-gc-val="${activo ? 0 : 1}"${yo ? ' disabled title="No puedes desactivar tu propia cuenta"' : ""}`, activo, "Cuenta activa", activo ? "Puede entrar y publicar." : "Desactivada: no puede entrar al panel.");
 
+    const fd = ficha.id === personaId ? ficha.datos : null;
+    const nDisp = fd && fd.accesos ? fd.accesos.dispositivos.length : null;
+    const sesionesTxt = nDisp === null ? "Si ha perdido el móvil o ha entrado en un ordenador que no es suyo." : nDisp ? `Ha usado el panel en ${plural(nDisp, "dispositivo", "dispositivos")} en las últimas 24 h.` : "Nadie ha usado esta cuenta en las últimas 24 h.";
+    const tiendaFila = esAdmin || !fd || fd.tienda == null ? "" : interruptor(`data-gc-sw="tienda" data-gc-val="${fd.tienda ? 0 : 1}"`, fd.tienda, "Gestiona la tienda", fd.tienda ? "Puede ver los pedidos y cambiar los productos." : "Actívalo para que lleve productos y pedidos.");
+
     ponerHtml(cont, `
       <section class="ce-sec"><h4><span>${ICO.candado}</span>Acceso y seguridad</h4>
         <div class="ce-filas">
           ${fila("Contraseña", "Genera una contraseña nueva para pasársela.", boton('data-gc="password"', ICO.candado + "Nueva contraseña"))}
           ${dos}
+          ${yo ? "" : fila("Sesiones abiertas", sesionesTxt, boton('data-gc="sesiones"', ICO.pc + "Cerrar todas"))}
         </div>
       </section>
       <section class="ce-sec"><h4><span>${ICO.persona}</span>Estado y firma</h4>
         <div class="ce-filas">${activoFila}${sinApFila}${anonFila}${avisos}</div>
       </section>
+      ${tiendaFila ? `<section class="ce-sec"><h4><span>${ICO.bolsa}</span>Permisos extra</h4><div class="ce-filas">${tiendaFila}</div></section>` : ""}
       <section class="ce-sec gc-peligro"><h4><span>${ICO.papelera}</span>Zona de peligro</h4>
         <div class="ce-filas">${fila("Eliminar colaborador", "Borra la cuenta de forma definitiva. Si solo quieres que deje de entrar, desactívala arriba.", boton(`data-gc="eliminar"${yo ? ' disabled title="No puedes eliminar tu propia cuenta"' : ""}`, ICO.papelera + "Eliminar", "ce-btn-peligro"))}</div>
       </section>`);
@@ -1358,6 +1486,9 @@
       } else if (sw.dataset.gcSw === "anonimo") {
         const valor = sw.dataset.gcVal === "1";
         hacer(async () => { await ponerUsuario({ anonimo: valor }); toast(valor ? "Listo: lo que publique saldrá como «Colaborador anónimo»." : "Volverá a firmar con su nombre.", "exito"); });
+      } else if (sw.dataset.gcSw === "tienda") {
+        const valor = sw.dataset.gcVal === "1", id = personaId;
+        hacer(async () => { await apiFetch(`/api/users/${id}/tienda`, { method: "POST", body: JSON.stringify({ valor }) }); if (ficha.id === id && ficha.datos) ficha.datos.tienda = valor; toast(valor ? "Ya puede gestionar la tienda." : "Ya no puede gestionar la tienda.", "exito"); });
       } else if (sw.dataset.gcSw === "activo") {
         const valor = sw.dataset.gcVal === "1";
         hacer(async () => { await ponerUsuario({ activo: valor }); toast(valor ? "Cuenta activada." : "Cuenta desactivada.", "exito"); });
@@ -1376,7 +1507,7 @@
     const re = e.target.closest && e.target.closest("[data-gc-est]");
     if (re) { cargarEstadisticas(true); return; }
     const inf = e.target.closest && e.target.closest("[data-gc-info]");
-    if (inf) { if (inf.dataset.gcInfo === "recargar") cargarFicha(true); else if (inf.dataset.gcInfo === "copiar") copiarCorreo(); return; }
+    if (inf) { accionInfo(inf); return; }
     const ac = e.target.closest && e.target.closest("[data-gc-act]");
     if (ac && !ac.disabled) { accionActividad(ac); return; }
     const g = e.target.closest && e.target.closest("[data-gc]");
@@ -1391,9 +1522,17 @@
     const u = usuarioDe(personaId);
     if (!u) return;
     if (que === "guardar") { guardarEquipo(); return; }
+    if (que === "anterior" || que === "siguiente") { irAPersona(que === "siguiente" ? 1 : -1); return; }
     if (typeof usuariosPuedeEscribir === "function" && que !== "avisos" && !usuariosPuedeEscribir()) return;
     const id = personaId;
     if (que === "password") { if (typeof restablecerPasswordUsuario === "function") restablecerPasswordUsuario(u.id, u.username, u.nombre); return; }
+    if (que === "sesiones") {
+      const ok = window.EOF && window.EOF.confirmar ? await window.EOF.confirmar(`¿Cerrar la sesión de ${u.nombre} en todos sus dispositivos? Tendrá que volver a entrar con su contraseña.`, { textoConfirmar: "Cerrar sesiones" }) : true;
+      if (!ok) return;
+      await hacer(async () => { await apiFetch(`/api/users/${id}/cerrar-sesiones`, { method: "POST" }); toast("Sesiones cerradas.", "exito"); });
+      if (personaId === id) cargarFicha(true);
+      return;
+    }
     if (que === "avisos") { if (typeof abrirModalAvisosUsuario === "function") abrirModalAvisosUsuario(u.id); return; }
     if (que === "dos-pasos") {
       await restablecerDosPasosUsuario(u.id, u.username, u.rol);
@@ -1429,6 +1568,8 @@
   }
 
   function alEnviarModal(e) {
+    const fi = e.target.closest && e.target.closest("[data-gc-form]");
+    if (fi) { e.preventDefault(); enviarInfo(fi); return; }
     const f = e.target.closest && e.target.closest("[data-ce-form='area']");
     if (!f) return;
     e.preventDefault();
@@ -1480,8 +1621,8 @@
     const dp = datosPersona(personaId);
     const claves = pestanasDe().map((p) => p[0]).filter((k) => !bloqueada(k, dp));
     let i = claves.indexOf(t.dataset.gcTab);
-    if (e.key === "ArrowRight") i = (i + 1) % claves.length;
-    else if (e.key === "ArrowLeft") i = (i - 1 + claves.length) % claves.length;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % claves.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (i - 1 + claves.length) % claves.length;
     else if (e.key === "Home") i = 0;
     else if (e.key === "End") i = claves.length - 1;
     else return;

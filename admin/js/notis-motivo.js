@@ -7,6 +7,7 @@
     badgeSubtabAnulados: ["Resultados", "partidos anulados pendientes de reprogramar"],
     badgeSolicitudesPendientes: ["Solicitudes", "solicitudes de edición que esperan respuesta"],
     badgeSolPropuestasEquipos: ["Propuestas de fichas", "propuestas de cambios en fichas de equipos sin resolver"],
+    badgeSeBusca: ["Se busca", "respuestas sin ver (si eres Responsable) o búsquedas nuevas que aún no has mirado"],
     badgeTiendaPendientes: ["Tienda", "pedidos de la tienda pendientes de gestionar"],
     badgeTiendaGestionPendientes: ["Gestión de la tienda", "pedidos pendientes de gestionar"],
     badgeVotPendientes: ["Votaciones", "votaciones abiertas en las que aún no has votado"],
