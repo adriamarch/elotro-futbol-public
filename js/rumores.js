@@ -127,23 +127,29 @@
       '<dl class="rum-datos"><div><dt>Fuente</dt><dd translate="no">' + (u ? '<a href="' + u + '" target="_blank" rel="noopener nofollow ugc">' + esc(r.fuente) + R.ico("fuera") + "</a>" : esc(r.fuente)) + "</dd></div><div><dt>Lo cuenta</dt><dd>" +
       (r.de === "redaccion" ? "Redacción" : r.quien ? '<span translate="no">' + esc(r.quien) + "</span>" : "Un lector") + "</dd></div></dl>" +
       (r.oculto ? "" : R.votos(r, cerrado())) + (r.historial.length ? '<h3 class="rum-h">Cómo ha evolucionado</h3>' + R.historial(r) : "") +
-      (r.oculto ? "" : (r.estado === "confirmado" || cerrado() ? "" : botonSeguir(r.id)) + '<div class="rum-det-b"><button type="button" class="rum-bt" data-compartir="' + r.id + '">' + R.ico("enviar") + "<span>Compartir</span></button>"  +
+      (r.oculto ? (r.mio && r.estado !== "descartado" ? botonSeguir(r.id, true) : "") : (r.estado === "confirmado" || cerrado() ? "" : botonSeguir(r.id)) + '<div class="rum-det-b"><button type="button" class="rum-bt" data-compartir="' + r.id + '">' + R.ico("enviar") + "<span>Compartir</span></button>"  +
         '<button type="button" class="rum-bt" data-imagen="' + r.id + '">' + R.ico("foto") + "<span>Descargar imagen</span></button></div>") + "</div></div>";
   }
   /* ---------- seguir un rumor: aviso push en este navegador, sin cuenta ---------- */
   var CLAVE_SEG = "eof_rumores_seguidos";
   function seguidos() { try { var l = JSON.parse(localStorage.getItem(CLAVE_SEG) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
   function puedeAvisar() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
-  function botonSeguir(id) {
-    var si = seguidos().indexOf(id) >= 0;
-    return '<button type="button" class="rum-bt rum-seguir" data-seguir="' + id + '" aria-pressed="' + si + '">' + R.ico("campana") + "<span>" + (si ? "Siguiendo. Te avisaremos si cambia" : "Avisarme si cambia") + "</span></button>";
+  // Si se han quitado los permisos después, ya no se está siguiendo nada.
+  function sigo(id) { return seguidos().indexOf(id) >= 0 && puedeAvisar() && Notification.permission === "granted"; }
+  function pintarSeguirTodo() {
+    var b = $("rumSeguirTodo"), si = sigo(0); if (!b) return;
+    b.setAttribute("aria-pressed", String(si)); b.innerHTML = R.ico("campana") + "<span>" + (si ? "Avisos activados" : "Avisarme de los rumores") + "</span>";
+  }
+  function botonSeguir(id, propio) {
+    var si = sigo(id);
+    return '<button type="button" class="rum-bt rum-seguir" data-seguir="' + id + '" aria-pressed="' + si + '">' + R.ico("campana") + "<span>" + (propio ? (si ? "Te avisaremos cuando lo revisemos" : "Avisarme cuando lo reviséis") : si ? "Siguiendo. Te avisaremos si cambia" : "Avisarme si cambia") + "</span></button>";
   }
   async function seguir(id, b) {
     if (!puedeAvisar()) {
       var ios = /iP(hone|ad|od)/.test(navigator.userAgent);
       return EOF.alertaModal(ios ? "En iPhone, los avisos funcionan con la app instalada: pulsa «Instalar app» en la cabecera y sigue el rumor desde ella." : "Este navegador no admite avisos. Prueba con Chrome, Edge o Firefox.");
     }
-    var ya = seguidos().indexOf(id) >= 0; b.disabled = true;
+    var ya = sigo(id); b.disabled = true;
     try {
       var reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" }); await navigator.serviceWorker.ready;
       var sub = await reg.pushManager.getSubscription();
@@ -156,7 +162,11 @@
       if (sub) await pedir("/" + id + "/seguir", "POST", { suscripcion: sub.toJSON(), seguir: !ya });
       var l = seguidos().filter(function (x) { return x !== id; }); if (!ya) l.push(id);
       try { localStorage.setItem(CLAVE_SEG, JSON.stringify(l.slice(-200))); } catch (e) { /* sin memoria local */ }
-      if (dlg) { var t = document.createElement("div"); t.innerHTML = botonSeguir(id); b.replaceWith(t.firstChild); dlg.querySelector("[data-seguir]").focus(); }
+      if (!id) {
+        pintarSeguirTodo();
+        EOF.toast(ya ? "Ya no te avisaremos de los rumores." : "Hecho. Te avisaremos de cada rumor nuevo y de cada fichaje oficial.", "exito");
+      } else if (dlg) { var t = document.createElement("div"); t.innerHTML = botonSeguir(id, !!(porId(id) || {}).oculto); b.replaceWith(t.firstChild); dlg.querySelector("[data-seguir]").focus(); }
+      b.disabled = false;
     } catch (e) { b.disabled = false; EOF.alertaModal(/^(Abort|NotAllowed|NotSupported|InvalidState)Error$/.test(e.name) ? "Tu navegador no ha podido activar los avisos." : e.message); }
   }
   function url(id) { var u = new URL(location.href); u.hash = ""; u.search = ""; if (id) u.searchParams.set("r", id); else if (vista !== "rumores") u.searchParams.set("v", vista); return u; }
@@ -185,7 +195,7 @@
           if (datos.viendo.clave !== datos.mercado.clave) await cargar(); else datos.rumores.unshift(d.rumor);
           filtro = { estado: "", tipo: "", q: "", orden: "nuevo", mios: false }; $("rumBuscar").value = ""; $("rumTipo").value = ""; $("rumOrden").value = "nuevo";
           pintar();
-          EOF.toast(d.rumor.oculto ? "Rumor enviado. Lo revisaremos antes de publicarlo." : "Rumor enviado. Ya está en el mercado.", "exito");
+          EOF.toast(d.rumor.oculto ? "Rumor enviado. Ábrelo si quieres que te avisemos cuando lo revisemos." : "Rumor enviado. Ya está en el mercado.", "exito");
           var c = document.querySelector('.rum-carta[data-id="' + d.rumor.id + '"]');
           setTimeout(function () { if (c) { c.classList.add("nueva"); c.scrollIntoView({ block: "center", behavior: "smooth" }); if (window.eofConfeti) window.eofConfeti(c); } }, 60);
         } catch (e) {
@@ -250,6 +260,7 @@
     }
   }
   document.addEventListener("DOMContentLoaded", async function () {
+    pintarSeguirTodo();
     $("rumMain").addEventListener("click", clic);
     $("rumBuscar").addEventListener("input", function (e) { filtro.q = e.target.value; if (datos) pintarLista(); });
     $("rumTipo").addEventListener("change", function (e) { filtro.tipo = e.target.value; pintarLista(); });

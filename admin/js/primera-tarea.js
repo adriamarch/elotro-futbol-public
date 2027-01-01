@@ -50,7 +50,6 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  const esMovil = function () { return window.matchMedia("(max-width: 640px)").matches; };
 
   // ---------- Fechas ----------
   function aFecha(s) {
@@ -212,8 +211,6 @@
         if (sub && !sub.classList.contains("activo")) sub.click();
       }, 160);
     }
-    // En móvil la tarjeta taparía el formulario: se pliega (sin perder el progreso).
-    if (esMovil()) { estado.min = true; guardar(); pintar(); }
   }
 
   // ---------- DOM ----------
@@ -239,11 +236,19 @@
       else if (a === "cerrar") { estado.oculta = true; guardar(); pintar(); }
       else if (a.indexOf("ir:") === 0) { irA(a.slice(3)); }
     });
-    document.body.appendChild(el);
+    colocar();
   }
+
+  // Vive en Inicio, al lado de la ruta de bienvenida: antes flotaba encima de todas las pantallas.
+  function colocar() {
+    const sitio = document.getElementById("iniEmpezar");
+    if (el && sitio && el.parentNode !== sitio) sitio.appendChild(el);
+  }
+  document.addEventListener("eof:inicio-montado", colocar);
 
   function pintar() {
     if (!el) return;
+    colocar();
     if (estado.oculta || !ultimo) { el.hidden = true; return; }
     el.hidden = false;
     const r = ultimo;

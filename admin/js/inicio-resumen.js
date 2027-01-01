@@ -164,6 +164,8 @@
         <section class="ini-lanzador" aria-label="Acciones rápidas"><div class="ini-acciones" id="iniAcciones"></div></section>
 
         <div id="iniAnuncio"></div>
+        <div id="iniEmpezar"></div>
+        <div id="iniMisiones"></div>
 
         <section class="ini-kpis" id="iniKpis" aria-label="${ADMIN ? "El mes de la redacción en cifras" : "Tu mes en cifras"}">
           ${Array.from({ length: 4 }, () => `<div class="ini-card ini-kpi" aria-hidden="true"><div class="ini-sk ini-sk-ico"></div><div class="ini-sk ini-sk-num"></div><div class="ini-sk ini-sk-etq"></div></div>`).join("")}

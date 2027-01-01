@@ -451,7 +451,7 @@
 
   // ---------- Aviso al entrar en el panel ----------
   // Usa la ventana de EOF.confirmar (cola con otros avisos, Escape, foco) y le pone dentro lo que se dejó a medias.
-  // Devuelve { id } con lo elegido, { ahoraNo: true } si lo aparta, o {} si la ventana se cierra sin contestar.
+  // Devuelve { id } con lo elegido. Si se aparta o se cierra, no hay nada más que hacer: la copia sigue en el Resumen.
   var MAX_ENTRADA = 4;
   // Van aquí y no en un .css aparte para que la ventana y sus estilos lleguen siempre juntos.
   var CSS_ENTRADA = `
@@ -539,8 +539,34 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
     f.appendChild(t);
     return f;
   }
+  // La ventana interrumpe, así que sale poco. Lo demás se ve en el Resumen, en «sin guardar», y nunca se borra:
+  //   - solo por noticias, comunicados o podcasts con texto de verdad y de los últimos 3 días;
+  //   - una vez por copia (otra si después se siguió escribiendo en ella) y como mucho una ventana al día,
+  //     da igual cómo se cierre o cuántas veces se entre.
+  var DIA_MS = 24 * 3600 * 1000;
+  var AVISO_TIPOS = ["noticia", "rapida", "comunicado", "podcast"];
+  var AVISO_MIN_LARGO = 120;
+  function paraAvisar(lista) {
+    var k = "eof_bs_avisado:" + usuario(), m = null, ahora = Date.now();
+    try { m = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { /* como si no se hubiera avisado */ }
+    var ids = (m && m.ids) || {};
+    if (m && ahora - m.t < DIA_MS) return [];
+    var l = lista.filter(function (r) {
+      var escrita = new Date(r.guardado_en).getTime();
+      return AVISO_TIPOS.indexOf(r.tipo) !== -1 && r.largo >= AVISO_MIN_LARGO && ahora - escrita < 3 * DIA_MS && !(ids[r.id] >= escrita);
+    });
+    if (!l.length) return l;
+    var nuevos = {};
+    Object.keys(ids).forEach(function (id) { if (ahora - ids[id] < 7 * DIA_MS) nuevos[id] = ids[id]; });
+    l.forEach(function (r) { nuevos[r.id] = ahora; });
+    try { localStorage.setItem(k, JSON.stringify({ t: ahora, ids: nuevos })); } catch (e) { return []; } // sin memoria saldría siempre
+    return l;
+  }
   function preguntarAlEntrar(lista, haFallado) {
-    var ahoraNo = false;
+    // Sin respuesta pendiente a propósito: quien llama (admin.js) enseñaría otro aviso al recibirla.
+    var callado = new Promise(function () {});
+    if (!haFallado) lista = paraAvisar(lista);
+    if (!lista.length) return callado;
     ponerCssVentana();
     var elegido = lista[0].id;
     var uno = lista.length === 1;
@@ -549,7 +575,6 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
     var caja = cajas[cajas.length - 1];
     if (caja) {
       caja.classList.add("bs-entrada");
-      caja.querySelector(".eof-btn-secundario").addEventListener("click", function () { ahoraNo = true; });
       if (haFallado) caja.querySelector(".eof-modal-mensaje").insertAdjacentElement("afterend", nodo("p", "bs-entrada-fallo", "La última vez no se ha podido recuperar. La copia sigue intacta: prueba otra vez."));
       var cuerpo = nodo("div", "bs-entrada-lista");
       if (uno) cuerpo.appendChild(fichaEntrada(lista[0]));
@@ -570,7 +595,7 @@ html body .eof-modal-caja.bs-entrada .bs-entrada-fallo{flex:none;margin:0 0 14px
       cuerpo.insertAdjacentElement("afterend", nodo("p", "bs-entrada-nota", (sobran > 0 ? "Hay " + sobran + " más en el Resumen. " : "")
         + "Si ahora no te viene bien, no se borra: te espera en el Resumen."));
     }
-    return pregunta.then(function (si) { return si ? { id: elegido } : { ahoraNo: ahoraNo }; });
+    return pregunta.then(function (si) { return si ? { id: elegido } : callado; });
   }
 
   var recuperando = false;

@@ -208,3 +208,5 @@ button.eof-nv-main:hover .eof-nv-cta svg{transform:translateX(3px);}
   .eof-nv{border:2px solid CanvasText;background:Canvas;color:CanvasText;}
   .eof-nv-titulo,.eof-nv-texto,.eof-nv-detalle,.eof-nv-etiqueta,.eof-nv-hora{color:CanvasText;}
 }
+.eof-nv[data-tipo="rumores"]{--nv:#ff8f6b;--nv-2:#d94a1e;}
+.eof-nv[data-tipo="mision"]{--nv:#5fe0a0;--nv-2:#14783f;}

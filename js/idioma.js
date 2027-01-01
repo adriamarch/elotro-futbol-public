@@ -8,7 +8,7 @@
   "use strict";
   var NOMBRES = { es: "Castellano", eu: "Euskara", ca: "Català", gl: "Galego", en: "English" };
   var ORDEN = ["es", "eu", "ca", "gl", "en"];
-  var ARCHIVOS = { ca: "/js/idioma-ca.js?v=cb81e024", gl: "/js/idioma-gl.js?v=f423de48", eu: "/js/idioma-eu.js?v=0c91d15b", en: "/js/idioma-en.js?v=92f7cb6c" };
+  var ARCHIVOS = { ca: "/js/idioma-ca.js?v=dbc0060f", gl: "/js/idioma-gl.js?v=58a77d65", eu: "/js/idioma-eu.js?v=0df3be73", en: "/js/idioma-en.js?v=af3ab2b6" };
   var raiz = document.documentElement;
 
   function valido(c) { return ORDEN.indexOf(c) !== -1; }

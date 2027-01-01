@@ -142,8 +142,24 @@
   const abrir = () => { const ahora = panel.classList.contains("activo"); if (ahora === abierta) return; abierta = ahora; if (ahora) cargar(); };
   new MutationObserver(abrir).observe(panel, { attributes: true, attributeFilter: ["class"] });
   abrir();
-  if (typeof USER !== "undefined" && USER && USER.rol === "admin") setTimeout(async () => {
-    if (d) return;
-    try { const n = (await pedir("/pendientes")).pendientes, b = document.getElementById("badgeRumores"); if (b && n) { b.textContent = n; b.style.display = ""; } } catch (e) { /* sin contador */ }
-  }, 1500);
+  // Novedades de los rumores que ha enviado uno mismo: se avisa una vez de cada decisión, al entrar y cada dos minutos.
+  if (typeof USER === "undefined" || !USER) return;
+  const CLAVE_VISTO = "eof_rumores_visto_" + (USER.id || USER.uid || USER.username);
+  const QUE = { verificando: "Publicado. Seguimos verificándolo", por_confirmar: "Marcado como «Por confirmar»", confirmado: "¡Confirmado! Ya es oficial", descartado: "Descartado: no se publica" };
+  async function novedades() {
+    if (document.visibilityState !== "visible") return;
+    try {
+      const r = await pedir("/pendientes"), b = document.getElementById("badgeRumores");
+      if (b && USER.rol === "admin") { b.textContent = r.pendientes; b.style.display = r.pendientes ? "" : "none"; }
+      let visto = ""; try { visto = localStorage.getItem(CLAVE_VISTO) || ""; } catch (e) { return; } // sin memoria se repetirían
+      const nuevas = (r.novedades || []).filter((x) => x.fecha > visto);
+      if (!nuevas.length) return;
+      localStorage.setItem(CLAVE_VISTO, nuevas[0].fecha);
+      nuevas.slice(0, 3).reverse().forEach((x) => {
+        if (EOF.notiVivo) EOF.notiVivo({ tipo: "rumores", clave: "rumor-" + x.id, titulo: `Tu rumor de ${x.jugador}`, texto: QUE[x.estado], ir: () => { vista = x.estado; mercado = ""; q = ""; if (d) cargar(); eofIrASeccion("rumores", new URLSearchParams()); } });
+      });
+    } catch (e) { /* sin novedades: se reintenta luego */ }
+  }
+  setTimeout(novedades, 6000);
+  setInterval(novedades, 120000);
 })();

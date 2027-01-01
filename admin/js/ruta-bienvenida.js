@@ -1,11 +1,11 @@
 // ---------- Ruta de bienvenida (14 días) ----------
-// Checklist visible en la parte alta del panel para colaboradores nuevos (redactores y fotógrafos; los
+// Checklist visible en Inicio (#iniEmpezar, junto a «Tu primera tarea») para colaboradores nuevos (redactores y fotógrafos; los
 // admins no la ven): 5 hitos pequeños, el último es el ascenso de nivel. Los datos los calcula el backend
 // (GET /api/me/ruta-bienvenida); aquí solo se pintan, se lleva a la persona al sitio de cada hito y se
 // celebra cada hito nuevo. El tutorial solo existe en el navegador: al verse/cerrarse se avisa con
 // POST /api/me/ruta-bienvenida/tutorial.
-//   · Visible durante los 14 días desde el primer acceso; si se completa, queda un mensaje final que se
-//     puede cerrar. Pasados los 14 días sin completarla, desaparece.
+//   · Está pensada para 14 días desde el primer acceso. Si no da tiempo sigue a la vista, sin cuenta atrás,
+//     hasta el día 45. Si se completa, queda un mensaje final que se puede cerrar.
 //   · Se puede minimizar (barra con el progreso). El estado se guarda por usuario en localStorage.
 //   · Pocas llamadas: al entrar, cada 4 min mientras haya hitos pendientes y al volver a la pestaña (máx. 1 cada 90 s).
 // Depende de globales de admin.js: USER, apiFetch, eofIrASeccion, irAAjustesCuenta. Usa EOF_TUTORIAL (tutorial.js) y EOF.toast.
@@ -41,13 +41,13 @@
   function montar() {
     let el = document.getElementById("rutaBienvenida");
     if (el) return el;
-    const tabs = document.querySelector(".wrap > .tabs");
-    if (!tabs || !tabs.parentNode) return null;
+    const sitio = document.getElementById("iniEmpezar");
+    if (!sitio) return null; // Inicio aún no está montado: se pinta cuando avise
     el = document.createElement("section");
     el.id = "rutaBienvenida";
     el.className = "rb";
     el.setAttribute("aria-label", "Ruta de bienvenida");
-    tabs.parentNode.insertBefore(el, tabs);
+    sitio.prepend(el);
     el.addEventListener("click", alPulsar);
     return el;
   }
@@ -68,7 +68,8 @@
     const titulo = d.completa ? "¡Ruta de bienvenida completada!" : "Tu ruta de bienvenida";
     const sub = d.completa
       ? "Has recorrido todos los pasos. Gracias por sumarte: ahora ya eres parte del equipo."
-      : (d.dias_restantes <= 1 ? "Hoy es el último día de la ruta" : `Día ${Math.min(d.dia, d.dias_total)} de ${d.dias_total} · te quedan ${d.dias_restantes} días`);
+      : d.dia > d.dias_total ? `Sin prisa: te ${d.total - d.hechos === 1 ? "queda un paso" : `quedan ${d.total - d.hechos} pasos`}.`
+      : (d.dias_restantes <= 1 ? "Ya llevas dos semanas. Sigue a tu ritmo." : `Día ${Math.min(d.dia, d.dias_total)} de ${d.dias_total} · te quedan ${d.dias_restantes} días`);
     const items = d.hitos.map((h, i) => {
       const actual = h.id === d.siguiente;
       const clases = ["rb-item", h.hecho ? "hecho" : "", actual ? "actual" : "", nuevosIds.has(h.id) ? "rb-nuevo" : ""].filter(Boolean).join(" ");
@@ -78,7 +79,7 @@
         ? `<button type="button" class="rb-link" data-rb="ir" data-id="${esc(h.id)}">Ir</button>` : "";
       return `<li class="${clases}" style="--i:${i}">
         <span class="rb-marca" aria-hidden="true">${h.hecho ? ICO.check : `<b>${i + 1}</b>`}</span>
-        <span class="rb-txt"><strong>${esc(h.titulo)}</strong><small>${esc(h.descripcion)}</small></span>
+        <span class="rb-txt"><strong>${esc(h.titulo)}</strong><small>${esc(h.descripcion)}</small>${h.pasos && !h.hecho ? `<ul class="rb-pasos">${h.pasos.map((p) => `<li class="${p.hecho ? "si" : ""}">${esc(p.t)}<span class="ini-sr">${p.hecho ? ", hecho" : ", pendiente"}</span></li>`).join("")}</ul>` : ""}</span>
         <span class="rb-acc">${cta}${accesoLibre}${h.hecho ? '<span class="rb-ok">Hecho</span>' : ""}</span>
       </li>`;
     }).join("");
@@ -141,6 +142,7 @@
     if (!h) return;
     try {
       if (h.ir === "tutorial") { if (window.EOF_TUTORIAL) EOF_TUTORIAL.iniciar(); return; }
+      if (h.ir === "misiones") { if (window.EOFMisiones) EOFMisiones.ir(); return; }
       if (h.ir === "ajustes.perfil") { irAAjustesCuenta("perfil"); return; }
       if (h.ir === "ajustes.progreso") { irAAjustesCuenta("progreso"); return; }
       eofIrASeccion(h.ir, new URLSearchParams());
@@ -171,6 +173,7 @@
       if (document.visibilityState === "visible" && datos && datos.aplica && !datos.completa && !datos.caducada) comprobar(false);
     });
     document.addEventListener("eof:ruta-refrescar", () => comprobar(true));
+    document.addEventListener("eof:inicio-montado", () => { if (datos) pintar(); });
   }
   window.EOF_RUTA = { refrescar: () => comprobar(true) };
   iniciar();

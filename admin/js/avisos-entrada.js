@@ -29,6 +29,7 @@
     anulado: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>'),
     sincubrir: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
     ficha: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8.5v4M12 15.5h.01"/>'),
+    rumores: svg('<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>'),
     megafono: svg('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>'),
     jornadas: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v3M12 19h.01"/>'),
     cerrar: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
@@ -110,6 +111,13 @@
         detalle: clubes.slice(0, 3).join(", ") + (clubes.length > 3 ? ` y ${clubes.length - 3} más` : ""),
       });
     })());
+    // Rumores del mercado que esperan el visto bueno (solo Responsables).
+    if (USER.rol === "admin") tareas.push((async () => {
+      const r = await apiFetch("/api/rumores/panel/pendientes");
+      const n = Number(r.pendientes) || 0, b = $("badgeRumores");
+      if (b) { b.textContent = n; b.style.display = n ? "" : "none"; }
+      if (n) filas.push({ id: "rumores", n, urgente: 0, ico: ICO.rumores, titulo: plural(n, "rumor por revisar", "rumores por revisar"), sub: r.ultimo && r.ultimo.de === "equipo" ? "El último lo envía alguien del equipo." : "El último lo envía un lector.", detalle: (r.ultimo && r.ultimo.texto) || "" });
+    })());
     // Respuestas sin ver en «Se busca» (solo Responsables).
     if (USER.rol === "admin") tareas.push((async () => {
       const n = Number((await apiFetch("/api/necesidades/pendientes")).nuevos) || 0;
@@ -158,7 +166,7 @@
     return ordenar(filas);
   }
 
-  const ORDEN = { revision: 0, sincubrir: 1.5, ediciones: 2, feedback: 2.5, acreditaciones: 3, fichas: 3.1, sebusca: 3.2, jornadas: 3.5, anulados: 4 };
+  const ORDEN = { revision: 0, sincubrir: 1.5, ediciones: 2, feedback: 2.5, acreditaciones: 3, fichas: 3.1, rumores: 3.15, sebusca: 3.2, jornadas: 3.5, anulados: 4 };
   const ordenar = (filas) => filas.sort((a, b) => (b.urgente > 0) - (a.urgente > 0) || ORDEN[a.id] - ORDEN[b.id]);
 
   // Filas de Resultados: «sin cubrir» (los mismos criterios que el filtro «Solo sin cubrir»: avisoPartidoDesatendido
@@ -222,6 +230,7 @@
     else if (id === "feedback") eofIrASeccion("feedback", vacio);
     else if (id === "acreditaciones") eofIrASeccion("acreditaciones", vacio);
     else if (id === "fichas") eofIrASeccion("fichas", vacio);
+    else if (id === "rumores") eofIrASeccion("rumores", vacio);
     else if (id === "sebusca") eofIrASeccion("seBusca", vacio);
     else if (id === "sincubrir") { eofIrASeccion("resultados.lista", vacio); pulsarCuando("#filtroSoloSinCubrirResultados", 24); }
     else if (id === "jornadas") { eofIrASeccion("resultados.calendarioJornadas", vacio); setTimeout(() => { const b = $("faltantesBloque"); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 700); }
@@ -240,12 +249,13 @@
       const urg = items.reduce((s, f) => s + f.urgente, 0);
       ultimaFirma = items.map((f) => `${f.id}:${f.n}:${f.urgente}`).join("|");
       ultimaUrgentes = urg;
-      // Las fichas pendientes avisan también al entrar (una vez por sesión y cada vez que haya más que la última vez).
-      const fi = items.find((f) => f.id === "fichas");
-      const clave = "eof_avisos_fichas";
-      let avisadas = 0;
-      try { avisadas = Number(sessionStorage.getItem(clave)) || 0; sessionStorage.setItem(clave, String(fi ? fi.n : 0)); } catch { /* sin almacenamiento */ }
-      if (fi && fi.n > avisadas) notificarEnVivo("fichas", fi.n, fi.n, 0);
+      // Las fichas y los rumores pendientes avisan también al entrar (una vez por sesión y cada vez que haya más que la última vez).
+      ["fichas", "rumores"].forEach((id) => {
+        const fi = items.find((f) => f.id === id), clave = "eof_avisos_" + id;
+        let avisadas = 0;
+        try { avisadas = Number(sessionStorage.getItem(clave)) || 0; sessionStorage.setItem(clave, String(fi ? fi.n : 0)); } catch { /* sin almacenamiento */ }
+        if (fi && fi.n > avisadas) notificarEnVivo(id, fi.n, fi.n, 0);
+      });
     } catch { /* los avisos son un extra: si falla, el panel sigue igual */ }
     calculando = false;
   }
@@ -321,7 +331,7 @@
     feedback: ["comentario nuevo de revisión", "comentarios nuevos de revisión"], sincubrir: ["partido sin cubrir", "partidos sin cubrir"],
     anulados: ["partido anulado por reprogramar", "partidos anulados por reprogramar"],
     jornadas: ["jornada con partidos que faltan", "jornadas con partidos que faltan"],
-    fichas: ["propuesta de ficha por revisar", "propuestas de fichas por revisar"], sebusca: ["respuesta en «Se busca»", "respuestas en «Se busca»"],
+    fichas: ["propuesta de ficha por revisar", "propuestas de fichas por revisar"], rumores: ["rumor por revisar", "rumores por revisar"], sebusca: ["respuesta en «Se busca»", "respuestas en «Se busca»"],
   };
   let refrescandoTodo = false;
   async function refrescarTodo(fresco) {
@@ -357,7 +367,7 @@
       const r = original.apply(this, arguments);
       try {
         const metodo = String((options && options.method) || "GET").toUpperCase();
-        if (metodo !== "GET" && /^\/api\/(articles|acreditaciones|edit-requests|feedback|results|club-info|admin\/club-info|necesidades)/.test(String(path))) {
+        if (metodo !== "GET" && /^\/api\/(articles|acreditaciones|edit-requests|feedback|results|club-info|admin\/club-info|necesidades|rumores)/.test(String(path))) {
           Promise.resolve(r).then(() => { clearTimeout(t); t = setTimeout(() => refrescarTodo(true), 1500); }, () => {});
         }
       } catch { /* nada */ }
@@ -390,6 +400,7 @@
       nivel4 ? pedir("/api/acreditaciones/huella") : "",
       pedir("/api/results/huella"),
       nivel4 ? pedir("/api/admin/club-info/solicitudes") : "",
+      USER.rol === "admin" ? pedir("/api/rumores/panel/pendientes") : "",
       pedir("/api/edit-requests?estado=pendiente"),
       pedir("/api/feedback/resumen"),
     ]);
