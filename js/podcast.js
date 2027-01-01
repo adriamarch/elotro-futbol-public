@@ -262,7 +262,6 @@
     var eq = h("div", "pc-eq"); eq.setAttribute("aria-hidden", "true");
     for (var i = 0; i < 5; i++) eq.appendChild(h("i"));
     hd.appendChild(eq);
-    hd.appendChild(h("span", "pc-hero-kick", "Podcast"));
     hd.appendChild(h("h1", null, P.titulo || "Podcast"));
     if (P.descripcion) hd.appendChild(h("p", null, P.descripcion));
     if (S.items.length) {
@@ -374,7 +373,6 @@
     a.href = "?ep=" + encodeURIComponent(d.id);
     a.appendChild(miniatura(d, 0));
     var b = h("div", "pc-feat-b");
-    b.appendChild(h("span", "pc-kick", "Lo último"));
     b.appendChild(h("h2", null, d.titulo));
     if (d.descripcion) b.appendChild(h("p", "pc-feat-d", d.descripcion));
     b.appendChild(h("p", "pc-meta", meta(d) + (d.duracion ? " · " + d.duracion : "")));

@@ -63,11 +63,11 @@ else{var s=document.createElement("script");s.src="/js/splash.js?v=2fcf6830";s.a
 <script src="js/clubs.js?v=bbdbcd61"></script>
 <script src="js/lector-auth.js?v=adb2f3dc"></script>
 <script src="js/lecturas.js?v=a7dcc3c7"></script>
-<script src="js/layout.js?v=afd4c562"></script>
+<script src="js/layout.js?v=01f39075"></script>
 <script src="js/cookies.js?v=3223e648"></script>
 <script src="js/ads.js?v=272a9e47"></script>
 <script src="js/antiadblock.js?v=3507c017"></script>
-<script src="js/main.js?v=4b79d5d4"></script>
+<script src="js/main.js?v=1acc6c4d"></script>
 <script>
 const ET_POR_PAGINA = 12;
 // Mismo patrón que en src-worker.js: /etiqueta/<slug>. También vale ?e=<slug> por compatibilidad.
@@ -127,7 +127,6 @@ async function cargaEtiqueta() {
 
   cont.innerHTML = `
     <section class="et-cabecera" aria-labelledby="etNombre">
-      <span class="et-rotulo">Etiqueta</span>
       <h1 class="et-nombre" id="etNombre"><span class="et-almohadilla" aria-hidden="true">#</span>${escapeHtml(nombre)}</h1>
       <p class="et-conteo">${total} ${total === 1 ? "noticia" : "noticias"}</p>
       <a class="et-rss" href="/rss/etiqueta/${escapeHtml(etiqueta.slug)}.xml" rel="alternate" type="application/rss+xml">Seguir por RSS</a>

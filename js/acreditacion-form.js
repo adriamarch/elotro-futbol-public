@@ -1012,7 +1012,7 @@ function cargarContrato() {
       const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + "css/acreditacion-contrato.css?v=15b7d22d"; l.setAttribute("data-acn", "1");
       document.head.appendChild(l);
     }
-    const sc = document.createElement("script"); sc.src = base + "js/acreditacion-contrato.js?v=1959611f";
+    const sc = document.createElement("script"); sc.src = base + "js/acreditacion-contrato.js?v=610e9f9d";
     sc.onload = () => resolve(!!window.EOFContrato);
     sc.onerror = () => { promesaContrato = null; resolve(false); };
     document.head.appendChild(sc);

@@ -240,19 +240,36 @@
   panel.addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img")) e.target.remove(); }, true);
 
   // ---------- en el Inicio: lo que buscamos, a la vista de todos ----------
+  // Justo debajo del saludo: la primera (la urgente, si la hay) en grande y las demás al lado. Se puede responder desde aquí, sin entrar en la pestaña.
   function pintarInicio() {
-    const ini = document.getElementById("panel-inicio"), ref = ini && ini.querySelector(".ini-grid");
+    const ini = document.getElementById("panel-inicio"), ref = ini && ini.querySelector(".ini-lanzador");
     let caja = document.getElementById("sbInicio");
     const l = d ? ordenar(d.necesidades.filter((x) => x.estado === "abierta" && !(x.mi_interes && !ADMIN))) : [];
     if (!ref || !l.length) { if (caja) caja.remove(); return; }
     if (!caja) {
       caja = document.createElement("section");
-      caja.id = "sbInicio"; caja.className = "sb-ini"; caja.setAttribute("aria-label", "Se busca");
-      caja.addEventListener("click", (e) => { if (e.target.closest("button")) { const t = document.getElementById("tabSeBusca"); if (t) t.click(); } });
+      caja.id = "sbInicio"; caja.className = "sb-ini"; caja.setAttribute("aria-labelledby", "sbIniT");
+      caja.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-sbi]"); if (!b) return;
+        const x = porId(b.dataset.id);
+        if (x && (b.dataset.sbi === "yo" || b.dataset.sbi === "conozco")) responder(x, b.dataset.sbi);
+        else { const t = document.getElementById("tabSeBusca"); if (t) t.click(); }
+      });
+      caja.addEventListener("error", (e) => { if (e.target.matches("img")) e.target.remove(); }, true);
     }
     if (caja.nextElementSibling !== ref) ref.parentNode.insertBefore(caja, ref);
-    caja.innerHTML = `<h3>Se busca</h3><div>${l.slice(0, 3).map((x) => { const a = AREAS[x.tipo] || AREAS.otro; return `<button type="button" style="--a:${a[3]}"><span class="sb-ico">${svg(a[2])}</span><span><b>${esc(x.titulo)}</b><small>${esc(x.urgente ? "Nos corre prisa" : a[0])}</small></span></button>`; }).join("")}</div>
-      <button type="button" class="sb-ini-mas">${l.length > 3 ? `Ver las ${l.length}` : "Ver más"}</button>`;
+    const plazas = l.reduce((t, x) => t + x.plazas, 0), ver = l.slice(0, 3);
+    const nuevas = ADMIN ? l.reduce((t, x) => t + x.interesados.filter((p) => p.estado === "nuevo").length, 0) : 0;
+    caja.innerHTML = `<header><div><h3 id="sbIniT">Se busca</h3><p>${plazas === 1 ? "Nos falta 1 persona." : `Nos faltan ${plazas} personas.`} ${ADMIN ? (nuevas ? `Tenéis ${plural(nuevas, "respuesta nueva", "respuestas nuevas")}.` : "Así lo ve el equipo en su Resumen.") : "¿Te ves en algo, o conoces a alguien?"}</p></div>
+        <button type="button" class="sb-ini-mas" data-sbi="ver">${ADMIN ? (nuevas ? "Ver respuestas" : "Gestionar") : l.length > 3 ? `Ver las ${l.length}` : "Ver todo"}</button></header>
+      <ul class="n${ver.length}">${ver.map((x, i) => {
+        const a = AREAS[x.tipo] || AREAS.otro, n = ADMIN ? x.interesados.length : 0;
+        const meta = [x.club ? "" : a[0], x.plazas > 1 ? `${x.plazas} plazas` : "1 plaza", plazo(x.fecha_limite)].filter(Boolean).join(" · ");
+        return `<li style="--a:${a[3]}"${i ? "" : ' class="uno"'}>${i ? "" : `<span class="sb-ini-fondo" aria-hidden="true">${svg(a[2])}</span>`}<div class="sb-ini-t"><span class="sb-ico">${svg(a[2])}</span><h4>${esc(x.titulo)}</h4></div>
+          ${!i && x.descripcion ? `<p class="sb-ini-d">${esc(x.descripcion)}</p>` : ""}
+          <p>${x.urgente ? "<em>Nos corre prisa</em>" : ""}${x.club ? `<span class="sb-club">${escudo(x.club)}${esc(x.club)}</span>` : ""}<span>${esc(meta)}</span></p>
+          <div class="sb-ini-f">${ADMIN ? `<button type="button" class="sb-ini-b" data-sbi="ver">${n ? plural(n, "respuesta", "respuestas") : "Sin respuestas aún"}</button>` : `<button type="button" class="sb-ini-b pri" data-sbi="yo" data-id="${x.id}">${I.mano}Me interesa</button><button type="button" class="sb-ini-b" data-sbi="conozco" data-id="${x.id}">Conozco a alguien</button>`}</div></li>`;
+      }).join("")}</ul>`;
   }
   document.addEventListener("eof:inicio-montado", () => setTimeout(() => { if (d) pintarInicio(); else cargar(); }, 0));
 

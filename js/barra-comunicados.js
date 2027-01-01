@@ -147,12 +147,6 @@
 
     var cab = el("header", "cp-cab");
     var txt = el("div", "cp-cab-txt");
-    var eyebrow = el("span", "cp-eyebrow");
-    var punto = el("span", "bc-punto");
-    punto.setAttribute("aria-hidden", "true");
-    eyebrow.appendChild(punto);
-    eyebrow.appendChild(document.createTextNode("Sala de prensa"));
-    txt.appendChild(eyebrow);
     txt.appendChild(el("h2", "cp-titulo", "Comunicados oficiales"));
     txt.appendChild(el("p", "cp-sub", "Lo que ELOTROF\u00daTBOLTV comunica como medio: avisos, rectificaciones y novedades."));
     var todos = el("a", "cp-todos");

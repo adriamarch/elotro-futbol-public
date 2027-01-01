@@ -23,13 +23,12 @@ document.addEventListener("DOMContentLoaded",()=>{document.getElementById("hero"
         </a>
       </li>`).join("");e.hidden=!1,e.innerHTML=`
     <h2 class="uh-cabecera"><span class="en-vivo-punto"></span>Última hora</h2>
-    <ul class="uh-lista">${n}${c}</ul>`}async function cargaEntrevistaDestacada(){const e=document.getElementById("seccion-entrevista");if(e)try{let t=null,a="entrevista";for(const s of["entrevista","analisis"]){const{articles:u=[]}=await conReintento(async()=>(await apiFetch(`/api/articles?tipo=${s}&limit=1${portadaExcluirParam(PORTADA_HERO)}`)).json());if(u.length){t=u[0],a=s;break}}if(!t){e.hidden=!0;return}portadaRegistrar([t]);const o=a==="entrevista"?"Entrevista destacada":"Reportaje destacado",n=a==="entrevista"?"Leer la entrevista":"Leer el reportaje",c=EOF_FOCO.portadaDeArticulo(t),r=c.url?fotoOptimizada(c.url,900):"/img/sin-imagen-v2.svg",l=t.autor_nombre?` · ${escapeHtml(t.autor_nombre)}${t.coautor_nombre?" y "+escapeHtml(t.coautor_nombre):""}`:"";e.hidden=!1,e.innerHTML=`
+    <ul class="uh-lista">${n}${c}</ul>`}async function cargaEntrevistaDestacada(){const e=document.getElementById("seccion-entrevista");if(e)try{let t=null,a="entrevista";for(const s of["entrevista","analisis"]){const{articles:u=[]}=await conReintento(async()=>(await apiFetch(`/api/articles?tipo=${s}&limit=1${portadaExcluirParam(PORTADA_HERO)}`)).json());if(u.length){t=u[0],a=s;break}}if(!t){e.hidden=!0;return}portadaRegistrar([t]);const n=a==="entrevista"?"Leer la entrevista":"Leer el reportaje",c=EOF_FOCO.portadaDeArticulo(t),r=c.url?fotoOptimizada(c.url,900):"/img/sin-imagen-v2.svg",l=t.autor_nombre?` · ${escapeHtml(t.autor_nombre)}${t.coautor_nombre?" y "+escapeHtml(t.coautor_nombre):""}`:"";e.hidden=!1,e.innerHTML=`
       <a class="entrevista-tarjeta" href="${urlNoticia(t.categoria,t.slug)}">
         <div class="entrevista-foto">
           ${EOF_FOCO.img({src:r,alt:t.titulo,foco:c.foco})}
         </div>
         <div class="entrevista-cuerpo">
-          <span class="entrevista-etiqueta">${o}</span>
           <h2>${escapeHtml(t.titulo)}</h2>
           <p>${escapeHtml(resumText(t.subtitulo||t.contenido,220))}</p>
           <span class="meta">${escapeHtml(categoriaLabel(t.categoria))} · ${formatFecha(t.fecha_publicacion)}${l}</span>

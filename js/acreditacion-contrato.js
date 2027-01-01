@@ -83,7 +83,7 @@
       '<div class="acn-barra"><span class="acn-barra-ico">' + svg(I.doc) + '</span><div class="acn-barra-txt"><strong>Contrato de acreditación</strong><span>Documento contractual · ' + esc(hoy) + '</span></div>' +
       '<button type="button" class="acn-cerrar" aria-label="Cerrar sin firmar">' + svg(I.x) + '</button><div class="acn-lectura" aria-hidden="true"><i></i></div></div>' +
       '<div class="acn-scroll" tabindex="0"><div class="acn-hoja">' +
-      '<header class="acn-portada"><div class="acn-sello-cab">' + svg(I.pluma) + '</div><p class="acn-kicker">ElOtroFútbol · Colaboradores</p>' +
+      '<header class="acn-portada"><div class="acn-sello-cab">' + svg(I.pluma) + '</div>' +
       '<h2 class="acn-titulo" id="acnTit">Contrato de acreditación</h2><p class="acn-subtit">Condiciones para solicitar y usar acreditaciones de prensa</p>' +
       '<div class="acn-orna" aria-hidden="true">❖</div><p class="acn-ref">Ref. EOF/ACR/' + new Date().getFullYear() + " · " + esc(hoy) + "</p></header>" +
       '<section class="acn-reunidos acn-rev"><h3>Reunidos</h3>' +
