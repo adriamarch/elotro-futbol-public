@@ -23068,7 +23068,7 @@ async function abrirModalCompartir(a) {
     const cuenta = cuentaXDeAutorId(id);
     if (cuenta && !firmas.includes(cuenta)) firmas.push(cuenta);
   });
-  const firmasConIcono = firmas.map((c) => `✍️ ${c}`);
+  const firmasConIcono = firmas.map((c, i) => (i ? c : `✍️ ${c}`));
   const listaFirmas = firmasConIcono.length > 1
     ? firmasConIcono.slice(0, -1).join(", ") + " y " + firmasConIcono[firmasConIcono.length - 1]
     : firmasConIcono.join("");
@@ -23259,7 +23259,7 @@ async function textoXCarrusel(a) {
   const ids = firmantes ? firmantes.map((f) => f.id) : [a.autor_id, a.coautor_id];
   const firmas = [];
   ids.forEach((id) => { const c = cuentaXDeAutorId(id); if (c && !firmas.includes(c)) firmas.push(c); });
-  const conIcono = firmas.map((c) => `✍️ ${c}`);
+  const conIcono = firmas.map((c, i) => (i ? c : `✍️ ${c}`));
   const lista = conIcono.length > 1 ? conIcono.slice(0, -1).join(", ") + " y " + conIcono[conIcono.length - 1] : conIcono.join("");
   return `${cabecera} | ElOtroFútbol\n\n${infoClubes.texto}\n\n🔗 ${link}${lineaHashtag}${lista ? `\n\n${lista}` : ""}`;
 }
